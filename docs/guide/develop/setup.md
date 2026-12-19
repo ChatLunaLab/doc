@@ -1,56 +1,67 @@
 # 环境搭建
 
-::: tip
-开发 ChatLuna v2 插件有两种方式：检出完整的源码仓库，或直接在已有实例中创建外挂插件。
-:::
+准备本地开发环境，在代码改动保存后通过热重载即时验证插件行为。
 
-| 开发目标 | 环境 | 要求 |
+## 开发方式
+
+根据开发目标选择对应工作区：
+
+| 目标 | 方式 | 环境要求 |
 | --- | --- | --- |
-| 修改框架核心、开发内置包或核心插件 | [ChatLuna v2 源码仓库](https://github.com/ChatLunaLab/v2) | Node.js 24+、Yarn 4 |
-| 只开发独立的外挂插件 | 已有的 ChatLuna 实例 | 实例能正常运行 |
+| 修改核心包或官方插件 | 克隆 ChatLuna v2 源码仓库 | Node.js 24+、Yarn 4 |
+| 编写独立外挂插件 | 在已有 ChatLuna 实例中脚手架生成 | 已安装 `chatluna` CLI |
 
 ## 源码工作区
 
-需要修改框架本身或为官方仓库贡献代码时：
+需要调试框架内部包或向主仓库提交 PR 时，先拉取源码并构建产物：
 
 ```sh
 git clone https://github.com/ChatLunaLab/v2.git
 cd v2
 yarn install
 yarn build
-yarn chatluna dev .
+yarn dev
 ```
 
-开发模式基于 oxc-node 即时转译和热重载（HMR），修改 `packages/`、`plugins/` 或 `external/` 下的代码保存后自动重载，无需重启。
+`yarn dev` 会启动开发监督器，基于 `@oxc-node/core` 即时转译 `packages/`、`plugins/` 与 `external/` 下的 TypeScript 源码并在保存后自动热重载。
 
-## 在已有实例中创建插件
+## 实例外挂插件
 
-只写外挂插件时，不必克隆整个仓库。在实例根目录执行：
+只开发业务插件时，不需要克隆完整仓库。在实例根目录运行脚手架命令：
 
 ```sh
 chatluna new plugin my-plugin
 ```
 
-插件骨架生成在 `external/my-plugin/`。可选参数：
+脚手架会在 `external/my-plugin/` 下生成 `package.json`、`tsconfig.json` 与 `src/index.ts`，并自动把插件条目写入 `chatluna.yml`。常用参数如下：
 
-- `--webui`：同时生成 WebUI 页面骨架。
-- `--service`：生成提供服务的插件。
-- `--scope <scope>`：指定 npm scope。
-- `--group <group>`：指定所属分组。
+| 参数 | 说明 |
+| --- | --- |
+| `--webui` | 同时生成 `client/` 浏览器端代码、`locales/` 与 `tsconfig.client.json` |
+| `--service` | 生成 `src/service.ts` 服务骨架 |
+| `--scope <scope>` | 使用 `@<scope>/chatluna-plugin-<name>` 作为包名 |
+| `--group <group>` | 指定加入 `chatluna.yml` 中的目标分组 |
+
+如果插件源码位于实例目录之外，使用软链接挂载到实例：
 
 ```sh
-chatluna new plugin my-plugin --webui --service
+chatluna link /path/to/my-plugin
 ```
 
-`external/` 下的插件会在实例启动时自动加载；在其他路径时，用 `chatluna link /path/to/my-plugin` 链接进来。
+随后在实例目录启动开发模式：
 
-## 验证
+```sh
+chatluna dev
+```
 
-1. 启动实例（源码环境下运行 `yarn chatluna dev .`）。
-2. 在控制台的「插件」页面确认插件已出现。
-3. 修改插件源码并保存，确认热重载正常触发。
+## 注意事项
+
+- 框架核心统一使用 Yarn 4 与 `oxlint` / `oxfmt`，不要混用 `corepack` 或其他包管理器修改工作区锁文件。
+- 新建包或调整 `package.json` 导出字段后，需先执行一次 `yarn build` 生成 `lib/` 声明与产物，再运行测试。
+- 源码开发模式下由监督器托管进程，不要在测试或启动脚本中手动并发拉起多个实例。
 
 ## 下一步
 
-- [配置文件](./config) — 配置文件的结构与规范。
-- [第一个插件](./first-plugin) — 编写并运行第一个插件。
+- [配置文件](./config)
+- [第一个插件](./first-plugin)
+- [源码构建](/manual/starter/source)

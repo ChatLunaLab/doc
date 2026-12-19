@@ -1,90 +1,101 @@
-# 数据与存储
+# 数据存储
 
-::: tip
-插件需要持久化时，先想清楚数据属于哪一类：结构化记录进数据库，二进制文件走文件存储，敏感信息走凭据，向量走向量服务。不要把所有内容都写进一个 JSON 文件。
-:::
-
-<!-- 开发指南，可以使用代码 -->
+根据数据类型选择对应的存储服务：结构化记录使用数据库，二进制附件使用文件存储，密钥使用凭据系统，相似度检索使用向量服务。
 
 ## 数据库
 
-用 `ctx.model.extend` 声明表结构，用 `ctx.database` 读写：
+在 `inject` 中声明 `model` 与 `database`，通过 `ctx.model.extend()` 注册表结构，并在 `@cordisjs/plugin-database` 上扩展 `Tables` 类型以获得完整类型检查：
 
 ```ts
-ctx.model.extend('my_plugin_items', {
-  id: 'unsigned',
-  key: 'string',
-  value: { type: 'json' },
-  createdAt: 'integer',
-}, {
-  primary: 'id',
-  autoInc: true,
-  unique: [['key']],
-  indexes: [['createdAt']],
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/plugin-database'
+
+export interface NoteRow {
+  id: string
+  channelId: string
+  content: string
+  createdAt: number
+}
+
+declare module '@cordisjs/plugin-database' {
+  interface Tables {
+    my_plugin_notes: NoteRow
+  }
+}
+
+export const name = 'my-notes-storage'
+export const inject = ['model', 'database'] as const
+
+export function apply(ctx: Context) {
+  ctx.model.extend(
+    'my_plugin_notes',
+    {
+      id: 'string',
+      channelId: 'string',
+      content: 'text',
+      createdAt: 'integer'
+    },
+    {
+      primary: 'id',
+      indexes: [['channelId'], ['createdAt']]
+    }
+  )
+}
+```
+
+数据表在服务就绪后即可通过 `ctx.database.create`、`get`、`set` 与 `remove` 进行读写：
+
+```ts
+await ctx.database.create('my_plugin_notes', {
+  id: crypto.randomUUID(),
+  channelId: 'ch-1',
+  content: 'hello',
+  createdAt: Date.now()
 })
+const rows = await ctx.database.get('my_plugin_notes', { channelId: 'ch-1' })
 ```
 
-约定：
+- 表名必须带插件前缀，避免与核心表或第三方插件冲突。
+- 时间戳统一存毫秒整数（`integer`），需要按列过滤或排序的条件字段务必建索引。
 
-- 表名加插件前缀，避免冲突。
-- 主键用自增整数或字符串，不要用复合主键暴露业务键。
-- 为常用查询条件建索引。
-- 时间戳统一用毫秒整数（`integer`）。
-- JSON 字段只用于整体读写的对象，不要在 JSON 内部做条件查询。
+## 文件存储
 
-新增字段会在启动时自动补齐；删除或重命名字段时，旧数据不会自动转换，需要显式写迁移逻辑，完成后清理废弃数据。
-
-## 文件
-
-图片、附件、导出文件等二进制数据交给文件存储：
+二进制图片、音频或导出文件不要塞进数据库，也不要在数据目录随意写裸文件，统一交给 `@chatluna/storage-files`：
 
 ```ts
-const file = await ctx.chatluna_storage.createTempFile(buffer, 'report.csv', {
-  mimeType: 'text/csv',
-})
+import type { Context } from 'cordis'
+import type {} from '@chatluna/storage-files'
+
+export const inject = ['chatluna_storage'] as const
+
+export async function saveReport(ctx: Context, csvText: string) {
+  const file = await ctx.chatluna_storage.createTempFile(Buffer.from(csvText), 'report.csv', {
+    mimeType: 'text/csv',
+    expireHours: 24
+  })
+  return file.url
+}
 ```
 
-文件存储按内容哈希去重，支持临时文件并定期清理过期文件，可以按名称统一读取。不要把大文件存进数据库，也不要在数据目录下随意创建裸文件。
+`createTempFile()` 按内容 SHA 哈希自动去重，并由定时清理任务按过期时间回收。
 
-## 凭据
+## 向量检索
 
-密钥和令牌不要明文存进数据库。在 Schema 中用 `role('secret')` 修饰字段，系统只存储凭据引用，读取时由凭据服务解析。导出配置时这些字段不含明文，这是预期行为。
-
-## 向量
-
-需要相似度检索时注册向量后端：
+需要注册自定义向量数据库后端时，依赖 `vector` 服务并在生命周期内注册 `VectorStore`：
 
 ```ts
-ctx.vector.register(myStore)
+ctx.vector.register(myVectorStore)
 ```
 
-一个进程只能注册一个向量后端。没有注册时调用会直接报错，不会静默降级。
+一个进程内仅允许挂载一个向量后端，重复注册会直接抛出错误；未注册后端时调用 `ctx.vector.upsert()` 或 `search()` 也会立即报错。
 
-## 数据归属
+## 注意事项
 
-- **插件数据**：由插件负责，卸载时清理或归档。
-- **用户数据**：会话记录、记忆等不要复制到插件表中冗余保存。
-- **缓存**：必须可以随时清除，并且能重新生成。
+- API Key 与令牌在插件 `Config` 中通过 `.role('secret')` 声明，由 `@chatluna/runtime-credentials` 托管，不要另建明文表存储。
+- 需要持久化按用户或会话维度的零散状态，如果已使用内置 `@chatluna/sessions` 或数据库，尽量避免在插件本地维护无上限的 JSON 缓存文件。
 
-## 性能
+## 下一步
 
-- 分页用游标，避免大数据量下 `offset` 深度分页变慢。
-- 大结果集分批读取。
-- 高频写入合并为批量操作。
-- 查询变慢时先看执行计划，为高频条件建索引。
-
-## 测试
-
-- 单元测试优先用内存数据库，速度快、环境干净。
-- 重点测试「表不存在」和「缺少部分字段」时的初始化。
-- 测试插件卸载后数据是否按预期保留或清理。
-
-## 常见问题
-
-**表没有创建**：检查插件是否启用，`inject` 中是否缺少 `model` 或 `database`。
-
-**写入时报类型错误**：JSON 字段要求对象或数组，标量值需要包一层对象。
-
-**查询很慢**：通常是缺少索引，或条件中有 `OR`、`LIKE` 这类难以优化的条件。
-
-**升级后旧数据读不出来**：字段发生了破坏性变更，为旧结构写显式迁移，不要依赖自动补齐。
+- [观测存储架构](/architecture/storage)
+- [配置文件](../develop/config)
+- [核心服务](/api/core-services)

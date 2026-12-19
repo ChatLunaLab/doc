@@ -1,122 +1,103 @@
-# 命令行参考
+# 命令行
 
-::: tip
-命令行分两部分：全局启动器 `chatluna` 负责实例的选择、创建和生命周期；实例内的 `@chatluna/cli` 负责配置诊断、会话排查和导出。参数可能随版本变化，以 `chatluna --help` 为准。
-:::
+来源包：全局启动器 `chatluna`（`packages/cli/launcher`）、实例内命令行 `@chatluna/cli`（`packages/cli/core`）与脚手架创建器 `create-chatluna`（`packages/cli/create`）。实际参数以 `chatluna --help` 输出为准。
 
-## 实例选择
+## 实例解析顺序
 
-接受实例参数的命令按以下优先级确定目标：
+接受实例参数的命令按以下优先级确定目标目录：
 
-1. **`--dir <path>`**：直接使用该目录。
-2. **当前目录**：未指定实例名，且当前目录同时有 `package.json` 和受支持的清单时，使用当前目录。
-3. **实例名或默认实例**：使用指定的实例名，或启动器配置中的 `default`（未配置时为 `default`），在受管目录中查找。
+1. **`--dir <path>`**：直接使用指定目录。
+2. **当前工作目录**：未传入实例名，且当前目录同时存在 `package.json` 与受支持的根清单时，使用当前目录。
+3. **受管实例**：按命令行传入的实例名，或 `~/.chatluna/config.yml` 中的 `default`（未设置时默认为 `default`），定位到 `~/.chatluna/instances/<name>`。
 
-受管实例位于 `~/.chatluna/instances/<name>`。`CHATLUNA_HOME` 可以覆盖启动器根目录，其下的 `config.yml`、`logs/`、`cache/` 和 `instances/` 都属于启动器，与实例的业务数据无关。
+`CHATLUNA_HOME` 可覆盖启动器根目录（默认 `~/.chatluna`）。目标目录内依次查找 `cordis.yml`、`cordis.yaml`、`chatluna.yml`、`chatluna.yaml`，取第一个存在的文件作为根清单。
 
-在目标目录中，依次查找 `cordis.yml`、`cordis.yaml`、`chatluna.yml`、`chatluna.yaml`，取第一个存在的作为根清单。根清单可以通过 `include` 引入其他文件。
+## 生命周期命令
 
-## 生命周期
+| 命令 | 说明 | 关键参数 |
+| :--- | :--- | :--- |
+| `chatluna` | 等同于 `chatluna start` 启动默认实例 | `-v, --version`、`--dir <path>`、`-d, --detach`、`--perf-memory` |
+| `chatluna start [name]` | 在 supervisor 监管下启动实例 | `--dir <path>`、`-d, --detach`、`--perf-memory` |
+| `chatluna stop [name]` | 向运行中的 supervisor 发送 `SIGTERM` 停止实例 | `--dir <path>` |
+| `chatluna restart [name]` | 向运行中的 supervisor 发送 `SIGHUP`（后台实例重启，前台 TTY 停止） | `--dir <path>` |
+| `chatluna dev [dir]` | 开发模式启动（`oxc-node` + `unyaml` + HMR，关闭恢复与安全模式） | `[dir]`（默认 `.`） |
 
-| 命令 | 作用 | 关键参数 |
-| --- | --- | --- |
-| `chatluna` / `chatluna start [name]` | 启动受管实例或目录 | `--dir <path>`；`-d`, `--detach` 后台运行 |
-| `chatluna create <name>` | 创建受管实例 | `--template <tpl>`、`--pm <pm>`、`--dir <path>` |
-| `chatluna list` | 列出受管实例 | `--plugins` 需配合 `--instance <name>` 或 `--dir <path>` |
-| `chatluna stop [name]` | 向 supervisor 发送 `SIGTERM` | `--dir <path>` |
-| `chatluna restart [name]` | 向 supervisor 发送 `SIGHUP` | `--dir <path>` |
-| `chatluna dev [dir]` | oxc-node 即时转译并开启 HMR，不启用恢复和安全模式 | `[dir]` |
+参数说明：
 
-- 默认启动时可以自动创建不存在的受管实例；但 `--dir` 指向不存在或未初始化的目录时，不会自动初始化。
-- `chatluna dev` 必须在已有 `package.json` 和根清单的目录中执行。
-- `--detach` 只是后台运行，不会注册开机自启。
-- supervisor 只负责重新拉起进程，不会回滚外部脚本，也撤不回已经发到聊天平台的消息。
+- **`-d, --detach`**：以后台守护方式运行 supervisor，日志输出至 `~/.chatluna/logs/<name>.log`，自动禁用浏览器打开。不会注册系统开机自启；在 `systemd` / `launchd` 中托管时不要使用此参数。
+- **`--perf-memory`**：在任意内存规格的机器上启用 V8 `--optimize-for-size` 与紧凑堆上限（< 1.5 GB 机器默认 256 MB，< 3 GB 默认 384 MB）。
+- 启动受管实例时若目标尚不存在会自动创建；但 `--dir` 指向未初始化目录时不会自动创建。
+- 同一实例目录通过 `.chatluna.lock` 互斥锁保护，防止 CLI 与桌面端重复启动。
 
-## 依赖与本地插件
+## 实例管理
 
-| 命令 | 作用 |
-| --- | --- |
-| `chatluna add <pkg...>` | 安装依赖 |
-| `chatluna remove <pkg...>` | 移除依赖 |
-| `chatluna link <path>` | 软链接本地插件目录 |
-| `chatluna unlink <name>` | 解除链接 |
-| `chatluna new <kind> <name>` | 生成脚手架，插件常用 `--webui`、`--service` |
+| 命令 | 说明 | 关键参数 |
+| :--- | :--- | :--- |
+| `chatluna create <name>` | 在 `~/.chatluna/instances/<name>` 创建受管实例 | `--template <spec>`、`--pm <npm\|pnpm\|yarn\|bun>`、`--dir <path>`、`--packs <list>` |
+| `chatluna init` | 在启动前为已有实例应用额外扩展包（如 `coding`） | `--packs <list>`、`--no-install`、`--instance <name>`、`--dir <path>` |
+| `chatluna list` | 列出所有受管实例、运行 PID、版本与目录 | `--plugins`、`--instance <name>`、`--dir <path>` |
 
-这些命令都通过 `--instance <name>` 或 `--dir <path>` 指定目标。
+- `chatluna list --plugins` 会列出目标实例 `package.json` 的所有依赖，并通过链接标记出通过 `link` 挂载的本地插件路径。
+- `--template` 支持 npm 包规格（`name[@range]`）或 GitHub 规格（`github:owner/repo[#ref]`）。
+- `create-chatluna [dir]` 同样支持 `--pm`、`--template`、`--packs`、`--git`、`--help` 参数。
+
+## 依赖脚手架
+
+| 命令 | 说明 | 关键参数 |
+| :--- | :--- | :--- |
+| `chatluna add <pkg...>` | 使用实例锁定的包管理器安装依赖 | `--instance <name>`、`--dir <path>` |
+| `chatluna remove <pkg...>` | 卸载指定依赖 | `--instance <name>`、`--dir <path>` |
+| `chatluna link <path>` | 将本地插件目录软链接到实例并重新安装 | `--instance <name>`、`--dir <path>` |
+| `chatluna unlink <name>` | 解除已链接的本地依赖 | `--instance <name>`、`--dir <path>` |
+| `chatluna new <kind> <name>` | 在 `external/<name>` 生成插件（`plugin`）或插件包（`bundle`）脚手架 | `--instance`、`--dir`、`--scope`、`--webui`、`--service`、`--group`、`--description`、`--icon`、`--members` |
+
+最小开发示例：
 
 ```sh
-chatluna new plugin greeting --dir .
-chatluna new plugin text-inspector --webui --dir .
-chatluna link ./path/to/plugin --dir .
+chatluna new plugin greeting --webui --service --dir .
+chatluna link ./external/greeting --dir .
 chatluna dev .
 ```
 
-::: warning
-操作前确认目标实例，避免把开发中的插件写进生产环境。安装了 npm 包、在清单中挂载、依赖的服务就绪、功能真正可用，是四个独立的状态。
-:::
+## 维护诊断
 
-仓库源码开发统一用 Yarn，不要混入其他包管理器的锁文件。受管实例的包管理器由创建选项和 `package.json` 决定，不要手动修改 `node_modules`。
+| 命令 | 说明 | 关键参数 |
+| :--- | :--- | :--- |
+| `chatluna update [name]` | 更新全局启动器与实例插件（停机 → 快照 → 安装 → 60 秒健康检查 → 失败回滚） | `--dir <path>`、`--self`、`--plugins`、`--to <pkg@ver,...>`、`--dry-run` |
+| `chatluna repair [name]` | 生成脱敏崩溃诊断包，并在交互式终端提供一次可回滚的本地 Agent 修复尝试 | `--dir <path>` |
+| `chatluna report [name]` | 输出最近一次生成的脱敏 `issue.md` 草稿；归因为 `chatluna` 时可选经 `gh` 上报 | `--dir <path>` |
+| `chatluna export <id>` | 委托给实例内 `@chatluna/cli` 导出指定会话的完整 JSONL 日志 | `--instance <name>`、`--dir <path>` |
 
-## 更新与修复
-
-`chatluna update [name]` 支持 `--dir <path>`、`--self`、`--plugins`、`--to <version>` 和 `--dry-run`。更新前请备份：
-
-- 根清单及其 `include` 的文件。
-- `package.json` 与锁文件。
-- 业务数据库和本地持久化数据。
-- 机器密钥。
-
-`--dry-run` 只预演依赖变化，不做备份，也不保证实际安装一定成功。
-
-- `chatluna report [name]`：查看最近的修复报告或 Issue 草稿。
-- `chatluna repair [name]`：修复实例，会直接修改配置和代码。启用了本地修复 Agent 时，执行后请比对报告与实际改动。
-
-::: danger
-不要把未经审阅的报告或日志公开发布。即使令牌和密码已被遮蔽，日志中仍可能有平台账号、本地绝对路径、会话内容和工具的原始输出。
-:::
-
-## 诊断与导出
-
-`doctor` 和 `export` 委托给实例内的 `@chatluna/cli`，用 `--instance <name>` 或 `--dir <path>` 指定目标：
-
-```sh
-chatluna doctor config --dir .
-chatluna doctor providers --dir .
-chatluna doctor session <session-id> --dir .
-chatluna doctor cache <session-id> --dir .
-chatluna export <session-id> --dir .
-```
-
-- **`doctor config`**：校验清单语法、配置完整度和依赖。只代表静态配置合规，不代表远端服务可用。
-- **`doctor providers`**：请求运行中的实例查询提供商状态。默认连接 `http://127.0.0.1:5028`，用 `CHATLUNA_BASE` 覆盖地址，用 `CHATLUNA_TOKEN` 传递令牌。
-- **`doctor session` / `doctor cache`**：静态解析会话日志和缓存结构，不会重新执行工具。
-- **`export`**：导出会话历史，仅供归档分析，不保证能导入其他版本，也不是重放。
-- **`CHATLUNA_DB_PATH`**：临时指定诊断读取的数据库路径，不影响运行中实例的数据库配置。
+- `chatluna update` 的文件快照保存在 `<instance>/data/chatluna/update-snapshots/<时间戳>/`，涵盖 `package.json` 及全部常见锁文件；`verifyBoot` 默认等待 60 秒 IPC `ready`。
+- `chatluna repair` 生成的诊断包位于 `~/.chatluna/logs/repair-<name>-<时间戳>/`，内含 `report.md`、`versions.json`、脱敏清单、`config.diff`、`.env.redacted` 与 `issue.md`。本地 Agent 默认探测顺序为 `codex`、`claude`、`opencode`、`pi`（可在 `~/.chatluna/config.yml` 中配置 `repair.agents` 或设置 `repair.agent: off` 禁用）。
+- `chatluna export <id>` 默认读取 `data/chatluna.db`，可通过环境变量 `CHATLUNA_DB_PATH` 覆盖数据库路径。
 
 ## 聊天指令
 
-聊天中的指令不是终端命令，实际可用的指令取决于加载的插件、权限和配置，可以在 WebUI 中查看，或通过 `GET /api/commands` 获取。核心聊天插件提供：
+以下指令在聊天平台或 WebChat 中发送（是否需要 `/` 前缀由 `koishi` 插件的 `prefix` 配置决定，完整实时列表可通过 `GET /api/commands` 查询）：
 
-| 命令 | 别名 | 说明 |
-| --- | --- | --- |
-| `chatluna.status` | — | 当前会话的状态、条目数和模型 |
-| `chatluna.model [ref]` | — | 查看模型；传入 `provider/model` 切换 |
-| `chatluna.session.fork` | — | 从当前会话分叉，后续消息进入新会话 |
-| `chatluna.stop` | `stop` | 中止正在生成的回复，保留待处理输入 |
-| `chatluna.new` | `new`, `clear`, `chatluna.clear` | 开启新对话，旧会话完整保留 |
-| `chatluna.compact` | `compact` | 手动压缩当前会话（需要压缩服务） |
-| `chatluna.bind <code>` | `bind` | 在私聊中认领绑定码 |
-| `chatluna.setup` | — | 在主人私聊中进入人设访谈 |
-| `chatluna.schedule [action] [arg]` | — | 定时与关注任务：list / add / remove / pause / resume / fire |
-| `chatluna.undo` | — | 撤销最近一次文件修改；`--turn` 撤销本轮全部，`--force` 忽略哈希检查 |
-| `chatluna.routes` | — | 隐藏命令，列出当前活跃路由 |
+| 指令 | 别名 | 最低权限 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `chatluna.status` | — | 1 | 查看当前会话 ID、运行状态、消息数与生效模型 |
+| `chatluna.model [ref]` | — | 3 | 查看当前模型，或传入 `provider:model` 切换本会话模型 |
+| `chatluna.session.fork` | — | 3 | 从当前会话分叉创建新会话 |
+| `chatluna.btw [question]` | — | 1 | 在不打断主对话的前提下发起旁路提问 |
+| `chatluna.stop` | `stop` | 1 | 中止当前正在生成的回复或取消延迟唤醒（无法撤销已执行的工具副作用） |
+| `chatluna.new` | `new`, `clear`, `chatluna.clear` | 3 | 开启新对话，保留旧会话记录；`-c` 清空历史上下文，`-g <id>`（需权限 5）重置指定共享群聊 |
+| `chatluna.archive` | `归档` | 3 | 重置当前会话并将旧会话归档 |
+| `chatluna.compact` | `compact` | 3 | 手动触发一次历史压缩（需要加载压缩服务） |
+| `chatluna.ban <user>` | `封禁` | 4 | 封禁指定用户；`-g` 仅限当前群，`-t <duration>` 设置限时封禁 |
+| `chatluna.unban <user>` | `解封` | 4 | 解除指定用户的封禁；`-g` 仅限当前群 |
+| `chatluna.routes` | — | 5 | 隐藏指令，列出当前活跃会话与引擎映射 |
 
-- 是否需要 `/` 前缀由指令配置决定。
-- `/bind` 和 `/setup` 是正式注册的指令，不是靠扫描消息内容实现的。
-- 能看到帮助或补全，不代表有执行权限。
-- `chatluna.new` 不会清除长期记忆；`chatluna.stop` 只停止模型响应，已经执行的工具副作用无法撤销。
+扩展插件还会注册常用指令，例如：
 
-## 下一步
+- `chatluna.bind <code>`（别名 `bind`）：在真实聊天平台私聊中认领绑定码成为所有者。
+- `chatluna.setup`：在所有者私聊中启动人设访谈。
+- `chatluna.schedule [action] [arg]`：管理定时与关注任务（`list` / `add` / `remove` / `pause` / `resume` / `fire`）。
+- `chatluna.undo`：撤销工作区最近一次文件修改（`--turn` 撤销整轮，`--force` 忽略哈希校验）。
 
-- [配置参考](/api/configuration) — 清单配置项与默认值。
-- [排错与诊断](/cookbook/troubleshooting) — 常见运行异常。
+## 相关页面
+
+- [排错](/manual/ops/troubleshooting)：查看安全模式、快照恢复与常见启动报错排查。
+- [配置项](./configuration)：查看 `~/.chatluna/` 结构与环境变量参考。

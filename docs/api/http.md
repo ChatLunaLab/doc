@@ -1,91 +1,87 @@
 # HTTP API
 
-HTTP 服务由 `ctx.chatluna_server`（`@chatluna/server`）承载，负责处理鉴权、健康检查以及统一的响应格式。`@chatluna/api` 在其上挂载会话与模型接口，各 WebUI 插件也会按各自的生命周期挂载页面所需的路由。
+HTTP 服务由 `ctx.chatluna_server`（`@chatluna/server`）承载，默认监听单端口 `127.0.0.1:5028`。会话、模型、文件、WebUI 状态同步及插件路由均挂载在同一端口上。
 
-::: tip
-默认情况下，服务仅放行 `/api/auth/login` 与 `/api/health` 两个路径，其余请求均需携带有效凭据。你可以在服务插件的 `publicPaths` 配置项中调整放行清单。
-:::
+## 鉴权健康检查
 
-## 鉴权与健康检查
+默认情况下，仅 `/api/auth/login` 与 `/api/health` 放行匿名访问（可通过 `publicPaths` 配置），其余 `/api/*` 请求均需携带 `Authorization: Bearer <token-or-session>` 请求头。
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `POST /api/auth/login` | 用访问令牌换取会话凭据（默认放行） |
-| `GET /api/auth/session` | 查询当前会话是否仍然有效 |
-| `POST /api/auth/logout` | 注销当前会话凭据 |
-| `POST /api/auth/token` | 签发长期 Token，供外部程序调用 |
-| `GET /api/health` | 存活检查（默认放行），启动器与诊断命令以此判断实例是否就绪 |
+| 方法与路径 | 说明 |
+| :--- | :--- |
+| `POST /api/auth/login` | 校验访问令牌，签发长期会话（默认有效期 `sessionTtl: 2592000` 秒）并写入 `HttpOnly` Cookie |
+| `GET /api/auth/session` | 刷新并检查当前登录会话及令牌来源（`config` / `env` / `file`） |
+| `POST /api/auth/logout` | 注销当前会话 Cookie |
+| `POST /api/auth/token` | 验证当前口令后更换文件模式访问令牌（需满足强口令规则） |
+| `GET /api/health` | 返回 `{ ok: true, name: 'chatluna', version }` 存活状态（默认放行） |
 
-请求成功时直接返回资源本身，没有额外包装；失败时返回 `{ code, message, details? }`，HTTP 状态码由错误码决定。如果连续失败次数过多，会触发限流。
+### 响应格式错误信封
 
-## 会话与消息
+- 请求成功时直接返回资源 JSON，无额外包装。
+- 请求失败时返回标准错误信封：`{ code, message, details? }`，常见状态码对应：`INVALID_ARGUMENT`（400）、`UNAUTHORIZED`（401）、`FORBIDDEN`（403）、`NOT_FOUND`（404）、`CONFLICT`（409）、`PRECONDITION_FAILED`（412）、`RATE_LIMITED`（429，同一 IP 10 分钟失败满 10 次触发）、`UNAVAILABLE`（503）、`INTERNAL`（500）。
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /api/agents` | 在线 Agent 分组 |
-| `GET /api/sessions` | 会话列表，支持 `cursor` 与 `limit` |
-| `POST /api/sessions` | 新建网页会话，返回 `201`；支持传入 `title`、`presetId`、`model` |
-| `DELETE /api/sessions/:id` | 关闭网页会话，返回提示「会话日志保留，可在日志页回放」 |
-| `GET /api/sessions/:id/messages` | 当前模型可见的消息，附带 `length` 与 `cacheBreaks`（前缀被打断的位置） |
-| `POST /api/sessions/:id/messages` | 投递一条输入，返回 `202 accepted` |
-| `GET /api/sessions/:id/request/:seq` | 按序号重建指定轮次的请求快照 |
+## 会话消息
 
-`POST /api/sessions` 与 `POST /api/sessions/:id/messages` 支持传入 `Idempotency-Key` 请求头。同一个 Key 重复提交只会执行一次，可用于安全的重试机制。
+由 `@chatluna/chat-web` 提供，用于网页工作台及外部 API 驱动对话：
 
-注意 `GET /api/sessions/:id/messages` 返回的是模型视角下的消息视图，而非原始条目。如需查看完整历史，请使用 `request/:seq` 或前往「轨迹」页查看。
+| 方法与路径 | 说明 |
+| :--- | :--- |
+| `GET /api/agents` | 列出当前在线的 Agent 分组 |
+| `GET /api/sessions` | 分页获取会话列表（支持 `origin`、`archived`、`cursor`、`limit`） |
+| `GET /api/sessions/search` | 基于 `@chatluna/search-text` BM25 检索会话标题与内容（支持 `q`、`includeArchived`、`limit`） |
+| `POST /api/sessions` | 创建网页会话（支持 `title`、`presetId`、`engine`、`model`、`machine`、`permissionMode`），返回 `201` |
+| `POST /api/setup/session` | 创建或重置初始化向导对话会话 |
+| `DELETE /api/sessions/:id` | 删除网页会话 |
+| `POST /api/sessions/:id/archive` / `unarchive` / `title` | 归档、恢复归档或重命名网页会话 |
+| `GET /api/sessions/:id/messages` | 分页读取模型可见消息视图（支持 `before`、`around`、`includeInternal=1`） |
+| `POST /api/sessions/:id/messages` | 提交文本、内容块或表单上传文件（返回 `202`） |
+| `GET /api/sessions/:id/request/:seq` | 本地重建指定序号轮次的请求快照（不调用模型） |
+| `POST /api/sessions/:id/retry` | 重试指定消息或上一轮输出（返回 `202`） |
+| `GET` / `POST /api/sessions/:id/aside` | 检查是否可用旁路提问，或发起短时旁路提问 |
+
+`POST /api/sessions`、`POST /api/sessions/:id/messages`、`fork`、`retry`、`aside`、`steer` 均支持 `Idempotency-Key` 请求头；服务端内存级 `IdempotencyStore`（10 分钟 TTL，最多 512 条）对同键并发与重复提交返回同一结果。
 
 ## 实时流
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /api/sessions/:id/events` | SSE 会话事件流，支持通过 `Last-Event-ID` 或 `since` 续传 |
-| `GET /api/sessions/:id/live` | 实时输出帧：`snapshot`、`agent/assistant-stream`、`agent/assistant-settled` |
+| 方法与路径 | 说明 |
+| :--- | :--- |
+| `GET /api/sessions/:id/events` | Durable SSE 已落盘事件流，支持 `Last-Event-ID`（格式 `sessionId:n`）或 `?since=` 断线续传，每 15 秒发送 `: ping` 心跳 |
+| `GET /api/sessions/:id/live` | Live SSE 实时流式输出帧（如未落盘流式片段与状态快照），断线后需先通过 `/events` 补齐已提交条目 |
+| `WS /api/webui/socket` | WebUI `LiveHub` 双向通道，用于推送 `entry:init` 图谱更新与状态订阅帧 |
 
-实时帧不带持久的 SSE 标识。连接断开后，需要先用 `/events` 补齐事件，再通过 `snapshot` 对齐状态。
+## 会话控制
 
-## 控制会话
+| 方法与路径 | 说明 |
+| :--- | :--- |
+| `POST /api/sessions/:id/steer` | 插话：将文本以立即合入方式投递给当前运行中的 Agent（返回 `202`） |
+| `POST /api/sessions/:id/cancel` | 中止当前正在进行的生成 |
+| `POST /api/sessions/:id/fork` | 从 `boundary` 指定位置分叉创建新会话（返回 `201`） |
+| `POST /api/sessions/:id/compact` | 手动触发压缩（可选 `keep`），未加载压缩服务时返回 `503 UNAVAILABLE` |
+| `POST /api/sessions/:id/model` | 切换会话模型（JSON 体 `{ provider, model }`） |
+| `POST /api/sessions/:id/preset` / `reasoning` / `machine` / `permission` | 切换会话预设、推理深度、执行机器或权限模式（`strict` / `lenient` / `bypass`） |
+| `GET /api/commands` | 查询当前实例注册的全部 Koishi 聊天指令元数据 |
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `POST /api/sessions/:id/steer` | 插话：把文本以「立即合入」的方式投给 Agent |
-| `POST /api/sessions/:id/cancel` | 中止当前生成，保留待处理输入 |
-| `POST /api/sessions/:id/fork` | 从 `boundary` 指定的条目位置分叉，返回新会话 |
-| `POST /api/sessions/:id/compact` | 手动压缩（未安装压缩服务时返回不可用），支持传入 `keep` |
-| `POST /api/sessions/:id/model` | 切换会话模型，请求正文需包含 `provider` 与 `model` |
-| `GET /api/commands` | 当前实例注册的聊天命令 |
+## 模型引擎
 
-## 模型
+| 方法与路径 | 说明 |
+| :--- | :--- |
+| `GET /api/models/providers` | 获取已激活提供商与可配置提供商清单 |
+| `GET /api/models` | 获取可用模型列表与当前默认模型 |
+| `GET /api/models/catalog` | 获取模型目录 |
+| `POST /api/models/discover` | 向指定地址探测并拉取可用模型列表（JSON 体 `{ provider, baseURL, apiKey? }`） |
+| `GET /api/engines` | 获取非隐藏引擎及各引擎支持的预设列表 |
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /api/models/providers` | 已注册的提供商 |
-| `GET /api/models` | 可用模型列表 |
-| `GET /api/models/catalog` | 模型目录；传入 `?all=1` 时返回未过滤的全量目录 |
-| `POST /api/models/discover` | 向指定地址探测并同步模型，请求正文需包含 `provider` 与 `baseURL` |
-| `GET /api/sdk/capabilities` | 能力协商：实时流协议版本、流地址与帧类型 |
+## 文件插件接口
 
-## 文件
+| 方法与路径 | 提供方 | 说明 |
+| :--- | :--- | :--- |
+| `GET /files/:name` | `@chatluna/storage-files` | 按文件名读取去重附件（带 `nosniff` 与沙箱 CSP 响应头） |
+| `POST /api/action/:name` | `@chatluna/ui-server` | 执行 WebUI 插件注册的动作 RPC（支持 `Idempotency-Key`） |
+| `GET /api/presets`、`/api/presets/:id/download` | `@chatluna/preset-webui` | 列出预设与下载托管预设源文件 |
+| `GET /api/koishi/entities`、`/api/koishi/entity` | `@chatluna/routing` | 查询 Satori 群组、频道、用户或单个实体资料 |
+| `GET /api/widgets/:id`、`/api/mcp-apps/:server/resource` | `@chatluna/interaction-web` | 沙箱内联微件与 MCP Apps `ui://` 资源读取 |
+| `GET /api/usage/export.csv` | `@chatluna/usage-webui` | 导出用量统计 CSV |
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /files/:name` | 读取存储中的附件，返回时带有长缓存；文件不存在或过期时返回 `404` |
+## 相关页面
 
-## 页面插件挂载的接口
-
-这些路由跟随对应插件加载，插件卸载后会一并移除：
-
-| 路径 | 提供方 | 作用 |
-| --- | --- | --- |
-| `/api/presets`、`/api/presets/:id/download` | 「预设」页面 | 预设列表与下载 |
-| `/api/interaction/pending`、`/api/interaction/answer` | 「交互」页面 | 待确认请求与回答 |
-| `/api/usage/export.csv` | 「用量」页面 | 导出用量 CSV |
-| `/api/koishi/entities` | API 实体目录 | 查询平台实体 |
-
-## SDK
-
-`@chatluna/api-sdk` 是供外部程序调用的客户端。握手的第一步是请求 `/api/sdk/capabilities`；此外它还会调用会话、路由与用量相关的 SDK 路径。这些路径是否可用取决于你部署的版本与插件组合，接入前请先通过能力协商接口进行确认。
-
-## 继续
-
-- [CLI 参考](/api/cli)
-- [API 与 SDK（架构）](/architecture/api-sdk)
+- [观测存储](/architecture/storage)：查看单端口 HTTP 服务、Durable SSE 与 LiveHub 工作机制。
+- [命令行](./cli)：查看聊天平台内置指令与启动器命令。

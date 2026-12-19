@@ -1,122 +1,53 @@
-# 存储
+# 观测存储
 
-::: tip
-数据分三类：数据库中的结构化数据、实例数据目录下的文件，以及凭据。会话是顺序追加的日志，权限是关系型规则表，凭据是需要严格保护的敏感文件，访问模式差异很大，所以分开存储，备份和排查方式也各不相同。
-:::
+ChatLuna v2 将状态持久化、大对象外置、因果观测、用量账本与双面 WebUI 统一部署在单个运行时进程内：结构化业务数据由 Minato 数据库托管，大型二进制与快照落盘到文件系统，全部 HTTP、SSE 与 WebSocket 通信共用端口 `5028`。
 
-<!-- 架构页，可以使用代码与配置示意 -->
+## 存储分层设计
 
-## 数据库
+不同数据的读写模式差异极大（会话日志持续追加、附件需要去重、凭据需要高隔离权限），因此系统按职责划分为四层存储：
 
-默认使用 SQLite，数据文件在实例数据目录下。上层只依赖表结构定义，更换数据库驱动即可迁移到其他受支持的数据库。
+| 层级 | 存储介质与包 | 关键机制 |
+| :--- | :--- | :--- |
+| **主数据库** | Minato DB（默认 `@cordisjs/plugin-database-sqlite`，可选 PostgreSQL） | SQLite 通过 `@chatluna/patchbay` 默认开启 `WAL` 与 `synchronous=FULL` 保证崩溃安全；高并发多会话部署可无代码迁移至 PostgreSQL |
+| **会话溢出** | `data/chatluna/blobs/`（`BlobStore`） | 系统提示词、工具声明及超过 `64 KiB` 的条目负载按 SHA-256 内容寻址写盘，数据库仅存引用，支持并发只读重建而无数据库行膨胀 |
+| **临时文件** | `data/chatluna/temp/` + `chatluna_files`（`@chatluna/storage-files`） | 聊天图片与附件按内容哈希去重，续期访问计数并通过 `/files/:name` 提供沙箱 CSP 下载，后台按 `cleanupInterval`（默认 `600` 秒）清理过期条目 |
+| **凭据快照** | `.secret-key`、`auth.json`、`config-snapshots/` | 平台与机器密钥加密隔离；`chatluna.yml` 每次写入保留一份原子快照（默认 `10` 份）供 Supervisor 恢复 |
 
-| 表 | 内容 |
-| --- | --- |
-| `chatluna_conversations` | 会话键与元信息 |
-| `chatluna_sessions` | 会话日志的索引与分页 |
-| `chatluna_session` / `chatluna_session_header` / `chatluna_session_entry` | 会话日志的存储实现 |
-| `chatluna_files` | 内容寻址的文件（图片、附件） |
-| `chatluna_peers` | 路由用到的对端资料 |
-| `chatluna_permission_user` | 用户等级 |
-| `chatluna_permission_role` | 角色与继承 |
-| `chatluna_permission_rule` | 权限规则 |
-| `chatluna_permission_log` | 权限判定审计 |
-| `chatluna_config_changes` | 配置变更记录 |
-| `chatluna_registrations` | 运行时注册信息 |
-| `chatluna_replay_experiments` | 轨迹重放的实验记录 |
-| `chatluna_trace_spans` | 轨迹 span |
-| `chatluna_usage` | 用量明细 |
-| `chatluna_usage_daily` | 用量每日汇总 |
-| `chatluna_character_state` | 角色状态变量 |
-| `chatluna_schedule` | 定时任务 |
-| `chatluna_schedule_run` | 定时任务执行记录 |
+## 因果轨迹账本
 
-表由各插件在启用时按需创建。
+观测子系统通过同一棵 Span 树把「一次消息触发 → 多次模型请求 → 工具调用 → 权限审批 → 费用账单」串成完整的因果链：
 
-::: tip
-看不到某张表，通常是提供它的插件还没启用。
-:::
+- **因果 Span 树（`ctx.trace`）**：`ctx.trace.span(ctx, ...)` 自动继承当前上下文中的父 Span，将请求链路写入 `chatluna_trace_spans` 表（默认保留 `90` 天），并支持 `@chatluna/trace-jsonl` 与 `@chatluna/trace-otel` 导出。脱敏后的原始提供商请求/响应尝试按需关联落盘，支持在控制台「轨迹」页本地回放或重建任意轮次请求。
+- **用量账本（`@chatluna/trace-billing`）**：在模型调用 `after` 阶段把供应商响应归一化为五类 Token（`inputTokens` 未缓存输入、`cacheReadTokens`、`cacheWriteTokens`、`outputTotal`、`reasoningTokens`），连同首字耗时（`ttftMs`）、估算微美元成本（`costMicrousd`）写入明细表 `chatluna_usage` 及日汇总表 `chatluna_usage_daily`。这份数据同时反哺 `compaction-cache` 学习各模型的实际前缀缓存有效期。
 
-大多数表用自增整数主键，自带业务标识的表用字符串键。索引围绕高频查询设计：会话按会话键与时间戳、用量按日期与模型、权限按动作与主体。
+## 单端口协议路由
 
-## 会话日志
+全树所有 HTTP 与长连接入口均挂载于单个 `@cordisjs/plugin-server`（默认 `127.0.0.1:5028`，由 `host` 控制远程绑定）：
 
-会话主表只记录索引与分页游标，正文保存在会话存储中，按追加日志组织：
+```mermaid
+flowchart LR
+    Client["浏览器 / 桌面端 / 外部 SDK"] -->|"端口 5028"| Auth["@chatluna/server<br/>Bearer + Session Cookie + IdempotencyStore"]
+    Auth -->|"/api/sessions/:id/events"| Durable["Durable SSE (sessionId:n 游标断线续传)"]
+    Auth -->|"/api/sessions/:id/live"| Live["Live SSE (未落盘流式帧与状态快照)"]
+    Auth -->|"/api/webui/socket · /api/action/:name"| LiveHub["LiveHub 状态订阅与动作 RPC"]
+    Auth -->|"/files/:name"| Files["去重附件服务 (nosniff + sandbox CSP)"]
+    Auth -->|"/cordis"| CordisUI["@chatluna/ui-cordis (官方控制台)"]
+    Auth -->|"/"| WebUI["@chatluna/ui-server (Importmap + SPA)"]
+```
 
-- **避免全量读取**：日志持续增长，全量读取开销很大。
-- **高效分页**：只需起止位置即可按需截取。
-- **轻量维护历史**：压缩和分支只是游标层面的位置操作，不修改实际内容。
+- **双流协同（Durable + Live）**：`/events` 推送已提交进 `Session` 的条目，客户端断线重连后携带 `Last-Event-ID`（`sessionId:n`）即可无损补齐；`/live` 推送正在流式生成中的增量片段，重连时先拉 `/events` 对齐已提交序号，再消费实时快照。
+- **防重放幂等**：`IdempotencyStore` 在内存中保留 `10` 分钟窗口（最多 `512` 条），使重试的发消息、分叉与动作请求只执行一次。
 
-## 文件
+## WebUI 双面架构
 
-图片、音频、附件等二进制内容统一存在 `chatluna_files` 表，按内容哈希去重：同一张图片在多个会话中发送，也只存一份。所以删除消息不一定立即清理文件，物理清理由后台定时任务异步完成。
+控制台由 `@chatluna/ui-server` 与 `@chatluna/ui-client` 构成，目的是让**任何插件都能在运行时动态注册前端页面与插槽，而无需整体重新打包前端**：
 
-## 凭据
+1. **双面插件约定（Dual-face）**：每个 `-webui` 插件同时携带服务端（`src/`）与前端（`client/`）。服务端加载时调用 `ctx.chatluna_webui.addEntry()` 登记入口脚本与主题，卸载时由延迟防抖窗口回收并广播 `entry:init` 通知浏览器移除。
+2. **原生 Importmap 打包**：生产构建时，插件前端只编译自身的业务代码与样式（`client.js` / `client.css`），`React` 等共享库由宿主 `index.html` 通过 `<script type="importmap">` 与 `<link rel="modulepreload">` 统一注入；所有版本化静态资源（`-/version/` 与 `plugins/<id>/<rev>/`）附带 `immutable` 缓存头，由服务端内存级 Brotli/Gzip 压缩器与 Service Worker 协同加速。
+3. **LiveHub 状态通道**：服务端通过 `LiveHub`（`/api/webui/socket`）向订阅客户端节流推送状态快照（`state`），前端写操作通过 `POST /api/action/:name`（带 Schema 校验与幂等键）提交。开发模式下自动挂载 Vite 中间件，直接对 `client/` 源码提供 HMR 热更新。
 
-API 密钥等凭据不存数据库，而是存在数据目录下的专属 JSON 文件中，目录权限 `0700`、文件权限 `0600`。插件配置中只保存引用，如 `{$credential: "xxx"}`，运行时发起调用时才解析为真实密钥。
+## 相关页面
 
-::: warning
-凭据文件是明文 JSON，安全性依赖宿主机的文件权限与主机安全，而不是应用层加密。备份时可以和整个数据目录一起加密，或单独妥善处理。
-:::
-
-写入采用「临时文件 + 原子替换」：先在同目录写临时文件，同步落盘，再原子重命名覆盖旧文件。即使中途崩溃也不会留下半截文件。
-
-## 配置变更与快照
-
-所有配置修改都有记录。部分核心插件（如平台适配器）还支持在每次修改前自动保存快照，误配置时可以回退。快照目录是可选特性，默认不开启。
-
-## 向量存储
-
-向量服务是纯抽象接口，运行时注册了具体后端才能工作。没有可用后端时调用会明确报错，而不是静默降级为关键词搜索。
-
-## 迁移
-
-表结构由插件在启动时声明。升级插件时自动补齐新字段，兼容旧数据。
-
-::: warning
-跨大版本升级前务必备份。自动迁移通常只处理追加字段这类兼容变更，表结构重构或破坏性调整可能需要按版本指引手动处理。
-:::
-
-## 备份
-
-完整恢复一个实例需要：
-
-- **数据库文件**：结构化数据、索引与会话游标。
-- **数据目录**：凭据、技能、工作区、快照等。
-- **配置清单**：全局配置与插件启停列表。
-
-冷备份：停止实例 → 完整复制实例目录 → 重新启动。运行中直接复制 SQLite 文件可能因 WAL 或未落盘的缓存得到不一致的数据。
-
-## 清理与保留
-
-- **用量明细**：默认保留 90 天，每日汇总永久保留。
-- **轨迹**：按会话定期清理，或缩短保留期。
-- **文件**：按引用计数定期清理无引用的附件。
-- **会话**：删除会话时级联清理关联的日志。
-
-::: tip
-磁盘空间不足时，先看用量明细和轨迹，它们增长最快。
-:::
-
-## 诊断
-
-内置的存储诊断会检查：数据库能否正常读写、已注册插件的表结构是否完整、会话日志是否满足追加与游标的不变量、凭据文件路径与权限是否可读。会话级诊断能发现「日志断档」「游标与正文脱节」等一致性问题。
-
-## 常见问题
-
-**数据丢失**：确认加载的是正确的实例数据目录，以及实例是否曾因崩溃进入安全模式或在恢复中切换到了备用数据库。
-
-**数据库被锁**：另一个进程占用了同一个数据库文件。检查是否有残留的旧进程，或同时启动了两个使用相同数据目录的实例。
-
-**磁盘增长过快**：检查用量明细和轨迹的保留期，以及 `chatluna_files` 中是否有大量未清理的无引用附件。
-
-**凭据读取失败**：文件损坏或权限不对。看日志中的读取或解密报错，必要时在管理界面重新保存凭据。
-
-**升级后旧数据不兼容**：从备份恢复，并按对应版本的发布说明手动迁移或修复。
-
-## 下一步
-
-- [会话、消息与分支](./sessions) — 追加日志型存储的设计。
-- [轨迹与用量](./trace-usage) — 明细表与每日汇总的聚合。
-- [权限与审批](./permissions) — 权限判定、角色继承与规则表。
-- [启动与插件树](./boot) — 实例启动与数据目录加载。
+- [启动引导](./boot)：了解 `host` 远程访问开关、`5028` 端口配置与配置快照恢复。
+- [桌面客户端](./desktop)：了解 Electron 如何通过 `persist:instance-<id>` 与 `chatluna-bg://` 接入这套 WebUI。
+- [HTTP API 参考](/api/http)：查看完整的认证、REST、SSE 与错误信封契约。

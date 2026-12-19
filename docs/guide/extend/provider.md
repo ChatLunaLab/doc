@@ -1,79 +1,93 @@
 # 模型提供商
 
-::: tip
-本节介绍如何为 ChatLuna 接入新的模型后端。整个接入流程分为两部分：定义**提供商配方 (ProviderRecipe)** 与实现**运行时提供商 (Provider)**。
-:::
+接入新的大语言模型或非对话模态后端，注册控制台配置配方与运行时 `Provider` 实例。
 
-ChatLuna 采用分层架构接入模型提供商：
+## 分层方式
 
-- **配方 (Recipe)**：描述提供商的元信息、支持的模态以及配置项结构。配置后，用户即可在控制台的「提供商」页面中添加该提供商的实例。
-- **提供商 (Provider)**：负责底层的网络请求与模型调用逻辑。运行时会解析用户的配置，并动态实例化为可调用的 Provider 对象。
+ChatLuna 把模型接入拆为两层：
 
-## 注册提供商配方 (ProviderRecipe)
+1. **控制台配方（`ProviderRecipe`）**：向 `ctx.chatluna_providers` 声明提供商名称、分类、支持模态、表单 Schema 与模型探测规则，供用户在 WebUI 中添加和配置实例。
+2. **运行时提供商（`Provider`）**：向 `ctx.ai` 提供具体的模态执行对象（`chat`、`embed`、`rerank`、`draw`、`speak`、`listen`、`decide`）。
 
-要让提供商显示在控制台「提供商」页面的添加列表中，首先需要在插件中调用 `ctx.chatluna_providers.register` 注册 `ProviderRecipe`：
+如果新后端兼容 OpenAI / Anthropic / Gemini 协议，直接注册一个 `kind: 'aisdk'` 或 `'composite'` 的配方即可复用内置驱动，无需从零编写请求客户端。
+
+## 注册运行时提供商
+
+实现 `Provider` 接口并通过 `ctx.ai.provide(ProviderId(id), provider)` 挂载到模型运行时：
 
 ```ts
 import type { Context } from 'cordis'
+import { type ChatModel, type Provider, SPEC_VERSION } from '@chatluna/ai'
+import type {} from '@chatluna/ai-runtime'
+import { Schema } from '@chatluna/schema'
+import { ModelId, ProviderId } from '@chatluna/symbol'
+
+export const name = 'my-provider'
+export const inject = ['ai'] as const
+
+export const Config = Schema.object({
+  id: Schema.string().default('my-provider').label('提供商标识'),
+  apiKey: Schema.string().role('secret').required().label('API Key')
+})
+
+export function apply(ctx: Context, config: { id: string; apiKey: string }) {
+  const providerId = ProviderId(config.id)
+  const provider: Provider = {
+    id: providerId,
+    chat: (modelId: ModelId): ChatModel => ({
+      spec: SPEC_VERSION,
+      modality: 'chat',
+      provider: providerId,
+      id: modelId,
+      caps: () => ({ tools: true, streaming: true, inputModalities: ['text'] }),
+      async *stream(_call) {
+        yield { type: 'text-delta', text: 'hello from custom provider' }
+        yield { type: 'finish', reason: 'stop' }
+      }
+    })
+  }
+
+  ctx.ai.provide(providerId, provider)
+}
+```
+
+## 注册控制台配方
+
+需要让提供商出现在 WebUI「提供商」添加列表时，注入 `chatluna_providers` 并调用 `ctx.chatluna_providers.register()`：
+
+```ts
+import type { Context } from 'cordis'
+import '@chatluna/provider-registry'
+import { Schema } from '@chatluna/schema'
+
+export const inject = ['chatluna_providers'] as const
 
 export function apply(ctx: Context) {
   ctx.chatluna_providers.register({
-    id: 'my-provider',
-    displayName: '我的提供商',
+    id: 'my-relay',
+    displayName: 'My Relay',
+    category: 'relay',
     modalities: ['chat', 'embed'],
     packageName: '@ai-sdk/openai-compatible',
     kind: 'aisdk',
-    config: myConfigSchema,
+    baseURL: 'https://api.example.com/v1',
+    discovery: 'openai',
+    config: Schema.object({
+      baseURL: Schema.string().default('https://api.example.com/v1'),
+      apiKey: Schema.string().role('secret').required()
+    })
   })
 }
 ```
 
-配置对象的各字段含义如下：
+## 注意事项
 
-- `id`：提供商的唯一标识符。
-- `displayName`：在控制台界面中展示的名称。
-- `modalities`：该提供商支持的模态列表。
-- `packageName`：依赖的底层驱动包名（例如按需安装的 `@ai-sdk/*` 适配包）。
-- `kind`：驱动类型，支持以下三种取值：
-  - `native`：完全自定义请求实现。
-  - `aisdk`：复用 AI SDK 驱动，系统会根据 `packageName` 按需加载对应的适配包。
-  - `composite`：复合驱动，单个端点可同时复用多路协议（如 `chat`、`responses`、`anthropic`、`gemini`）。
-- `config`：供用户在控制台表单中填写的配置 Schema。
-
-## 实现与注册运行时提供商 (Provider)
-
-运行时提供商负责具体模态的请求调用与执行。Provider 可以按需实现以下七种模态中的一种或多种：
-
-- `chat`：对话生成
-- `embed`：向量嵌入
-- `rerank`：文本重排
-- `draw`：图像生成
-- `speak`：文本转语音 (TTS)
-- `listen`：语音转文本 (STT)
-- `decide`：决策与结构化判断
-
-实现完成后，调用 `ctx.ai.provide(id, provider)` 即可将该提供商注册到运行时中：
-
-```ts
-import type { Context } from 'cordis'
-
-export function apply(ctx: Context) {
-  ctx.ai.provide('my-provider', {
-    // 实现对话模态
-    chat: (id) => myChatModel(id),
-    // 实现向量模态
-    embed: (id) => myEmbedModel(id),
-  })
-}
-```
-
-### 模型地址与能力查询
-
-调用时，系统统一使用 `provider:model` 格式的地址来定位具体模型（例如 `my-provider:gpt-4o`）。
-
-如果模型支持高级特性，还可以通过 `caps(address)` 声明其能力参数。能力参数包括工具调用、图像输入、深度推理以及上下文窗口大小等信息。调度任务时，系统会基于 `caps(address)` 的返回结果自动决定该模型能否参与工具调用或视觉理解等特定任务。
+- 创建 `Provider` 时应在工厂函数内部捕获当前配置快照，避免模型工厂方法在后续运行时读取被外部修改的可变对象。
+- `caps()` 返回的模型能力（如 `tools`、`streaming`、`inputModalities`）用于调度器决定是否启用工具调用或触发协议降级，未知能力请如实返回而非伪造 `true`。
+- 禁止把裸字符串直接当成 `ProviderId` 或 `ModelId` 传入，始终使用 `@chatluna/symbol` 提供的构造函数包装。
 
 ## 下一步
 
-- [服务与依赖](../plugin/service)
-- [工具开发](./tools)
+- [模型运行时架构](/architecture/models)
+- [插件测试](./testing)
+- [配置文件](../develop/config)

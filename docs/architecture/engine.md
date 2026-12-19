@@ -1,155 +1,78 @@
-# 引擎
+# 会话引擎
 
-::: tip
-模型只负责生成文本。决定机器人怎么说话、何时停止、是否先思考、给模型哪些工具的，是**引擎（Engine）**。它不是一个开关，而是一组可以挂载、覆盖和扩展的行为配置，也是路由规则中最常修改的一项。
-:::
+消息经路由定位后，进入由会话索引（`ctx.conversations`）、追加式日志（`ctx.sessions`）、执行器（`ctx.agents`）与引擎（`ctx.engines`）构成的对话内核。内核将「不可变的历史存储」与「可换装的行为引擎」分离，从而在不破坏记录的前提下支持分支、压缩、回放与引擎切换。
 
-<!-- 架构页，可以使用代码与配置示意 -->
-
-## 引擎组合了什么
-
-| 声明 | 说明 |
-| --- | --- |
-| `id` / `label` / `description` | 界面标识、显示名称与描述 |
-| `config` | 引擎专属的配置结构 |
-| `preset` / `presets` | 默认预设，以及支持的预设列表 |
-| `tools` / `skills` | 工具与技能过滤规则 |
-| `toolMode` / `delegation` | 工具呈现方式，是否支持委派模式 |
-| `activation` | 默认唤醒判定器 |
-| `observe` / `merge` / `render` / `proactive` | 聊天记录监听、消息合并、渲染方式及主动性默认值 |
-| `stopWhen` | 停止条件 |
-| `prepareStep` | 每步执行前的调整钩子 |
-| `apply` | 挂载时执行的扩展逻辑 |
-| `flow` | 自定义回合执行流程 |
-
-这些声明大多只是默认值，路由规则中的同名设置会覆盖它们。例如引擎默认只在被 @ 时唤醒，但某个群在场景规则中开启了气氛判定，就以规则为准。
-
-## 内置引擎
-
-| 引擎 | 名称 | 特点 |
-| --- | --- | --- |
-| `agent` | 对话 | 默认引擎：工具全开，人格与能力由路由决定 |
-| `coding` | 编码 | 面向代码读写、搜索、命令执行与验证的工作流 |
-| `character` | 伪装 | 具备角色状态、作息、主动性、记忆与表达的完整角色引擎 |
-| `setup` | 人设配置 | 隐藏引擎，用于新人设引导访谈流程 |
-
-隐藏引擎不出现在选择器中，但路由规则可以按名称指定，例如在特定私聊中用 `setup` 接管人设配置。
-
-- **编码引擎**：挂载时加载全套编码工具。命令输出超过阈值时转存到本地文件，只给模型摘要，避免构建日志撑爆上下文。拒绝包含世界书（WorldBook）的预设。
-- **伪装引擎**：提供角色状态（心情、精力、好感度）、作息、主动搭话与延时回复、专属动作与素材表达。这些能力都是挂在引擎上下文中的子插件，由引擎统一调度。
-
-## 挂载
-
-引擎通过挂载绑定到具体的 Agent，而不是全局生效：
+## 会话流转时序
 
 ```mermaid
-flowchart TD
-    A[解析引擎 id] --> B{已注册且启用?}
-    B -- 否 --> C[仅挂载会话预设并告警]
-    B -- 是 --> D[合并并校验配置]
-    D --> E[挂载预设]
-    E --> F[应用工具与技能过滤]
-    F --> G[注册 prepareStep 与 stopWhen]
-    G --> H[注册 flow 与 apply]
-    H --> I[启动回合执行器]
-    I --> J[触发 engine-mount 事件]
+sequenceDiagram
+    autonumber
+    participant Chat as ctx.chat
+    participant Conv as ctx.conversations
+    participant Session as ctx.sessions
+    participant Agent as ctx.agents
+    participant Engine as ctx.engines
+
+    Chat->>Conv: 解析 conversationKey 获取 head
+    Conv->>Session: 打开头指针 Session (或新建分支)
+    Conv-->>Chat: 返回或恢复活跃 Agent (LRU 缓存)
+    Chat->>Agent: agent.receive(msg, { when: next / now / quiet })
+    Agent->>Engine: 触发 agent/before-turn
+    loop 多步推理循环 (maxStepsPerTurn = 60)
+        Agent->>Agent: prepareStep 装配提示词分区与可见工具
+        Agent->>Agent: 调用 ctx.ai 推理并并发执行工具 (上限 10)
+        Agent->>Session: 追加 message / mark 条目 (append-only)
+    end
+    Agent->>Engine: 触发 agent/after-turn
+    Agent-->>Chat: 交由渲染与投递管线
 ```
 
-**配置合并与修剪**：配置来自持久化存储和本次挂载传入的覆盖项。合并后先修剪不属于当前引擎的字段，再校验格式。这样从伪装引擎切回对话引擎时，旧引擎的专有字段会被丢弃而不是报错。被修剪的字段会记录在日志中。
+## 追加式会话日志
 
-::: warning
-修剪发生在挂载时，而不是保存时。修改引擎的配置结构后，旧字段可能在下次挂载时被静默丢弃。升级插件后设置不生效，先看日志中的修剪记录。
-:::
+`ctx.sessions`（`@chatluna/session`）维护严格按单调序号 `n` 递增的只追加条目流（`SessionEntry`），所有修改对话视图的操作都通过追加新条目表达，绝不原地覆写历史：
 
-**配置缓存在 Agent 上**：生效的配置按引擎 `id` 缓存在 Agent 上，再切回该引擎时复用。不同引擎的配置相互独立。
+| 条目类型 | 职责 | 读写行为 |
+| :--- | :--- | :--- |
+| `message` | 用户、助手、工具调用与工具结果消息 | 直接参与上下文投影与界面展示 |
+| `cut` | 压缩截断点与摘要指针 | 改变后续上下文读取起点，原历史记录完整保留供回放 |
+| `mark` | 系统内部状态标记（路由、机器绑定、子代理记录、跳过原因） | 不发给模型；通过 `ctx.sessions.retain()` 声明的标记在截断后仍保留于内存 |
 
-**引擎不存在时**：引擎未注册或已停用时不会报错中断，而是记录警告并只挂载预设，对话照常进行，但引擎特有的行为不生效。
+为防止超长系统提示词与大型工具定义反复写入数据库，`@chatluna/session-persistence-database` 在 `BlobStore` 中按内容 SHA-256 哈希去重外置系统快照、工具 Schema 与超过阈值（默认 `64 KiB`）的溢出载荷至 `data/chatluna/blobs/`。任意非持有方读取历史（如搜索或请求重建）必须调用 `ctx.sessions.view()` 获取 `ReadonlySession`，避免与活跃 Agent 产生游标竞争。
 
-::: tip
-日志中出现 `engine xxx is not registered or disabled`，说明路由指定的引擎名与注册的不符，通常是提供引擎的插件没启用，或升级后改了 `id`。
-:::
+## 会话指针缓存
 
-## 挂载上下文
+`ctx.conversations`（`@chatluna/conversations`）负责管理逻辑会话键（`conversationKey`）与物理 `SessionId` 之间的指针映射及内存池：
 
-`apply` 接收挂载上下文，用来向当前 Agent 注册能力：
+- **无损切换**：`/new`、`/archive` 与 `/fork` 只生成新 `Session` 并移动 `head` 指针，旧会话仍可随时在列表或网页端翻阅与恢复。
+- **两级缓冲与淘汰**：`head` 索引默认缓存 `1000` 条，目录元数据通过 `flushDelay`（默认 `1` 秒）批量合并落盘；内存中最多常驻 `maxLiveSessions = 64` 个活跃会话，空闲满 `idleEvictMinutes = 10` 分钟自动驱逐释放内存，再次收到消息时自动从数据库恢复。
 
-```ts
-export const demoEngine = defineEngine({
-  id: 'demo',
-  label: { zh: '演示', en: 'Demo' },
-  apply(ctx, config) {
-    ctx.engine.prompt('demo:style', '回答尽量简短。', { order: 100 })
-    ctx.engine.stopWhen(({ step }) => step >= 3)
-    ctx.engine.state().set('greeted', true)
-  },
-})
+## 四类引擎
+
+`ctx.agents` 负责维护每个活跃会话的收件箱调度（`next` 下一轮、`now` 步间插队、`quiet` 静默入队）、步数限制（`maxStepsPerTurn = 60`）、并发工具上限（`maxParallelToolCalls = 10`）以及 `prepareStep` / `stopWhen` 钩子链。具体对话性格与工作流则交由可插拔的引擎（`ctx.engines`）决定：
+
+| 引擎 ID | 名称 | 核心特性与边界 |
+| :--- | :--- | :--- |
+| `agent` | 对话 | 默认通用引擎：开放工具与路由自由组合，适用于日常助手与多模态问答 |
+| `coding` | 编码 | 面向仓库检索、文件编辑与命令验证：超长输出自动转存，拒绝加载世界书预设 |
+| `character` | 伪装 | 拟人角色引擎：挂接心情/好感度状态、作息节律、主动插话与元素输出协议 |
+| `setup` | 人设配置 | 隐藏引擎：仅在首次引导或所有者发送 `/setup` 时通过路由接管对话完成人设访谈 |
+
+引擎配置仅在 Agent 挂载时生效并按引擎 ID 缓存在 Agent 上；切换引擎时会自动修剪不属于新引擎的配置字段，防止旧配置污染校验。为避免父会话的特化工作流干扰独立子任务，子代理不会继承父引擎的自定义 `flow`，而是回退到通用引擎。
+
+## 伪装四阶段流水线
+
+`character` 引擎通过 `agent/before-turn`、`prepareStep` 与 `agent/after-turn` 构建出清晰的四阶段执行流水线，并在每轮结束后记录各阶段耗时（`timings`）：
+
+```mermaid
+flowchart LR
+    S1["1. 前置拦截<br/>character/before-turn<br/>恢复状态 · 检查作息/禁言/门控"] --> S2["2. 上下文准备<br/>character/prepare<br/>刷新数值与记忆 · 第 1 步注入轮次摘要"]
+    S2 --> S3["3. 生成投递<br/>generate / deliver<br/>解析 message / think / status / silence"]
+    S3 --> S4["4. 结算落盘<br/>character/settle<br/>统计可见回复 · 刷新角色状态 · 记录跳过回执"]
 ```
 
-- **prompt**：注册提示词片段。
-- **stopWhen**：注册停止条件。
-- **prepareStep**：每步执行前调整模型、工具与请求参数。
-- **assemble**：定制提示词装配。
-- **flow**：注册自定义回合流程。
-- **output**：注册输出解析器，把模型文本转为结构化动作。
-- **state**：访问当前会话的频道状态。
+当 `character/before-turn` 判定本轮应跳过，或模型输出 `<silence>` 且无其他动作时，引擎会追加 `turn-skip` 标记并将本轮终态标为 `skipped`，避免无意义的回复污染群聊。
 
-这些注册都绑定在本次挂载上，卸载时自动清理。
+## 相关页面
 
-## 频道状态
-
-频道状态按会话频道（`cid`）隔离，是每个会话独立的键值存储，用于流程阶段、中间标记、轮次计数等临时数据。变动时触发事件，供界面和调试实时展示。
-
-它只在内存中，重启后清空；需要持久化时写入会话日志或数据库。
-
-## 回合执行
-
-挂载完成后，每个回合由回合执行器调度：
-
-1. **预设切换与校验**：会话绑定了预设时，回合开始时切换并校验兼容性。不兼容时直接拒绝该轮并返回提示。
-2. **广播回合事件**：插件可以监听回合事件，例如在生成前刷新角色数值、检查作息。监听器异步并行执行，不保证顺序。
-3. **运行 flow**：注册的 `flow` 按优先级串成执行链，每个节点可以完全接管回合，也可以处理局部逻辑后交给下一个。没有 `flow` 时使用默认的 Agent 执行循环。
-
-::: warning
-`flow` 只在会话显式指定对应引擎时生效，子会话不会继承。未指定引擎的子 Agent 回退到全局默认引擎，避免父会话的特化流程干扰子任务。
-:::
-
-## 事件
-
-| 事件 | 时机 | 载荷 |
-| --- | --- | --- |
-| `chatluna/engine-mount` | 引擎挂载完成 | agent、engine、挂载上下文、配置 |
-| `chatluna/engine-unmount` | 引擎卸载 | agent、engine |
-| `chatluna/engine-turn` | 回合开始 | agent、engine、回合号、输入、配置 |
-| `chatluna/engine-action` | 引擎产生动作 | 会话 id、动作 |
-| `chatluna/engine-state` | 频道状态变更 | 会话 id、键、新值、旧值 |
-| `chatluna/engines-change` | 引擎列表变更 | 无 |
-
-`chatluna/engine-turn` 是并行广播，适合通用切面。需要串行拦截或改写流程时，用 `flow` 或 Agent 中间件。
-
-## 与路由的关系
-
-- **引擎参与规则匹配**：引擎标识也是匹配维度之一，切换引擎可能让会话命中另一条规则。
-- **只在挂载时生效**：引擎只在创建 Agent 或显式重新挂载时生效，现有会话会一直沿用初始引擎，直到会话重建。
-
-::: tip
-后台把引擎改成「伪装」后群聊没变化，先新建对话验证。新对话正常就说明配置已生效，旧会话需要重建。
-:::
-
-## 常见问题
-
-**选择器中找不到某个引擎**：检查提供它的插件是否启用，或它是否是隐藏引擎（只能在路由规则中指定）。
-
-**切换引擎后行为没变**：当前会话还在用旧引擎，新建对话验证，并确认场景规则改的确实是引擎。
-
-**引擎配置不生效**：挂载时未知字段会被修剪。保存时提示字段非法，确认该字段属于当前引擎的配置声明。
-
-**挂载后工具缺失**：引擎可以收窄可用工具，检查其工具与技能过滤规则。
-
-**自定义 flow 没执行**：确认 Agent 绑定的引擎 `id` 与注册 `flow` 的一致，并检查上游 `flow` 是否提前中断了链路。
-
-## 下一步
-
-- [提示词装配](./prompts) — 引擎如何贡献系统提示词。
-- [角色与预设](./character) — 伪装引擎的能力全景。
-- [路由与场景规则](./routing) — 引擎如何被选中。
-- [Agent 与执行循环](./agents) — flow 之外的默认执行逻辑。
+- [提示词](./prompts)：了解 `prepareStep` 如何装配静态/动态分区与触发压缩。
+- [核心服务](/api/core-services)：查看 `ctx.conversations`、`ctx.sessions` 与 `ctx.agents` 的接口定义。

@@ -1,41 +1,34 @@
 # API 参考
 
-::: tip
-API 参考分三部分：插件直接调用的核心服务（`ctx.*`），Cordis 的上下文、事件与 Schema，以及命令行、配置和 HTTP 接口。
-:::
+ChatLuna v2 基于 Cordis 4 服务注入与事件总线构建。插件开发优先通过 `inject` 注入所需服务，并利用 `@chatluna/schema` 声明配置构型；外部系统可通过 REST API、Durable SSE 与命令行工具与实例交互。
 
-## 核心服务
-
-| 服务 | 提供方 | 作用 |
-| --- | --- | --- |
-| [`ctx.conversations`](./service/conversations) | `@chatluna/conversations` | 会话键 → 活跃会话索引、fork/history |
-| [`ctx.sessions`](./service/sessions) | `@chatluna/session` | append-only 会话日志 |
-| [`ctx.agents`](./service/agent) | `@chatluna/agent` | Agent 注册与运行时 |
-| [`ctx.ai`](./service/models) | `@chatluna/ai-runtime` | 模型运行时、provider 注册 |
-| `ctx.chatluna` | `@chatluna/core` | 动词挂载面（ask/chat/…） |
-| `ctx.chatluna_providers` | `@chatluna/provider-registry` | 提供商 recipe 目录 |
-| [`ctx.tools`](./service/tools) | `@chatluna/tool` | 工具注册与执行管线 |
-| [`ctx.skills`](./service/skills) | `@chatluna/skill` | 技能目录与加载 |
-| [`ctx.mcp`](./service/mcp) | `@chatluna/mcp` | MCP 服务器管理 |
-| [`ctx.subagents`](./service/subagents) | `@chatluna/subagent` | 子代理后端与委派 |
-| [`ctx.computer`](./service/machines) | `@chatluna/computer` | 机器与工作区 |
-| [`ctx.prompt`](./service/prompt) | `@chatluna/prompt` | 提示词分区 |
-| [`ctx.presets`](./service/presets) | `@chatluna/preset` | 预设管理 |
-| [`ctx.permissions`](./service/permissions) | `@chatluna/permission` | 权限判定 |
-| [`ctx.memory`](./service/memory) | `@chatluna/memory` | 长期记忆 |
-| [`ctx.schedule`](./service/schedule) | `@chatluna/schedule` | 定时任务 |
-| [`ctx.background`](./service/schedule) | `@chatluna/background` | 后台任务 |
-| [`ctx.trace`](./service/trace) | `@chatluna/trace` | 轨迹 span |
-| [`ctx.telemetry`](./service/trace) | `@chatluna/telemetry` | 用量统计 |
-| [`ctx.routing`](./service/routing) | `@chatluna/routing` | 场景规则 |
-| [`ctx.chatluna_adapters`](./service/adapters) | `@chatluna/adapter-webui` | 平台适配器目录 |
-| `ctx.chat` | `@chatluna/chat` | 消息管线 |
-| `ctx.koishi` | `koishi`（打过补丁的 `@koishijs/core`） | Koishi 兼容层：命令、中间件与过滤器 |
-
-## Cordis 上下文
-
-[Context](./cordis/context) · [Events](./cordis/events) · [Service](./cordis/service) · [Schema](./cordis/schema)
-
-## 其他参考
-
-[命令行](./cli) · [配置与数据目录](./configuration) · [HTTP API](./http) · [术语表](./glossary)
+<div class="doc-card-grid">
+  <a class="doc-card" href="./core-services">
+    <p class="doc-card-title">核心服务</p>
+    <p class="doc-card-desc"><code>conversations</code>、<code>sessions</code>、<code>agents</code>、<code>ai</code>、<code>prompt</code>、<code>routing</code>、<code>presets</code> 接口与事件。</p>
+  </a>
+  <a class="doc-card" href="./extension-services">
+    <p class="doc-card-title">扩展服务</p>
+    <p class="doc-card-desc"><code>tools</code>、<code>skills</code>、<code>mcp</code>、<code>computer</code>、<code>subagents</code>、<code>permissions</code>、<code>memory</code>、<code>schedule</code>、<code>background</code>、<code>trace</code> 与适配器。</p>
+  </a>
+  <a class="doc-card" href="./cordis">
+    <p class="doc-card-title">Cordis 基础</p>
+    <p class="doc-card-desc"><code>Context</code> 生命周期、<code>Service</code> 声明、四类事件调度与 <code>@chatluna/schema</code>。</p>
+  </a>
+  <a class="doc-card" href="./cli">
+    <p class="doc-card-title">命令行</p>
+    <p class="doc-card-desc"><code>chatluna</code> 启动器命令、运维子命令与聊天平台内置指令。</p>
+  </a>
+  <a class="doc-card" href="./configuration">
+    <p class="doc-card-title">配置项</p>
+    <p class="doc-card-desc"><code>cordis.yml</code>、<code>chatluna.yml</code> 目录约定、子系统默认值与环境变量。</p>
+  </a>
+  <a class="doc-card" href="./http">
+    <p class="doc-card-title">HTTP API</p>
+    <p class="doc-card-desc">单端口 <code>5028</code> 认证、REST 接口、Durable / Live SSE 流与错误信封。</p>
+  </a>
+  <a class="doc-card" href="./glossary">
+    <p class="doc-card-title">术语表</p>
+    <p class="doc-card-desc">运行时、会话、模型、提示词缓存与能力治理的核心概念边界。</p>
+  </a>
+</div>

@@ -1,79 +1,80 @@
-# 介绍
+# 认识 ChatLuna v2
 
-**可组合的 Agent Harness，接入任何聊天平台。**
-
-ChatLuna 把大模型、工具和角色编排在一起，变成真正跑在聊天软件里的机器人。它运行在 Cordis 4 微内核上，平台接入、模型调用、会话编排都是插件——一个实例可以同时撑起多个机器人账号、多套人设预设和不同的模型后端。
-
-::: warning
-ChatLuna v2 不是 v1 插件的升级补丁，而是一套需要独立部署的应用程序，目前处于 alpha 阶段。它内置了自己的 WebUI 控制台、CLI 与插件体系，不能直接覆盖 v1 的 Koishi 实例升级。迁移方法见[从 v1 迁移](/cookbook/migration)。
+::: tip
+本页说明 ChatLuna v2 的定位、核心能力、消息处理过程，以及它与 Koishi 的关系。如需直接安装，请前往[选择安装方式](./starter/)。
 :::
 
-## 特性
+ChatLuna v2 是一套独立运行的聊天智能体系统（Agent Harness），把大模型、工具、长期记忆和角色人设接入 QQ、飞书、钉钉、微信、Discord、Telegram 等聊天平台，并提供桌面客户端与网页控制台统一管理。
 
-### 开箱即用的控制台
+底层运行在 Cordis 4 插件内核上，平台适配器、模型提供商、会话编排与工具全部以插件形式装配。一个实例可以同时运行多个机器人账号、多套人设预设和不同的模型提供商。
 
-内置 WebUI 控制台。首次启动后，在网页中连接模型提供商、配置聊天平台、绑定主人，就可以开始对话。
+::: warning
+ChatLuna v2 目前处于 **2.0 Alpha（封闭内测）** 阶段。它是独立部署的应用程序，**不是** Koishi 中 v1 插件的直接升级包，不能覆盖原有 Koishi 实例。迁移说明见[从 v1 迁移](/manual/ops/migration)。
+:::
 
-### 可组合的能力系统
+## 核心特性
 
-各项能力都是独立的配置单元，可以按需组合：
+### 客户端和控制台
 
-- **预设与角色（Preset / Character）**：定制机器人的性格、系统提示词与展示设定。
-- **工具（Tool）**：赋予机器人操作环境的能力，包括文件读写、命令执行与网络请求。
-- **技能（Skill）**：按需动态加载的领域知识与任务指引。
-- **模型上下文协议（MCP）**：原生接入外部 MCP 工具服务，挂载进统一的工具体系。
-- **子代理（Subagent）**：把耗时或独立的复杂任务委托给隔离的子会话处理。
-- **机器与工作区（Machine）**：指定工具的运行载体，支持本地宿主、Docker 容器或远程 SSH。
-- **权限控制（Permission）**：精细化约束工具调用策略，包括直接执行、人工批准与禁止调用。
-- **定时与后台任务（Schedule / Background）**：管理无需即时交互的周期任务与异步流水线。
+内置网页控制台（WebUI），同时提供 macOS、Windows、Linux 原生桌面客户端。首次启动后按 4 步初始化向导完成模型配置、可选扩展安装、聊天平台接入与所有者绑定，即可开始对话。
 
-### 决策过程与轨迹可查
+### 模块化组合能力
 
-每轮对话的上下文、工具调用参数和模型原始请求都会追加写入日志。在「轨迹」页中可以回放任意一轮对话，回放不会重新调用模型，也不会重复执行工具。
+每项能力都是独立模块，按需启用并支持热重载：
 
-### 面向开发者设计
+- **预设和角色（Preset / Character）**：配置系统提示词与人格设定，也可启用拟人角色引擎管理心情、好感度、作息与群聊观察。
+- **工具（Tool）**：提供文件读写、命令执行、联网搜索、网页读取等可执行能力。
+- **技能（Skill）**：将特定领域的规范与步骤写成文档，供模型按需加载。
+- **MCP（Model Context Protocol）**：接入本地或远程 MCP 服务，将外部工具统一纳入工具箱。
+- **子代理（Subagent）**：将独立或耗时的子任务派发给隔离会话，只将结论返回主对话。
+- **工作区（Machine）**：指定命令执行环境和可读写目录，支持本机、SSH 远程服务器和 E2B 云沙箱。
+- **权限（Permission）**：按用户等级与规则裁决工具调用，区分自动放行、人工审批与禁止。
+- **定时任务（Schedule / Background）**：管理定时提醒、周期巡检和后台长任务。
 
-- **全栈 TypeScript**：框架服务、事件与上下文都有完整的类型定义与推导。
-- **生命周期可逆**：依托 Cordis 上下文机制，插件注册的监听器、定时器与工具会在插件卸载时被彻底回收，天然支持热重载。
-- **微内核可扩展**：Agent 循环、模型运行时、提示词分区与工具加载层都是清晰解耦的可替换扩展点。
+### 可回放的决策轨迹
 
-## 运行架构
+每一轮对话组装的提示词、模型原始请求、工具调用参数和耗时都会追加记录在日志中。在控制台「轨迹」页面可以按时间轴回放任意一轮对话，回放过程只读取记录，不会重新调用模型或重复执行工具。
 
-一个运行中的 ChatLuna 实例，是由清单文件（`chatluna.yml`）装配起来的插件树。一条消息的旅程是：
+### 面向开发者的插件体系
 
-1. **接收与路由**：适配器接收平台消息，路由按场景规则分发给对应的引擎与角色。
-2. **Agent 循环**：按「模型推理 → 工具调用 → 再次推理」驱动决策，工具、技能、MCP 与子代理都在这里被调用。
-3. **渲染与投递**：把回复组织成文本或媒体，发回目标平台。
+- **全栈 TypeScript**：服务、事件和配置构型均具备完整类型推导。
+- **可逆生命周期**：插件停用或重载时自动回收监听器、路由、定时器和工具注册。
+- **可扩展架构**：Agent 循环、模型运行时、提示词分区与工具加载均为解耦扩展点。
 
-整个过程都会追加写入日志与轨迹，可以随时回溯。
+## 消息如何流转
+
+ChatLuna 实例由清单文件 `chatluna.yml` 装配。一条消息从发出到收到回复，会依次经过适配器、路由引擎和 Agent 核心，最终写回原平台并留存轨迹：
 
 ```mermaid
 flowchart LR
-    subgraph P["聊天平台"]
-        QQ["QQ · Telegram<br/>Discord · WebUI"]
-    end
-
-    subgraph ChatLuna["ChatLuna"]
+    P["聊天平台 / 桌面端<br/>QQ · 飞书 · 钉钉 · 微信<br/>Discord · Telegram · WebChat"]
+    subgraph Core["ChatLuna 核心"]
         direction LR
-        A["适配器层"] --> R["路由引擎"]
-        R --> E["引擎"]
-        E --> L["Agent 循环"]
-        L --> D["渲染与投递"]
-        L -.-> M["模型运行时"]
-        L -.-> T["工具 · 技能<br/>MCP · 子代理"]
+        A["平台适配器"] --> R["场景规则与路由"]
+        R --> E["Agent / 角色引擎"]
+        E --> D["渲染与投递"]
     end
+    subgraph Cap["模型与工具"]
+        M["模型运行时<br/>OpenAI · Anthropic · DeepSeek · 本地模型"]
+        T["工具 · 技能 · MCP · 记忆 · 子代理"]
+    end
+    Tr["轨迹与用量日志"]
 
     P --> A
+    E <--> M
+    E <--> T
     D --> P
+    E -.-> Tr
 ```
 
-### 为 Koishi v5 预备好
+1. **接收与路由**：适配器把各平台消息转为统一格式，路由引擎按全局、账号、群聊、私聊规则匹配对应的模型、预设与权限。
+2. **推理与调用**：引擎驱动模型推理，并在需要时调用工具、检索记忆、加载技能或派发子代理。
+3. **渲染与记录**：将回复整理为符合目标平台限制的文本、图片或富媒体发回原聊天窗口，同时记录本轮轨迹与 Token 消耗。
 
-Koishi 官方正在推进 [Koishi v5（迁移到 Cordis 内核）](https://forum.koishi.xyz/t/topic/7901)。ChatLuna v2 没有分叉 Cordis，而是直接使用官方 Cordis 生态；Koishi v5 发布后，ChatLuna v2 会直接采用它作为 IM 层，两者共存于同一棵 Cordis 服务树中。
+::: details 与 Koishi v5 的关系
+Koishi 官方正在推进 [Koishi v5（迁移至 Cordis 内核）](https://forum.koishi.xyz/t/topic/7901)。ChatLuna v2 未分叉 Cordis，而是直接使用官方 Cordis 生态；Koishi v5 发布后，ChatLuna v2 将直接采用其作为 IM 层，两者运行在同一棵插件树中。
 
-在此之前，ChatLuna v2 以补丁形式让 `@koishijs/core` 跑在 Cordis 4 上，再通过 `@chatluna/koishi-loader` 加载一部分 Koishi 插件，因此可以继续使用 Koishi API。
-
-两者的关系如下图：Cordis 是共同的底座，ChatLuna 负责 Agent Harness，Koishi 负责自己的生态，中间通过 IM 对话能力连在同一棵插件树上。
+在此之前，ChatLuna v2 通过兼容层让 `@koishijs/core` 运行在 Cordis 4 上，继续复用现有的 Satori / Koishi 平台适配器与部分插件生态。
 
 <div class="koishi-venn" role="img" aria-label="ChatLuna 与 Koishi 在 Cordis 生态上的关系：左侧是 ChatLuna 的 Agent Harness 能力，右侧是 Koishi 生态，中间的 IM 对话能力把两者连在同一棵插件树上，底部是 Cordis 底座">
 <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
@@ -100,6 +101,7 @@ Koishi 官方正在推进 [Koishi v5（迁移到 Cordis 内核）](https://forum
   <text x="360" y="330" text-anchor="middle" class="venn-base-text">Cordis 生态（官方插件 · 服务 · 生命周期）</text>
 </svg>
 </div>
+:::
 
 <style>
 .koishi-venn { display: flex; justify-content: center; margin: 20px 0; }
@@ -120,5 +122,21 @@ Koishi 官方正在推进 [Koishi v5（迁移到 Cordis 内核）](https://forum
 
 ## 下一步
 
-- [起步指南](./starter/)：安装并启动你的第一个 ChatLuna v2 实例。
-- [从 v1 迁移](/cookbook/migration)：了解 v1 与 v2 的差异，并迁移现有配置与数据。
+<div class="doc-card-grid">
+  <a class="doc-card" href="./starter/">
+    <p class="doc-card-title">选择安装方式</p>
+    <p class="doc-card-desc">对比桌面客户端、Docker、命令行与源码运行，按使用环境选择部署方式。</p>
+  </a>
+  <a class="doc-card" href="./starter/desktop">
+    <p class="doc-card-title">桌面客户端</p>
+    <p class="doc-card-desc">个人电脑优先选择，内置运行环境，启动后免密自动进入向导。</p>
+  </a>
+  <a class="doc-card" href="./quickstart">
+    <p class="doc-card-title">快速上手</p>
+    <p class="doc-card-desc">按 4 步初始化向导连接模型、接入聊天平台并发送第一条消息。</p>
+  </a>
+  <a class="doc-card" href="/manual/ops/scenarios">
+    <p class="doc-card-title">常用场景</p>
+    <p class="doc-card-desc">QQ / 飞书 / Discord 接入、拟人角色、MCP 助手与多群分流配置示例。</p>
+  </a>
+</div>

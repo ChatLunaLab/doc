@@ -1,85 +1,90 @@
 # 提示词分区
 
-::: tip
-本节介绍如何通过 `ctx.prompt` 接口使用区块 (Block) 组装提示词，以及变量插值规则和作用域限制。
-:::
+通过 `ctx.prompt` 向 `system`、`context` 与 `input` 三个分区注入区块、动态变量与环境字段。
 
-在与大语言模型交互时，提示词通常由不同职责的多个部分组合而成。ChatLuna 将提示词拆分为若干相互独立的分区 (Zone) 并分块渲染，最终按顺序输出 `system`、`context` 以及 `input(message)` 三段内容供模型使用。
+## 分区模型
 
-## 认识提示词分区
+ChatLuna 把单次请求的提示词严格拆分为三个区域，以保护系统提示词前缀缓存并控制上下文顺序：
 
-为了让不同插件注入的提示词保持有序，ChatLuna 将提示词划分为三个分区：
+| 分区 | 职责 | 排序范围（`order`） |
+| --- | --- | --- |
+| `system` | 身份、安全约束、预设人设与工具指引 | `-300` 到 `299` |
+| `context` | 对话状态、检索结果等动态上下文快照 | `1000` 到 `1099` |
+| `input` | 包裹当前用户的输入消息（每层最多一个） | — |
 
-- `system`：系统提示区，通常用于注入固定的全局人设与系统指令。
-- `context`：上下文区，通常用于补充对话背景、动态状态或外部检索信息。
-- `input`：用户输入区，承载用户的当前提问与直接输入。
+## 区块装配
 
-向模型发起请求前，渲染系统会按此结构依次拼接所有区块。
-
-## 注册提示词区块
-
-你可以通过 `ctx.prompt.block` 向指定分区注册内容区块 (Block)。同一分区内的区块通过 `order` 字段决定排列顺序，数值越小越靠前。
-
-下面是一个注册静态人设区块的基础示例：
+调用 `ctx.prompt.block()` 注册提示词区块。同一分区的区块按 `order` 从小到大排序（`order` 相同时按 `id` 字典序排列），默认按字面量处理；只有设置 `template: true` 时才解析模板变量：
 
 ```ts
-// 注册一个人设提示词区块
-ctx.prompt.block({
-  id: 'my-plugin.persona',
-  zone: 'system',
-  role: 'system',
-  order: 0,
-  content: '你是一个严谨的助手。',
-})
+import type { Context } from 'cordis'
+
+export const name = 'workspace-prompt'
+export const inject = ['prompt'] as const
+
+export function apply(ctx: Context) {
+  ctx.prompt.block({
+    id: 'workspace:rules',
+    zone: 'system',
+    order: 210,
+    content: 'Always verify file paths before editing.'
+  })
+
+  ctx.prompt.block({
+    id: 'workspace:clock',
+    zone: 'context',
+    order: 1020,
+    template: true,
+    content: '当前模型：{model}，当前用户：{user_label}'
+  })
+}
 ```
 
-上述配置包含以下字段：
+- 在全局上下文调用 `ctx.prompt.block()` 对所有会话生效；在引擎等代理作用域内调用则仅对该 Agent 生效，且同 `id` 会覆盖全局区块。
+- 系统区块的 `order` 必须在 `-300` 到 `299` 之间，超出范围会在注册时直接抛出错误。
 
-- `id`：区块的唯一标识符。
-- `zone`：目标分区，可选 `'system'`、`'context'` 或 `'input'`。
-- `role`：提示词的角色标识。
-- `order`：同分区内的排序权重。
-- `content`：区块的文本内容。如果包含变量，可以使用 `template` 配合 `{name}` 语法进行插值。
+## 模板变量
 
-## 注册与使用变量
-
-静态文本往往无法满足复杂的交互需求。你可以通过 `ctx.prompt.variable(decl, provider)` 注册动态变量，并在区块模板中使用 `{name}` 语法进行插值。
-
-变量提供者函数接收当前的渲染环境 `env` 并返回具体值：
+使用 `ctx.prompt.variable(declaration, provider)` 注册模板变量。`provider` 接收 `{ env, args, zone }` 并返回字符串或可序列化值：
 
 ```ts
-// 注册一个不可变变量 username，仅允许在 context 分区使用
 ctx.prompt.variable(
   {
-    name: 'username',
-    mutable: false,
-    zones: ['context']
+    name: 'user_label',
+    description: '当前发言用户展示名',
+    mutable: true,
+    zones: ['context', 'input']
   },
-  (env) => env.user?.name ?? '用户'
+  ({ env }) => env.userName ?? '匿名用户'
 )
 ```
 
-声明变量时可以指定 `zones` 与 `mutable`。为了保证提示词渲染的可控性与缓存效率，ChatLuna 做了以下限制：
+如果声明中包含 `args` 数组，变量将以函数调用形式 `{fn(arg)}` 暴露，且可与同名无参值变量共存。
 
-::: warning
-- **可变变量禁止用于系统区**：若将 `mutable: true` 的可变变量注入到 `system` 分区，系统会在运行时抛出 `MutableVariableError`。包含动态变化的数据请放入 `context` 或 `input` 分区。
-- **分区越界限制**：若在区块模板中引用了未在其 `zones` 列表中声明的变量，系统会抛出 `VariableZoneError`。
+::: warning 缓存与分区约束
+- **禁止可变变量进入系统区**：`mutable: true` 的变量若出现在 `system` 分区，渲染时直接抛出 `MutableVariableError`，避免破坏模型提示词缓存。
+- **禁止跨分区引用**：在未包含于 `zones` 列表的分区内引用变量，会抛出 `VariableZoneError`。
 :::
 
-## 注入渲染环境
+## 渲染环境
 
-变量提供者函数依赖环境上下文取值。如果你需要向 `env` 中提供数据，可以使用 `ctx.prompt.environment(contributor)` 注入全局或会话级字段：
+需要向 `env` 补充自定义上下文供变量提供者读取时，通过 `ctx.prompt.environment()` 注册贡献者：
 
 ```ts
-ctx.prompt.environment(() => ({
-  // 返回一个补丁对象，其中的字段会合并进渲染环境，供 variable provider 读取
-  customField: 'value'
+ctx.prompt.environment((env) => ({
+  extra: { ...env.extra, workspaceMode: 'readonly' }
 }))
 ```
 
-各贡献者返回的补丁对象会按注册顺序依次合并到环境中；单个贡献者执行失败时仅会记录警告，不会中断环境构建。注入完成后，变量提供者函数在执行时即可直接从 `env` 中获取对应字段并完成模板插值。
+多个贡献者按注册顺序合并补丁；单个贡献者抛出异常时仅记录警告，不会阻断整个环境构建。
+
+## 注意事项
+
+- 尽量只把不随每轮对话变化的文本放进 `system` 区；会频繁变动的实时状态（例如时间、临时状态表、检索片段）请放入 `context` 区。
+- `complete: true` 会让该 `system` 区块独占系统提示词；同一有效层同时出现两个 `complete` 区块会导致渲染失败。
 
 ## 下一步
 
 - [工具开发](./tools)
-- [角色与预设](/manual/usage/characters)
+- [提示词架构](/architecture/prompts)
+- [执行引擎](./engines)

@@ -1,98 +1,78 @@
-# 插件与生命周期
+# 生命周期
 
-::: tip
-本节介绍插件在 Cordis 4 中的生命周期：加载流程、Fiber、副作用（effect）和卸载清理。
-:::
+理解 Cordis 4 中插件 Fiber 的挂载顺序、副作用自动回收机制以及热重载边界。
 
-## 插件树与上下文
+## 插件树模型
 
-一个运行实例在内部是一棵插件树，框架按依赖顺序逐层挂载插件：
+运行中的 ChatLuna 实例由一棵 Cordis 插件树组成。每个挂载的插件对应一个 Fiber 节点，并持有独立的上下文 `ctx`。插件调用 `ctx.on`、`ctx.command`、`ctx.effect` 或 `ctx.plugin` 产生的注册项，全部归属于该 Fiber；当父插件卸载或重载时，框架会自下而上依次销毁所有子 Fiber 并执行清理回调。
 
-- 插件挂载后获得专属的 `Context`。
-- 子插件继承父插件的上下文，得到以它为父级的子 `Context`。
-- 每个已加载的插件对应一个 Fiber 节点，插件的所有注册项（指令、事件、定时器、外部资源等）都记录在它上面。
+## 入口约束
 
-## 入口 apply
-
-插件在清单中启用、且 `inject` 声明的服务全部就绪后，框架调用它的 `apply`：
+当插件在清单中启用且 `inject` 声明的依赖全部就绪后，框架调用 `apply(ctx, config)`：
 
 ```ts
 import type { Context } from 'cordis'
+import { detached } from '@chatluna/utils'
 
-export const name = 'my-plugin'
-export const inject = ['database']
+export const name = 'sync-worker'
+export const inject = ['database'] as const
 
-export interface Config {
-  retryTimes?: number
+export function apply(ctx: Context) {
+  ctx.effect(() => {
+    const controller = new AbortController()
+    detached(ctx, 'sync-worker warmup', () => warmup(controller.signal))
+    return () => controller.abort()
+  })
 }
 
-export function apply(ctx: Context, config: Config) {
-  // 依赖就绪后同步执行
+async function warmup(_signal: AbortSignal) {
+  // 异步预热逻辑
 }
 ```
 
-传入的 `config` 已经过 Schema 校验并填好默认值。`apply` 是**同步**的挂载点，注册指令、监听器、定时器和挂载子插件都应在其中完成。
+- 保持 `apply` 同步返回，不要仅为了启动后台任务而把整个 `apply` 设为 `async`。
+- 对于脱离主流程执行的后台异步任务或定时器回调，使用 `@chatluna/utils` 提供的 `detached(ctx, label, () => ...)` 捕获异常并输出到 `ctx.logger`，禁止写裸 `void promise`。
 
-::: warning
-不要把 `apply` 声明为 `async` 来阻塞插件树挂载。异步初始化用 `ctx.effect` 启动。
-:::
+## 副作用管理
 
-## 副作用与自动回收
-
-`ctx.effect(fn)` 把副作用绑定到当前 Fiber：`fn` 立即同步执行，插件卸载或重载时，框架调用 `fn` 返回的清理函数。
-
-`ctx.command`、`ctx.on`、定时器和 HTTP 路由等内置注册方法底层都已经用了 effect，卸载时自动注销。管理网络连接、文件句柄等外部资源时，用 `ctx.effect` 提供清理逻辑：
+`ctx.effect(callback)` 接收一个返回清理函数的回调（也支持返回异步清理函数，框架会在卸载或热重载时 `await` 清理完成）：
 
 ```ts
 import type { Context } from 'cordis'
 
 export function apply(ctx: Context) {
   ctx.effect(() => {
-    const conn = openConnection()
-    return () => conn.close()
+    const client = connectBroker()
+    return async () => {
+      await client.close()
+    }
   })
 }
 
-function openConnection() {
+function connectBroker() {
   return {
-    close: () => {}
+    close: async () => {}
   }
 }
 ```
 
-回收顺序**自下而上**：先逐层回收子 Fiber，最后执行插件自己的清理函数。
+- `ctx.plugin(SubPlugin, config)` 挂载子插件并返回对应的清理函数。
+- `ctx.inject(['service'], (scopedCtx) => ...)` 仅在指定服务全部可用时挂载子插件树；当其中任一依赖服务被卸载时，整个子作用域会自动卸载。
 
-## 子插件
+## 热重载边界
 
-- **直接加载**：`ctx.plugin(SubPlugin, config)` 在当前 Fiber 下挂载子插件，返回它的清理函数。
-- **按依赖加载**：`ctx.inject(deps, SubPlugin)` 在 `deps` 全部就绪时挂载子插件树；依赖失效时自动卸载。
+开发模式下修改文件保存后，框架先卸载旧 Fiber（触发所有清理函数），再重新求值模块并创建新的 Fiber。
 
-```ts
-import type { Context } from 'cordis'
+- **不要保存模块级可变状态**：模块顶层的 `let` 缓存或连接实例在热重载时不会被 `ctx.effect` 自动销毁，容易造成内存泄漏或事件监听器重复绑定。请把状态放进 `Service` 实例或 `apply` 作用域内部。
+- **不要缓存跨 Fiber 的 `ctx`**：始终使用当前调用传入的 `ctx`，不要把某个已卸载插件的上下文存进全局单例复用。
 
-const SubPlugin = {
-  name: 'sub-plugin',
-  apply(ctx: Context) {
-    // 子插件逻辑
-  }
-}
+## 注意事项
 
-export function apply(ctx: Context) {
-  ctx.inject(['database'], (subCtx) => {
-    subCtx.plugin(SubPlugin)
-  })
-}
-```
-
-## 热重载
-
-开发模式下源码变化时，框架先卸载旧的 Fiber（执行所有清理函数、清除全部注册项），再加载新模块、重新创建 Fiber 并调用 `apply`。
-
-::: warning
-`apply` 必须能被重复调用。**不要在模块顶层保存运行时状态**（例如模块级的 `let` 变量），可变状态应放在 Fiber 生命周期内或服务实例中，否则热重载会泄漏内存或残留脏状态。
-:::
+- 不要在插件内部手动调用 `ctx.fiber.dispose()` 去销毁其他插件的 Fiber，资源归属应严格遵循当前上下文树。
+- 需要持久化按会话隔离的数据时，挂载到会话对象或通过服务管理，不要在模块级 `Map` 中无界累积。
 
 ## 下一步
 
-- [服务与依赖](./service)
+- [服务注入](./service)
 - [事件系统](./events)
+- [Cordis 基础参考](/api/cordis)

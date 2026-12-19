@@ -1,87 +1,103 @@
 # WebUI 扩展
 
-除了编写后台逻辑，有时你还需要为插件提供可视化界面。ChatLuna 支持通过双面插件 (Dual-face Plugin) 扩展 WebUI，让你既能编写后端服务，也能在控制台中注册专属页面。
+构建同时包含 Node.js 服务端与浏览器客户端的双面插件，向控制台注册页面路由、界面插槽与实时状态。
 
-::: tip
-双面插件指的是同时包含两套代码的插件包：运行在 Node.js 服务端的代码位于 `src/`，负责注册 API 与配置段；运行在浏览器端的代码位于 `client/`，负责注册页面路由、UI 槽位与渲染组件。
-:::
+## 双面插件结构
 
-## 认识双面插件结构
+使用 `--webui` 参数创建脚手架，生成服务端 `src/` 与浏览器端 `client/` 目录：
 
-一个典型的 WebUI 插件包由 Node.js 服务端代码和浏览器端代码组成。标准目录结构如下：
+```sh
+chatluna new plugin my-panel --webui
+```
+
+生成的典型结构如下：
 
 ```text
-my-webui/
-  src/index.ts        # 服务端：注册 API、Schema 段
-  client/index.ts     # 浏览器端：注册路由、页面、槽位
+my-panel/
+  package.json
+  tsconfig.json
+  tsconfig.client.json
+  src/index.ts            # 服务端：注册 state / action 与 WebUI 入口
+  client/
+    index.ts              # 客户端：注册语言包、路由与插槽
+    locales/zh.yml
+    locales/en.yml
 ```
 
-两部分代码各司其职：服务端负责数据与业务逻辑，浏览器端负责界面的展示与交互。
+构建时框架会把 `client/` 打包到 `dist/`（发布时 `package.json` 的 `files` 需包含 `client` 与 `dist`）。
 
-## 向 WebUI 注册页面路由
+## 服务端入口
 
-要在 WebUI 中添加新页面，你需要在浏览器端代码 (`client/index.ts`) 中导出一个 `apply` 函数，并通过 `ctx.slots.route` 将组件绑定到指定路径：
+在 `src/index.ts` 中注入 `chatluna_webui`，注册供前端订阅的 `state`、调用的 `action`，并挂载前端模块入口：
 
 ```ts
-// client/index.ts
 import type { Context } from 'cordis'
+import { Schema } from '@chatluna/schema'
+import type {} from '@chatluna/ui-server'
+
+export const name = 'my-panel'
+export const inject = ['chatluna_webui'] as const
 
 export function apply(ctx: Context) {
-  // 向 WebUI 注册自定义路由
+  ctx.chatluna_webui.state('my_panel.status', {
+    get: () => ({ ready: true })
+  })
+
+  ctx.chatluna_webui.action(
+    'my_panel.ping',
+    { input: Schema.object({ text: Schema.string().required() }) },
+    ({ text }) => ({ echo: text })
+  )
+
+  ctx.chatluna_webui.addEntry({
+    baseUrl: import.meta.url,
+    source: '../client/index.ts',
+    bundle: '../dist/client.js'
+  })
+}
+```
+
+若插件只需在「设置」页面渲染配置表单，无需编写前端 React 组件，注入 `schemas` 后调用 `ctx.schemas.section({ surface: 'settings', id: 'my-panel', schema })` 即可。
+
+## 客户端插槽
+
+在 `client/index.ts` 中注册多语言资源、页面路由或扩展插槽（如 `plugin.tab`、`settings`、`dashboard.widget`）：
+
+```ts
+import type { Context } from 'cordis'
+import { lazyPage } from '@chatluna/ui-client/client'
+import zh from './locales/zh.yml'
+import en from './locales/en.yml'
+
+export default function apply(ctx: Context) {
+  ctx.locale.register('myPanel', { zh, en })
+  const t = ctx.locale.bind('myPanel')
+
   ctx.slots.route({
-    path: '/my-page',
-    // 异步加载页面组件
-    page: async () => (await import('./page')).MyPage,
-    title: '我的页面',
+    path: '/my-panel',
+    page: async () => (await import('./page')).MyPanelPage,
+    title: () => t('title'),
     icon: 'puzzle',
     group: 'capabilities',
-    order: 30,
+    order: 40
   })
+
+  ctx.slots.register(
+    'plugin.tab',
+    { id: 'my-tab', order: 20, label: () => t('tabTitle') },
+    lazyPage(async () => (await import('./tab')).MyPluginTab).component
+  )
 }
 ```
 
-`ctx.slots.route` 接受的配置项说明如下：
+## 注意事项
 
-- `path`：页面在浏览器中的访问路径。
-- `page`：异步加载页面组件的工厂函数。
-- `title`：显示在左侧导航栏及页面标题处的文案。
-- `icon`：导航项显示的图标名称。
-- `group`：导航分组标识符（例如 `'capabilities'`），决定该项归属于左侧导航栏的哪个分类。
-- `order`：数字类型，决定该项在当前分组中的排序位置。
-- `hidden`：可选布尔值。若设为 `true`，页面仍可通过路径正常访问，但不会显示在左侧导航栏中（适用于详情页或子页面）。
-
-## 构建页面组件
-
-编写页面视图时，遵循以下规范可以让页面与 WebUI 更好地融合：
-
-- **复用通用组件**：使用 `@chatluna/ui-kit` 提供的基础控件，配合 `SchemaForm` 自动渲染表单，避免手动重复实现已有控件。
-- **本地状态持久化**：管理浏览器本地偏好设置时，使用 `@chatluna/ui-storage` 进行存取。
-
-::: warning
-请勿在前端代码中直接操作 `localStorage`。直接调用原生存储接口可能会绕过状态同步机制，请统一使用 `@chatluna/ui-storage` 提供的存储接口。
-:::
-
-## 注册配置 Schema 段
-
-如果你的插件需要将配置项展示在 WebUI 的「设置」页面或快捷设置中，可以在服务端通过 `ctx.schemas.section` 声明配置段，前端会自动生成对应的表单：
-
-```ts
-// src/index.ts
-import type { Context } from 'cordis'
-
-export function apply(ctx: Context) {
-  // 向 WebUI 注册 Schema 配置段
-  ctx.schemas.section({
-    surface: 'settings', // 目标展示区域
-    id: 'my-plugin',     // 配置段唯一标识
-    schema: configSchema // 对应的 Schema 定义
-  })
-}
-```
-
-配置生效后，WebUI 会自动将其解析并渲染为可视化表单，无需手动编写表单布局与交互逻辑。
+- 页面控件优先复用 `@chatluna/ui-kit` 与 `@chatluna/ui-schema-form/client` 的 `SchemaForm`，不要手写重复样式与表单控件。
+- 浏览器端本地偏好设置统一使用 `@chatluna/ui-storage` 读写，禁止直接调用 `window.localStorage`。
+- 请务必同时提供 `locales/zh.yml` 与 `locales/en.yml`，不要在组件中硬编码文案。
 
 ## 下一步
 
 - [配置构型](../plugin/schema)
-- [服务与依赖](../plugin/service)
+- [发布插件](../develop/publish)
+- [桌面客户端架构](/architecture/desktop)

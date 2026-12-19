@@ -1,84 +1,132 @@
 # Docker 部署
 
-::: tip
-ChatLuna v2 提供 Docker Compose 部署方案。运行环境、数据卷和端口映射都已在 Compose 文件中配好，升级时只需换镜像。
-:::
+Docker 部署将 ChatLuna 的运行环境与可选工具链封装在容器内，实例配置、数据库、长期记忆和日志全部持久化在 `/data` 挂载卷中，适合云服务器、NAS 和需要环境隔离的场景。
 
-## 启动实例
+开始前请确保宿主机已安装 Docker Engine（含 Compose v2）或 Docker Desktop。
 
-克隆 [ChatLuna v2 源码仓库](https://github.com/ChatLunaLab/v2)，在仓库根目录执行：
+## 内测镜像登录（必读）
 
-```sh
-# 后台启动（必须显式指定服务名 chatluna）
-docker compose -f docker/compose.yml up -d chatluna
-
-# 查看启动日志
-docker compose -f docker/compose.yml logs -f chatluna
-```
-
-::: warning
-`docker/compose.yml` 中定义了多个服务，必须指定服务名 `chatluna`。直接执行 `docker compose up` 可能触发非预期的构建或依赖行为。
-:::
-
-启动后在浏览器中打开 `http://127.0.0.1:5028` 进入 WebUI。
-
-## 首次登录
-
-访问认证有两种模式。
-
-**文件口令模式**（默认）：`CHATLUNA_TOKEN` 为空且数据卷中没有认证文件时，首次启动会生成随机口令，并在日志中打印一次登录链接。
-
-- 认证文件只保存口令哈希和签名密钥，无法还原明文。
-- 不要把含有口令的日志发到公开 Issue 或群里。
-- 口令丢了不要直接删数据卷，重置方法见 [排错指南](/cookbook/troubleshooting)。
-
-**固定口令模式**：通过环境变量 `CHATLUNA_TOKEN` 指定口令。口令必须满足：
-
-- 至少 12 个字符，不含空白字符。
-- 大写字母、小写字母、数字、符号四类中至少包含三类。
-- 至少 6 种不同的字符。
-
-::: warning
-`CHATLUNA_TOKEN` 强度不够时会被忽略，系统回退到文件口令模式。
-:::
-
-## 存储与端口
-
-- **镜像**：`ghcr.io/chatlunalab/chatluna`，标签由 `CHATLUNA_TAG` 控制。
-- **数据卷**：命名卷 `chatluna` 挂载到容器的 `/data`，保存配置、用户数据和运行状态。
-- **端口**：容器的 `5028` 映射到宿主机的 `127.0.0.1:5028`，可用 `CHATLUNA_PORT` 修改宿主机端口。
-
-| 环境变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `CHATLUNA_TAG` | `latest` | 镜像标签 |
-| `CHATLUNA_PORT` | `5028` | 宿主机端口 |
-| `CHATLUNA_TOKEN` | 空 | 固定口令；留空使用文件口令模式 |
-| `TZ` | `Asia/Shanghai` | 容器时区，影响定时任务的触发时间 |
-
-::: warning
-宿主机端口默认只绑定 `127.0.0.1`。部署在远程服务器上时，本地浏览器访问 `127.0.0.1:5028` 连不到容器，需要用 SSH 隧道，或在服务器上配置带认证的反向代理。WebUI 的插件市场可以安装软件包，不要在没有认证的情况下把端口暴露到公网，详见 [反向代理与网络接入](/cookbook/deployment)。
-:::
-
-## 沙箱服务（可选）
-
-需要让智能体在独立的 Docker 容器中执行代码时，改用沙箱服务 `chatluna-sandbox`。它与 `chatluna` 共用数据卷和端口，两者同一时刻只能运行一个：
+内测期间，官方镜像 `ghcr.io/chatlunalab/chatluna` 处于私有状态，拉取前必须先在宿主机登录 GitHub Container Registry（GHCR）：
 
 ```sh
-docker compose -f docker/compose.yml stop chatluna
-docker compose -f docker/compose.yml --profile sandbox up -d chatluna-sandbox
+docker login ghcr.io -u <你的GitHub用户名>
 ```
 
-::: danger
-`chatluna-sandbox` 挂载了宿主机的 `/var/run/docker.sock`，等同于宿主机的 root 权限，容器隔离无法消除这一风险。
+提示输入密码时，请粘贴具备 `read:packages` 权限的 **GitHub Classic Personal Access Token（经典个人访问令牌）**。
 
-1. 按宿主机 Docker 用户组的 GID 设置 `DOCKER_GID`。
-2. 遇到权限报错时，不要全局放宽 `/var/run/docker.sock` 的权限（如 `chmod 777`）。
-3. 启用前请读完 [机器与工作区](/manual/usage/machines) 和 [权限与安全](/manual/usage/permissions)。
+::: danger 请勿使用 Fine-grained PAT
+GitHub 的 Fine-grained PAT（细粒度令牌）目前不支持 GHCR 容器镜像拉取，使用时会返回 `unauthorized` 错误。请务必在 GitHub「Settings → Developer settings → Personal access tokens → Tokens (classic)」生成经典令牌并勾选 `read:packages`。
+:::
+
+关于当前镜像标签与平台架构：
+
+- **标签选择**：封闭内测期间请使用 `edge` 或 `edge-lite`；公测发布首个稳定版本标签后，将同步开放 `latest` 与 `latest-lite`。
+- **架构支持**：预构建镜像目前提供 `linux/amd64`；如果你使用 `arm64` 主机（如 ARM 云服务器、树莓派或 Apple Silicon），请参考文末「从源码仓库本地构建」。
+
+## 镜像版本对比
+
+| 标签（内测 / 公测） | 内置运行环境与工具链 | 适用场景 |
+| :--- | :--- | :--- |
+| `edge` / `latest`（Full） | Node.js 26、Yarn 4、Python 3.12（`uv`）、Go、`git`、`ffmpeg`、Chromium（含中文字体）、`mise` | 需要代码执行、浏览器自动化、本地 MCP 服务或语音媒体转码 |
+| `edge-lite` / `latest-lite`（Lite） | 仅包含 Node.js 26 与 Yarn 4，镜像体积更小 | 仅调用远程模型 API、聊天对话与轻量工具，不需要本地工具链 |
+
+## 一键安装脚本（Linux / macOS）
+
+完成 `docker login ghcr.io` 后，在空目录或任意工作目录执行官方安装脚本。脚本会交互式生成 `compose.yml` 与 `.env`，拉取镜像并等待 `/api/health` 就绪：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ChatLunaLab/v2/main/docker/install.sh -o install.sh
+sh install.sh
+```
+
+- 内测期间，在 `release channel` 提示下请输入 `edge`（公测后可直接回车使用默认 `latest`）。
+- 传入 `-y` 参数可跳过交互并使用默认选项；启动完成后脚本会自动打印访问地址和首次生成的访问令牌。
+- 在同一目录再次运行该脚本可直接升级镜像。
+
+## 使用 Docker Compose
+
+创建部署目录并保存 `compose.yml`：
+
+```yaml [compose.yml]
+services:
+  chatluna:
+    # 内测阶段默认使用 edge；公测开放稳定版后可改为 latest（或对应的 -lite 标签）
+    image: ghcr.io/chatlunalab/chatluna:${CHATLUNA_TAG:-edge}
+    container_name: chatluna
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${CHATLUNA_PORT:-5028}:5028"
+    environment:
+      CHATLUNA_HOME: /data
+      TZ: ${TZ:-Asia/Shanghai}
+      # 可选：指定固定访问令牌（建议 12 位以上含三类字符）；留空则首次启动自动生成
+      # CHATLUNA_TOKEN: your-strong-token
+    volumes:
+      - chatluna:/data
+
+volumes:
+  chatluna:
+```
+
+启动容器并查看首次启动日志：
+
+```sh
+docker compose up -d
+docker compose logs -f chatluna
+```
+
+未设置 `CHATLUNA_TOKEN` 时，首次启动日志会打印类似下面的一次性访问令牌（仅输出一次，系统仅保存哈希值，请立即记录）：
+
+```text
+[chatluna-server] Access token: <随机生成的访问令牌>
+[chatluna-webui] The web UI is available at http://127.0.0.1:5028.
+```
+
+在浏览器打开 `http://127.0.0.1:5028`，使用令牌登录后即可进入 [初始化向导](../quickstart)。
+
+## 升级维护
+
+容器镜像更新与实例插件更新彼此解耦，避免重建容器时意外破坏运行中的插件环境：
+
+```sh
+# 1. 拉取新镜像并重建容器（/data 卷中的配置、数据库与插件会完整保留）
+docker compose pull
+docker compose up -d
+
+# 2. 按需更新卷内实例的插件依赖（更新前会自动创建快照，失败时回滚）
+docker exec -it chatluna chatluna update --plugins
+```
+
+如需在 Full 与 Lite 之间切换，修改 `.env` 中的 `CHATLUNA_TAG`（例如改为 `edge-lite`）后重新执行 `docker compose pull && docker compose up -d` 即可。
+
+## 常用环境变量
+
+| 变量 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `CHATLUNA_TAG` | `edge`（公测后 `latest`） | 镜像标签，可选 `edge`、`edge-lite`、`latest`、`latest-lite` 或具体版本号。 |
+| `CHATLUNA_PORT` | `5028` | 宿主机映射端口。 |
+| `CHATLUNA_HOME` | `/data` | 实例配置、数据库、缓存与日志根目录，须挂载持久化卷。 |
+| `CHATLUNA_TOKEN` | 自动生成 | 固定 WebUI / API 访问令牌。若长度不足 12 位或字符种类不足 3 种，启动日志与页面会给出弱口令警告。 |
+| `TZ` | `Asia/Shanghai` | 容器时区，影响定时任务触发时间与日志时间戳。 |
+
+::: details 从源码仓库本地构建（含 arm64 主机）
+如果主机架构为 `arm64`，或希望基于源码自行构建镜像，可在 `ChatLunaLab/v2` 仓库根目录运行：
+
+```sh
+CHATLUNA_BUILD_STAMP="$(git log -1 --abbrev=7 --format='%h %cI' HEAD)" \
+  docker compose -f docker/compose.yml up -d --build
+```
+:::
+
+::: warning 远程与公网访问安全
+容器内部已默认设置 `CHATLUNA_HOST=0.0.0.0`，而 `compose.yml` 默认仅将端口绑定到宿主机的 `127.0.0.1:5028`。
+
+如需在手机或其他设备访问控制台，请**不要**直接把 `5028` 端口裸露到公网：先设置强 `CHATLUNA_TOKEN`，再通过支持 HTTPS 与 WebSocket 的反向代理转发流量（或使用 Tailscale / WireGuard / SSH 隧道）。详细配置见 [公网部署](/manual/ops/deployment) 或 [常用场景](/manual/ops/scenarios#remote-access)。
 :::
 
 ## 下一步
 
-- [快速上手](../quickstart) — 登录后配置模型。
-- [反向代理与网络接入](/cookbook/deployment) — 反向代理与域名访问。
-- [机器与工作区](/manual/usage/machines) — 执行环境与容器沙箱。
-- [排错指南](/cookbook/troubleshooting) — 容器启动和口令问题。
+- [快速上手](../quickstart)：完成 4 步初始化向导并发送第一条消息。
+- [公网部署](/manual/ops/deployment)：配置 Nginx / Caddy 反向代理、HTTPS 与备份。
+- [桌面客户端](./desktop)：在本地电脑上通过桌面客户端远程连接该容器实例。

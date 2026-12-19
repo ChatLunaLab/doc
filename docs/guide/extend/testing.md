@@ -1,68 +1,71 @@
-# 测试插件
+# 插件测试
 
-::: tip
-测试验证的是行为，而不是复述实现。推荐的风格是「组装真实的部件，只替换最外层的边界」：数据库和会话存储用内存实现，模型用假提供商，其余链路都跑真实代码。
-:::
+使用 Vitest 组装真实 Cordis 服务与假提供商，在不依赖外部网络的前提下验证插件行为与生命周期清理。
 
-<!-- 开发指南，可以使用代码 -->
+## 运行命令
 
-## 先跑起来
+在源码工作区中，修改源码后先构建产物再执行单元测试：
 
-```bash
+```sh
 yarn build
-yarn test
+yarn test:unit
 ```
 
-不先构建，新包会报找不到模块，因为产物是按包生成的，构建前并不存在。
+只运行单个测试文件时直接传入路径：
 
-## 最小测试
+```sh
+yarn vitest run tests/unit/my-plugin.test.ts
+```
+
+## 编写单元测试
+
+测试时新建独立的 Cordis `Context`，只挂载被测插件及其真实依赖，并在 `t.onTestFinished` 中销毁根上下文：
 
 ```ts
-const ctx = new Context()
-ctx.plugin(SessionService, { store: new MemorySessionStore() })
-ctx.plugin(AIService)
-ctx.plugin(MyPlugin)
+import assert from 'node:assert/strict'
+import { test } from 'vitest'
+import { Context } from 'cordis'
+import AIService from '@chatluna/ai-runtime'
+import { createMockProvider } from '@chatluna/provider-mock'
+import { ModelId, ProviderId } from '@chatluna/symbol'
 
-const result = await ctx.chatluna.ask({ prompt: 'hi' })
+test('calls mock model and disposes cleanly', async (t) => {
+  const ctx = new Context()
+  t.onTestFinished(() => ctx.fiber.dispose())
+
+  await ctx.plugin(AIService)
+  const off = ctx.ai.provide(
+    ProviderId('mock'),
+    createMockProvider({
+      id: 'mock',
+      script: { parts: [{ type: 'text-delta', text: 'ok' }, { type: 'finish', reason: 'stop' }] }
+    })
+  )
+  t.onTestFinished(off)
+
+  const bound = await ctx.ai.model('chat', 'mock:gpt-test').bind()
+  const parts: string[] = []
+  for await (const part of bound.call({ messages: [] })) {
+    if (part.type === 'text-delta') parts.push(part.text)
+  }
+  assert.equal(parts.join(''), 'ok')
+})
 ```
 
-- 每个测试新建一个上下文。
-- 只加载待测插件和它真正依赖的服务。
-- 测试结束后释放上下文，避免定时器和监听器泄漏。
+## 常见边界覆盖
 
-## 假模型与假时间
+- **行为与错误分支**：使用 `createMockProvider` 注入 `throwError` 或分段 `parts`，验证重试、降级与错误提示。
+- **生命周期清理**：卸载插件或调用 `dispose()` 后，验证监听器、工具定义与路由规则均已移除。
+- **定时与超时逻辑**：使用 `vi.useFakeTimers()` 推进时间，不要用真实 `setTimeout` 等待，避免测试变慢或偶发抖动。
 
-单元测试用 mock 提供商代替真实模型：输出固定、便于断言，可以主动注入错误，也不产生网络请求和费用。测试流式输出时，可以让它按分片返回。
+## 注意事项
 
-定时任务、超时和退避重试等逻辑，用测试框架的可控时钟，不要真的等待，否则既慢又不稳定。
+- 不要在多个 `test()` 之间共享同一个 `Context` 实例，否则前一用例的插件与事件监听器会污染后续断言。
+- 单元测试中不要连接真实模型 API 或公网服务，网络边界一律使用 `@chatluna/provider-mock` 或本地内存实现替换。
+- 提交代码前同步运行工作区检查：`yarn lint && yarn lint:repo && yarn typecheck && yarn test:unit`。
 
-## 断言什么
+## 下一步
 
-- **行为**：给定输入后，输出、派发的事件或日志是否符合预期。
-- **边界**：失败时返回什么错误，有没有残留不一致的中间状态。
-- **生命周期**：卸载后监听器是否注销、定时器是否清理。
-
-不要断言私有的实现细节，否则每次重构都要改测试。
-
-## 集成测试
-
-验证多个服务协作时写集成测试，例如：消息从接收到投递的完整链路、带权限校验的工具调用是否被正确拦截、定时任务触发的一次会话唤醒。每个测试只验证一条核心链路。
-
-## 常见陷阱
-
-- **共享上下文**：测试之间复用上下文会互相干扰。
-- **没等异步收尾**：事件通常并行广播，断言前要等异步队列清空。
-- **依赖执行顺序**：换个顺序就失败，说明用例之间有隐式依赖。
-- **请求真实网络**：单测中不要连外网，始终用假提供商。
-
-## 调试
-
-- 开启 trace，按 span 逐层检查每一步。
-- 用 `ctx.logger` 输出关键状态，不要到处散落 `console.log`。
-- 失败时先看断言前的最后一条事件，而不是通读全部日志。
-
-## 提交前
-
-- 相关测试全部通过。
-- 新增或变更的行为都有测试覆盖。
-- 没有引入无关的临时依赖或构建产物。
+- [模型提供商](./provider)
+- [工具开发](./tools)
+- [环境搭建](../develop/setup)

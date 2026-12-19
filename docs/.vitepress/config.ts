@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defineConfig, type DefaultTheme } from "vitepress";
 import timelinePlugin from "vitepress-markdown-timeline";
@@ -23,12 +23,14 @@ import unoConfig from "./uno.config";
 
 const legacy = process.env.CHATLUNA_DOCS_VERSION === "v1";
 const hostname = legacy ? "https://v1.chatluna.chat" : "https://chatluna.chat";
+// Desktop beta download / registration URL (keep in sync across docs):
+// https://wj.qq.com/s2/28498345/j60d/
 
 export default withMermaid(defineConfig({
   lang: "zh-CN",
   title: legacy ? "ChatLuna v1" : "ChatLuna v2",
   srcExclude: legacy
-    ? ["index.md", "manual/**", "guide/**", "architecture/**", "api/**", "cookbook/**", "about/**", "development/**", "reference/**"]
+    ? ["index.md", "manual/**", "guide/**", "architecture/**", "api/**", "cookbook/**", "about/**", "development/**", "reference/**", "en/**"]
     : ["v1/**"],
   rewrites: legacy ? { "v1/:path*": ":path*" } : {},
   outDir: legacy ? ".vitepress/dist-v1" : ".vitepress/dist",
@@ -43,7 +45,68 @@ export default withMermaid(defineConfig({
     ? [["link", { rel: "icon", href: "/logo.png" }], ["script", {}, "document.documentElement.classList.add('v1')"]]
     : [["link", { rel: "icon", href: "/logo.png" }]],
 
+  locales: legacy ? undefined : {
+    root: {
+      label: "简体中文",
+      lang: "zh-CN",
+    },
+    en: {
+      label: "English",
+      lang: "en-US",
+      link: "/en/",
+      description: "ChatLuna v2: An Agent Harness deeply designed for IM platforms",
+      themeConfig: {
+        outline: {
+          label: "On this page",
+          level: "deep",
+        },
+        nav: [
+          { text: "Overview", link: "/en/", activeMatch: "^/en/$" },
+          { text: "Quickstart", link: "/en/quickstart", activeMatch: "^/en/quickstart" },
+          { text: "Desktop & Deploy", link: "/en/desktop", activeMatch: "^/en/desktop" },
+          { text: "Full Docs (中文)", link: "/manual/introduction" },
+          { text: "ChatLuna v1", link: "https://v1.chatluna.chat" },
+        ],
+        sidebar: {
+          "/en/": [
+            {
+              text: "Getting Started",
+              items: [
+                { text: "Overview", link: "/en/" },
+                { text: "Quickstart", link: "/en/quickstart" },
+                { text: "Desktop & Deploy", link: "/en/desktop" },
+              ],
+            },
+            {
+              text: "Chinese Docs",
+              items: [
+                { text: "User Manual", link: "/manual/introduction" },
+                { text: "Common Scenarios", link: "/manual/ops/scenarios" },
+                { text: "Developer Guide", link: "/guide/" },
+                { text: "Architecture", link: "/architecture/" },
+                { text: "API Reference", link: "/api/" },
+              ],
+            },
+          ],
+        },
+        editLink: {
+          pattern: "https://github.com/ChatLunaLab/doc/edit/v2/docs/:path",
+          text: "Edit this page on GitHub",
+        },
+        footer: {
+          message: "Released under the CC-BY-SA-4.0 License",
+          copyright: `Copyright © 2023-${new Date().getFullYear()} dingyi`,
+        },
+        lastUpdated: { text: "Last updated" },
+        returnToTopLabel: "Return to top",
+        sidebarMenuLabel: "Menu",
+        docFooter: { prev: "Previous", next: "Next" },
+      },
+    },
+  },
+
   themeConfig: {
+    i18nRouting: false,
     outline: {
       label: "本页目录",
       level: "deep",
@@ -60,7 +123,6 @@ export default withMermaid(defineConfig({
       "/guide/": sidebarDevGuide(),
       "/architecture/": sidebarArchitecture(),
       "/api/": sidebarApi(),
-      "/cookbook/": sidebarCookbook(),
       "/about/": sidebarV2About(),
     },
     editLink: {
@@ -105,6 +167,23 @@ export default withMermaid(defineConfig({
               },
             },
           },
+          en: {
+            translations: {
+              button: {
+                buttonText: "Search docs",
+                buttonAriaLabel: "Search docs",
+              },
+              modal: {
+                noResultsText: "No results found",
+                resetButtonTitle: "Clear query",
+                footer: {
+                  selectText: "to select",
+                  navigateText: "to navigate",
+                  closeText: "to close",
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -112,6 +191,9 @@ export default withMermaid(defineConfig({
   sitemap: { hostname },
   async buildEnd(site) {
     await writeFile(join(site.outDir, "CNAME"), new URL(hostname).hostname + "\n");
+    // Strip cross-version static assets so v2 does not ship v1's 21 MB screenshots and vice versa.
+    const unused = legacy ? ["webui", "home"] : ["images", "resources"];
+    await Promise.all(unused.map((dir) => rm(join(site.outDir, dir), { recursive: true, force: true })));
   },
   markdown: {
     theme: {
@@ -160,7 +242,7 @@ export default withMermaid(defineConfig({
       }),
       PageProperties(),
       PagePropertiesMarkdownSection({
-        excludes: ["index.md", "v1/index.md"],
+        excludes: ["index.md", "v1/index.md", "en/index.md"],
       }),
     ],
   },
@@ -830,45 +912,63 @@ function nav(): DefaultTheme.NavItem[] {
     { text: "ChatLuna v2", link: "https://chatluna.chat" },
   ];
   return [
-    { text: "使用手册", link: "/manual/introduction", activeMatch: "/manual/" },
-    { text: "开发指南", link: "/guide/", activeMatch: "/guide/" },
-    { text: "架构", link: "/architecture/", activeMatch: "/architecture/" },
-    { text: "API 参考", link: "/api/", activeMatch: "/api/" },
-    { text: "赞助", link: "/about/sponsor", activeMatch: "/about/sponsor" },
-    { text: "ChatLuna v1", link: "https://v1.chatluna.chat" },
+    { text: "手册", link: "/manual/introduction", activeMatch: "^/manual/" },
+    {
+      text: "开发",
+      activeMatch: "^/(guide|architecture|api)/",
+      items: [
+        { text: "开发指南", link: "/guide/" },
+        { text: "系统架构", link: "/architecture/" },
+        { text: "API 参考", link: "/api/" },
+      ],
+    },
+    { text: "赞助", link: "/about/sponsor", activeMatch: "^/about/sponsor" },
+    { text: "V1", link: "https://v1.chatluna.chat" },
   ];
 }
 
 function sidebarManual(): DefaultTheme.SidebarItem[] {
   return [
-    { text: "介绍", link: "/manual/introduction" },
-    { text: "安装", collapsed: false, items: [
-      { text: "选择安装方式", link: "/manual/starter/" },
-      { text: "命令行（CLI）", link: "/manual/starter/cli" },
+    { text: "起步", collapsed: false, items: [
+      { text: "介绍", link: "/manual/introduction" },
+      { text: "安装方式", link: "/manual/starter/" },
+      { text: "桌面端（推荐）", link: "/manual/starter/desktop" },
       { text: "Docker 部署", link: "/manual/starter/docker" },
-      { text: "从源码运行", link: "/manual/starter/source" },
-    ] },
-    { text: "使用", collapsed: false, items: [
+      { text: "命令行（CLI）", link: "/manual/starter/cli" },
+      { text: "源码构建", link: "/manual/starter/source" },
       { text: "快速上手", link: "/manual/quickstart" },
-      { text: "认识 WebUI", link: "/manual/usage/webui" },
-      { text: "模型与提供商", link: "/manual/usage/models" },
-      { text: "角色与预设", link: "/manual/usage/characters" },
+    ] },
+    { text: "基础配置", collapsed: false, items: [
+      { text: "控制台", link: "/manual/usage/webui" },
+      { text: "模型", link: "/manual/usage/models" },
+      { text: "聊天平台", link: "/manual/usage/adapters" },
+    ] },
+    { text: "对话控制", collapsed: false, items: [
+      { text: "角色", link: "/manual/usage/characters" },
+      { text: "群聊", link: "/manual/usage/groupchat" },
       { text: "场景规则", link: "/manual/usage/rules" },
-      { text: "什么时候回复", link: "/manual/usage/activation" },
-      { text: "群聊记录", link: "/manual/usage/groupchat" },
+    ] },
+    { text: "能力扩展", collapsed: false, items: [
       { text: "长期记忆", link: "/manual/usage/memory" },
-      { text: "能力总览", link: "/manual/usage/capabilities" },
       { text: "工具", link: "/manual/usage/tools" },
       { text: "技能", link: "/manual/usage/skills" },
       { text: "MCP", link: "/manual/usage/mcp" },
-      { text: "插件与市场", link: "/manual/usage/plugins" },
-      { text: "机器与工作区", link: "/manual/usage/machines" },
+      { text: "工作区", link: "/manual/usage/machines" },
       { text: "子代理", link: "/manual/usage/subagents" },
-      { text: "定时与后台任务", link: "/manual/usage/automation" },
-      { text: "权限与安全", link: "/manual/usage/permissions" },
-      { text: "轨迹与用量", link: "/manual/usage/observability" },
-      { text: "接入聊天平台", link: "/manual/usage/adapters" },
-      { text: "指令一览", link: "/manual/usage/commands" },
+      { text: "定时任务", link: "/manual/usage/automation" },
+    ] },
+    { text: "管理", collapsed: false, items: [
+      { text: "权限", link: "/manual/usage/permissions" },
+      { text: "插件市场", link: "/manual/usage/plugins" },
+      { text: "指令", link: "/manual/usage/commands" },
+      { text: "轨迹", link: "/manual/usage/observability" },
+    ] },
+    { text: "运维", collapsed: false, items: [
+      { text: "常用场景", link: "/manual/ops/scenarios" },
+      { text: "公网部署", link: "/manual/ops/deployment" },
+      { text: "排错", link: "/manual/ops/troubleshooting" },
+      { text: "从 v1 迁移", link: "/manual/ops/migration" },
+      { text: "常见问题", link: "/about/faq" },
     ] },
   ];
 }
@@ -876,26 +976,26 @@ function sidebarManual(): DefaultTheme.SidebarItem[] {
 function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
   return [
     { text: "总览", link: "/guide/" },
-    { text: "开发起步", collapsed: false, items: [
+    { text: "起步", collapsed: false, items: [
       { text: "环境搭建", link: "/guide/develop/setup" },
       { text: "配置文件", link: "/guide/develop/config" },
       { text: "第一个插件", link: "/guide/develop/first-plugin" },
       { text: "发布插件", link: "/guide/develop/publish" },
     ] },
-    { text: "框架基础", collapsed: false, items: [
-      { text: "插件与生命周期", link: "/guide/plugin/lifecycle" },
-      { text: "服务与依赖", link: "/guide/plugin/service" },
+    { text: "框架", collapsed: false, items: [
+      { text: "生命周期", link: "/guide/plugin/lifecycle" },
+      { text: "服务注入", link: "/guide/plugin/service" },
       { text: "事件系统", link: "/guide/plugin/events" },
       { text: "配置构型", link: "/guide/plugin/schema" },
     ] },
-    { text: "能力扩展", collapsed: false, items: [
+    { text: "扩展", collapsed: false, items: [
       { text: "工具开发", link: "/guide/extend/tools" },
       { text: "提示词分区", link: "/guide/extend/prompts" },
       { text: "路由命名空间", link: "/guide/extend/routing" },
-      { text: "编写引擎", link: "/guide/extend/engines" },
-      { text: "编写适配器", link: "/guide/extend/adapters" },
-      { text: "数据与存储", link: "/guide/extend/storage" },
-      { text: "测试插件", link: "/guide/extend/testing" },
+      { text: "执行引擎", link: "/guide/extend/engines" },
+      { text: "平台适配器", link: "/guide/extend/adapters" },
+      { text: "数据存储", link: "/guide/extend/storage" },
+      { text: "插件测试", link: "/guide/extend/testing" },
       { text: "WebUI 扩展", link: "/guide/extend/webui" },
       { text: "模型提供商", link: "/guide/extend/provider" },
     ] },
@@ -905,47 +1005,18 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
 function sidebarArchitecture(): DefaultTheme.SidebarItem[] {
   return [
     { text: "架构总览", link: "/architecture/" },
-    { text: "消息与路由", collapsed: false, items: [
-      { text: "路由与场景规则", link: "/architecture/routing" },
-      { text: "消息处理链路", link: "/architecture/chat-pipeline" },
+    { text: "核心架构", collapsed: false, items: [
+      { text: "启动引导", link: "/architecture/boot" },
+      { text: "消息管线", link: "/architecture/chat-pipeline" },
+      { text: "会话引擎", link: "/architecture/engine" },
+      { text: "提示词", link: "/architecture/prompts" },
+      { text: "模型运行时", link: "/architecture/models" },
     ] },
-    { text: "会话与执行", collapsed: false, items: [
-      { text: "会话、消息与分支", link: "/architecture/sessions" },
-      { text: "会话与活跃 Agent", link: "/architecture/conversations" },
-      { text: "Agent 与执行循环", link: "/architecture/agents" },
-      { text: "上下文与缓存", link: "/architecture/context-cache" },
-    ] },
-    { text: "引擎与提示词", collapsed: false, items: [
-      { text: "提示词装配", link: "/architecture/prompts" },
-      { text: "引擎", link: "/architecture/engine" },
-      { text: "角色系统", link: "/architecture/character" },
-    ] },
-    { text: "能力与治理", collapsed: false, items: [
-      { text: "工具系统", link: "/architecture/tools" },
-      { text: "权限与审批", link: "/architecture/permissions" },
-      { text: "长期记忆", link: "/architecture/memory" },
-      { text: "技能", link: "/architecture/skills" },
-      { text: "MCP", link: "/architecture/mcp" },
-      { text: "子代理", link: "/architecture/subagent" },
-      { text: "执行机器", link: "/architecture/computer" },
-    ] },
-    { text: "自动化", collapsed: false, items: [
-      { text: "定时与后台任务", link: "/architecture/schedule-background" },
-    ] },
-    { text: "输出与观测", collapsed: false, items: [
-      { text: "渲染与投递", link: "/architecture/render-deliver" },
-      { text: "适配器", link: "/architecture/adapters" },
-      { text: "轨迹与用量", link: "/architecture/trace-usage" },
-    ] },
-    { text: "运行时", collapsed: false, items: [
-      { text: "启动与插件树", link: "/architecture/boot" },
-      { text: "存储", link: "/architecture/storage" },
-      { text: "控制台", link: "/architecture/webui" },
-      { text: "接口与 SDK", link: "/architecture/api-sdk" },
-    ] },
-    { text: "模型与扩展", collapsed: false, items: [
-      { text: "模型与模态运行时", link: "/architecture/models" },
-      { text: "插件、服务与数据", link: "/architecture/extensions" },
+    { text: "子系统", collapsed: false, items: [
+      { text: "能力体系", link: "/architecture/tools" },
+      { text: "权限系统", link: "/architecture/permissions" },
+      { text: "观测存储", link: "/architecture/storage" },
+      { text: "桌面客户端", link: "/architecture/desktop" },
     ] },
   ];
 }
@@ -953,49 +1024,13 @@ function sidebarArchitecture(): DefaultTheme.SidebarItem[] {
 function sidebarApi(): DefaultTheme.SidebarItem[] {
   return [
     { text: "总览", link: "/api/" },
+    { text: "核心服务", link: "/api/core-services" },
+    { text: "扩展服务", link: "/api/extension-services" },
+    { text: "Cordis 基础", link: "/api/cordis" },
+    { text: "命令行", link: "/api/cli" },
+    { text: "配置项", link: "/api/configuration" },
+    { text: "HTTP API", link: "/api/http" },
     { text: "术语表", link: "/api/glossary" },
-    { text: "核心服务", collapsed: false, items: [
-      { text: "会话 (Conversations)", link: "/api/service/conversations" },
-      { text: "会话日志 (Sessions)", link: "/api/service/sessions" },
-      { text: "Agent", link: "/api/service/agent" },
-      { text: "模型 (Models)", link: "/api/service/models" },
-      { text: "提示词 (Prompt)", link: "/api/service/prompt" },
-      { text: "路由 (Routing)", link: "/api/service/routing" },
-      { text: "预设 (Presets)", link: "/api/service/presets" },
-    ] },
-    { text: "能力与运行时", collapsed: false, items: [
-      { text: "工具 (Tools)", link: "/api/service/tools" },
-      { text: "技能 (Skills)", link: "/api/service/skills" },
-      { text: "MCP", link: "/api/service/mcp" },
-      { text: "机器 (Machines)", link: "/api/service/machines" },
-      { text: "子代理 (Subagents)", link: "/api/service/subagents" },
-      { text: "权限 (Permissions)", link: "/api/service/permissions" },
-      { text: "记忆 (Memory)", link: "/api/service/memory" },
-      { text: "定时与后台", link: "/api/service/schedule" },
-      { text: "追踪与用量", link: "/api/service/trace" },
-      { text: "平台适配 (Adapters)", link: "/api/service/adapters" },
-    ] },
-    { text: "Cordis 上下文", collapsed: false, items: [
-      { text: "上下文 (Context)", link: "/api/cordis/context" },
-      { text: "事件 (Events)", link: "/api/cordis/events" },
-      { text: "服务 (Service)", link: "/api/cordis/service" },
-      { text: "配置构型 (Schema)", link: "/api/cordis/schema" },
-    ] },
-    { text: "其他", collapsed: false, items: [
-      { text: "命令行", link: "/api/cli" },
-      { text: "配置与数据目录", link: "/api/configuration" },
-      { text: "HTTP API", link: "/api/http" },
-    ] },
-  ];
-}
-
-function sidebarCookbook(): DefaultTheme.SidebarItem[] {
-  return [
-    { text: "总览", link: "/cookbook/" },
-    { text: "排错与诊断", link: "/cookbook/troubleshooting" },
-    { text: "命令行诊断", link: "/cookbook/cli" },
-    { text: "从 v1 迁移", link: "/cookbook/migration" },
-    { text: "反向代理与网络接入", link: "/cookbook/deployment" },
   ];
 }
 

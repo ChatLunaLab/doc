@@ -1,61 +1,60 @@
 # 从源码运行
 
-::: tip
-本节介绍从 Git 仓库检出 ChatLuna v2 源码并在本地构建、启动和调试，适合开发插件或调试框架的用户。
+从源码运行适合插件开发、框架核心调试、参与贡献，以及在无预构建产物环境（如 `arm64` 容器）中自行构建。
+
+::: warning 内测仓库访问
+当前主仓库 `ChatLunaLab/v2` 处于内测阶段，克隆前需确保 GitHub 账号已获得访问权限。如需参与内测，请先填写[内测报名问卷](https://wj.qq.com/s2/28498345/j60d/)。
 :::
 
 ## 环境要求
 
-- **Node.js**：24 或更高版本。
-- **Yarn**：Yarn 4。仓库已通过 `packageManager` 声明，直接执行 `yarn` 即可，不需要 `corepack`。
+- **Node.js 24** 及以上版本（推荐 **Node.js 26 LTS**）
+- **Yarn 4**（仓库已固定 `yarn@4.18.1`，直接运行 `yarn` 即可，请勿启用 Corepack）
+- **Git**
 
-## 构建与启动
+## 构建运行
 
 ```sh
-git clone https://github.com/ChatLunaLab/v2.git
-cd v2
+git clone https://github.com/ChatLunaLab/v2.git chatluna
+cd chatluna
 yarn install
 yarn build
-yarn chatluna start
+yarn start
 ```
 
-启动后在浏览器中访问 `http://127.0.0.1:5028` 打开 WebUI。
+各命令作用如下：
 
-::: warning
-首次启动前必须执行 `yarn build`。类型检查通过不代表 `lib/` 产物已经生成；修改跨包依赖或拉取新代码后，也需要重新构建。
-:::
+- `yarn install`：安装工作区依赖；如果仓库根目录尚未存在 `chatluna.yml`，安装脚本会自动从 `chatluna.template.yml` 复制生成一份初始配置。
+- `yarn build`：构建全部核心包、内置插件与 WebUI 前端产物，首次启动前必须执行。
+- `yarn start`：以生产构建方式启动默认实例，默认监听 `127.0.0.1:5028`。
+
+未设置 `CHATLUNA_TOKEN` 时，首次启动日志会打印一次性随机访问令牌。在浏览器打开 `http://127.0.0.1:5028` 登录即可进入 [初始化向导](../quickstart)。
 
 ## 开发模式
 
 ```sh
-yarn chatluna dev .
+# 服务端与 WebUI 开发模式（启用模块热重载，不开启崩溃恢复）
+yarn dev
+
+# 桌面客户端开发模式（连接当前工作区源码，支持热重载）
+yarn desktop:dev
+
+# 桌面客户端生产模式启动（需先执行 yarn build）
+yarn desktop:start
 ```
 
-开发模式通过 oxc-node 即时转译并启用热重载，修改 `packages/`、`plugins/` 或 `external/` 下的代码后保存即生效。
+## 检查命令
 
-::: warning
-开发模式关闭了守护进程的崩溃恢复和安全模式，仅限本地开发。不要在调试时使用含有生产机密的清单，也不要把含有令牌或凭据的配置提交到仓库。
-:::
-
-## 清单结构
-
-源码运行通过两份清单装配系统，二者运行在同一个进程中：
-
-1. **根清单 `cordis.yml`**：装配命令行入口与加载器等基础设施。
-2. **业务清单 `chatluna.yml`**：由根清单中 `@cordisjs/plugin-cli-cordis` 条目的 `path` 指向，装配 ChatLuna 业务插件和 `5028` 端口上的 WebUI。
-
-启动时依次查找 `cordis.yml`、`cordis.yaml`、`chatluna.yml`、`chatluna.yaml` 作为入口；启动其他目录用 `start --dir`。清单所在目录即 `baseUrl`，清单中的相对路径（如 `./data/chatluna.db`）都相对于它解析，与当前工作目录无关。
-
-修改清单后可以检查是否有效：
+提交代码或确认改动没有破坏跨包边界前，请在仓库根目录运行完整检查：
 
 ```sh
-yarn chatluna doctor config --dir .
+yarn lint && yarn lint:repo && yarn typecheck && yarn test:unit
 ```
 
-::: tip
-注意区分两个控制台：ChatLuna WebUI 在 `5028` 端口，负责业务配置与交互；Cordis 框架控制台默认端口为 `6140`，默认关闭。
-:::
+如果修改了跨包导出接口或包依赖，请先重新执行 `yarn build` 再运行测试。仓库代码规范与设计记录见仓库内的 `AGENTS.md` 与 `.agents/notes/`。
 
 ## 下一步
 
-- [快速上手](../quickstart) — 控制台的初始配置。
+- [快速上手](../quickstart)：启动后完成 4 步初始化向导。
+- [开发起步：环境搭建](/guide/develop/setup)：了解插件开发、本地链接与单元测试方法。
+- [系统架构](/architecture/)：了解 Cordis 服务树、消息链路与扩展点设计。

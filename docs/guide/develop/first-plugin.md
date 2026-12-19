@@ -1,94 +1,90 @@
 # 第一个插件
 
-::: tip
-本节编写一个最简单的插件并加载到运行中的实例。开始前请确保已有一个运行中的 ChatLuna 实例（通过 CLI 或源码开发模式启动均可）。
-:::
+从创建插件骨架开始，编写一个注册指令并正确管理定时资源的最小可用插件。
 
-## 什么是插件
+## 创建骨架
 
-插件就是一个导出了 `apply` 的模块。框架加载插件时调用 `apply` 并传入上下文 `ctx`，插件的所有注册和服务交互都通过它完成：
+在实例目录执行脚手架命令，生成 `external/hello/` 目录并自动登记到 `chatluna.yml`：
 
-```ts
-import type { Context } from 'cordis'
-
-export const name = 'hello-plugin'
-
-export function apply(ctx: Context) {
-  ctx.logger.info('hello-plugin loaded')
-}
+```sh
+chatluna new plugin hello
 ```
 
-## 编写插件
+生成的目录包含 `package.json`、`tsconfig.json`、`README.md` 与 `src/index.ts`。
 
-在实例目录的 `external/hello/` 下新建 `index.ts`：
+## 编写插件代码
+
+编辑 `external/hello/src/index.ts`。插件必须显式声明依赖的服务（例如指令系统来自 `koishi`），并在 `ctx.effect()` 中托管需要释放的外部资源：
 
 ```ts
 import type { Context } from 'cordis'
+import type {} from 'koishi'
+import { Schema } from '@chatluna/schema'
 
 export const name = 'hello'
-export const inject = ['tools']
 
-export function apply(ctx: Context) {
-  ctx.command('chatluna.hello', '打个招呼').action(() => {
-    return '你好，我是你的第一个插件'
+export const inject = ['koishi'] as const
+
+export interface Config {
+  greeting: string
+}
+
+export const Config: Schema<Config> = Schema.object({
+  greeting: Schema.string().default('你好，我是你的第一个插件').description('回复文本')
+})
+
+export function apply(ctx: Context, config: Config) {
+  ctx.command('chatluna.hello', '打个招呼').action(() => config.greeting)
+
+  ctx.effect(() => {
+    const timer = setInterval(() => {
+      ctx.logger.debug('heartbeat')
+    }, 30_000)
+    return () => clearInterval(timer)
   })
 }
 ```
 
-`inject` 声明插件依赖的服务，全部就绪后框架才执行 `apply`，此时才能安全访问 `ctx.tools`。
+## 运行验证
 
-## 加载与验证
+1. 在实例根目录启动开发模式：
 
-两种方式任选其一：
-
-1. 软链接：`chatluna link ./external/hello`。
-2. 直接放在实例根目录的 `external/` 下。
-
-开发模式下保存代码会自动热重载。在控制台的「插件」页面能看到 `hello` 已加载。在聊天窗口发送：
-
-```text
-chatluna.hello
+```sh
+chatluna dev
 ```
 
-实例会回复：
+2. 打开控制台「插件」页面，确认 `hello` 已处于加载状态。
+3. 在聊天窗口或 WebUI 对话中发送 `/chatluna.hello`（若未配置全局指令前缀，直接发送 `chatluna.hello`）。
+4. 修改 `greeting` 默认值并保存 `src/index.ts`，观察控制台日志中出现热重载提示，再次发送指令确认返回已更新。
 
-```text
-你好，我是你的第一个插件
-```
+## 类形式入口
 
-## 自动清理
-
-通过 `ctx` 注册的指令、监听器和内置定时器，在插件重载或卸载时会被自动清理。原生定时器、持久连接这类外部资源，用 `ctx.effect()` 返回清理函数：
+当插件同时对外提供服务实例时，通常把服务类与插件入口合并或从 `src/service.ts` 导出：
 
 ```ts
-ctx.effect(() => {
-  const timer = setInterval(() => {
-    ctx.logger.info('tick')
-  }, 5000)
-  return () => clearInterval(timer)
-})
-```
+import { type Context, Service } from 'cordis'
 
-## 插件的形态
+export default class HelloService extends Service {
+  static override name = 'hello'
+  static inject = ['koishi'] as const
 
-插件也可以用对象或类导出：
+  constructor(ctx: Context) {
+    super(ctx, 'hello')
+  }
 
-```ts
-import type { Context } from 'cordis'
-
-export default {
-  name: 'hello',
-  inject: ['tools'],
-  apply(ctx: Context) {
-    // 插件注册逻辑
-  },
+  greet() {
+    return 'hello'
+  }
 }
 ```
 
-需要注册自定义服务时通常用类，见 [服务与依赖](../plugin/service)。
+## 注意事项
+
+- `ctx.command` 与 `ctx.on` 返回的注册项会自动绑定到当前 Fiber，插件卸载时自动注销；只有原生 `setInterval`、Socket 或文件句柄等外部资源需要手动包进 `ctx.effect()`。
+- 避免在模块顶层声明可变的全局 `let` 变量或直接执行初始化代码，热重载只会销毁并重建 Fiber 内的状态。
 
 ## 下一步
 
-- [插件与生命周期](../plugin/lifecycle)
-- [服务与依赖](../plugin/service)
-- [工具开发](../extend/tools)
+- [生命周期](../plugin/lifecycle)
+- [服务注入](../plugin/service)
+- [发布插件](./publish)

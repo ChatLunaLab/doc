@@ -1,100 +1,78 @@
 # 配置构型
 
-::: tip
-`@chatluna/schema` 提供的 `Schema` 是插件 `Config` 的定义语言。写一次 Schema，就同时得到 TypeScript 类型、运行时校验和 WebUI 表单。
-:::
+使用 `@chatluna/schema` 编写单一配置构型，同时获得 TypeScript 类型推导、运行时校验与 WebUI 动态表单。
 
-## 基础类型
+## 基本结构
 
-```ts
-import { Schema } from '@chatluna/schema'
-
-// 标量
-const str = Schema.string()          // 字符串
-const num = Schema.number()          // 数字
-const nat = Schema.natural()         // 自然数（非负整数）
-const bool = Schema.boolean()        // 布尔值
-const literal = Schema.const('chat') // 字面量
-
-// 复合
-const arr = Schema.array(Schema.string())           // 数组
-const dict = Schema.dict(Schema.number())           // 键值表（Record）
-const union = Schema.union([Schema.string(), num])  // 联合类型（满足其一）
-const intersect = Schema.intersect([Schema.object({ a: str }), Schema.object({ b: num })]) // 交叉类型（合并）
-const obj = Schema.object({ key: Schema.string() }) // 对象
-```
-
-## 修饰器
-
-用链式修饰器补充默认值、校验和界面描述：
+`@chatluna/schema` 基于 `schemastery` 封装并扩展了 `.parse()`、`.safeParse()`、`Schema.args()` 与 `Schema.enum()`。插件禁止使用 `zod`，统一从 `@chatluna/schema` 导入 `Schema`：
 
 ```ts
-import { Schema } from '@chatluna/schema'
+import type { Context } from 'cordis'
+import { type InferOutput, Schema } from '@chatluna/schema'
 
 export const Config = Schema.object({
-  prefix: Schema.string()
-    .default('!')              // 默认值
-    .description('指令前缀')    // 表单中的标签与说明
-    .pattern(/^[^0-9]/),       // 正则校验
-
-  token: Schema.string()
-    .required()                // 必填
-    .role('secret'),           // 敏感字段
-
-  timeout: Schema.natural()
-    .default(3000)
-    .role('ms'),               // 毫秒输入
-
-  prompt: Schema.string()
-    .role('textarea'),         // 多行文本
+  endpoint: Schema.string().required().description('服务地址'),
+  timeoutMs: Schema.natural().default(5000).role('ms').description('请求超时（毫秒）'),
+  mode: Schema.enum(['fast', 'strict']).default('fast').description('校验模式'),
+  apiKey: Schema.string().role('secret').description('接口密钥')
 })
+
+export type Config = InferOutput<typeof Config>
+
+export function apply(ctx: Context, config: Config) {
+  ctx.logger.info('mode=%s timeout=%d', config.mode, config.timeoutMs)
+}
 ```
 
-`.role()` 决定字段的控件和存储语义：
+## 类型修饰器
 
-- `role('secret')`：密码输入框，持久化时不以明文暴露。
-- `role('ms')`：毫秒时长输入控件。
-- `role('textarea')`：多行文本输入框。
+| 写法 | 用途 |
+| --- | --- |
+| `Schema.string()` / `Schema.number()` / `Schema.natural()` / `Schema.boolean()` | 基础标量类型（`natural` 仅允许非负整数） |
+| `Schema.enum(['a', 'b'])` / `Schema.const('v1')` | 枚举与字面量常量 |
+| `Schema.array(item)` / `Schema.dict(value)` | 数组与键值字典 |
+| `Schema.object({ ... })` / `Schema.args({ ... })` | 对象结构；`Schema.args` 默认字段全部必填且禁止未知键 |
+| `Schema.union([...])` / `Schema.intersect([...])` | 联合分支与交叉组合 |
+| `.default(val)` / `.required()` / `.optional()` | 默认值与必填/可选标记 |
+| `.label(text)` / `.description(text)` / `.placeholder(text)` | WebUI 表单标题、说明文本与占位提示 |
+| `.role('secret' \| 'ms' \| 'textarea' \| 'strict')` | 指定密码框、毫秒控件、多行文本框或严格对象检查 |
+| `.collapse()` / `.hidden()` | 默认折叠分组或从表单界面隐藏该字段 |
 
-::: warning
-API Key、访问令牌等凭据字段必须声明 `.role('secret')`，否则会作为普通文本展示和存储。
-:::
+## 多语言分组
 
-## 分组与折叠
-
-配置项较多时，用嵌套的 `Schema.object` 分组；不需要默认展开的分组加 `.collapse()`：
+字段较多的插件可以用嵌套的 `Schema.object()` 拆分折叠区域，并配合 `.i18n({ zh, en })` 加载 YAML 翻译文件：
 
 ```ts
 import { Schema } from '@chatluna/schema'
+import zh from './locales/zh.yml'
+import en from './locales/en.yml'
 
 export const Config = Schema.object({
-  server: Schema.object({
-    host: Schema.string().default('127.0.0.1').description('服务器监听地址'),
-    port: Schema.natural().default(8080).description('监听端口'),
-  }).description('服务地址'),
-
-  auth: Schema.object({
-    token: Schema.string().role('secret').description('身份验证令牌'),
-  })
-    .collapse()
-    .description('身份认证'),
-})
+  advanced: Schema.object({
+    maxRetries: Schema.natural().min(0).max(10).default(2)
+  }).collapse()
+}).i18n({ zh, en })
 ```
 
-## 动态结构
+## 动态校验
 
-配置结构需要随某些字段的取值变化时，可以使用 `computed` 与 `union` 等进阶用法。大多数插件用静态的 `Schema.object({...})` 就够了。
+需要在边界处主动解析外部未知输入时，优先使用 `@chatluna/schema` 扩展的 `.safeParse(input)` 或 `.parse(input)`，再把强类型结果传入内部逻辑：
 
-## 单一事实源
+```ts
+const parsed = Config.safeParse(rawInput)
+if (!parsed.success) {
+  throw new Error('配置格式不合法')
+}
+```
 
-Schema 是插件配置的唯一来源，框架据此：
+## 注意事项
 
-- 校验传入 `apply` 的 `config`。
-- 在 WebUI 中生成表单。
-- 把 `.description()` 显示为表单说明。
-- 对 `.role('secret')` 字段启用遮蔽与保护。
+- 工具参数必须使用 `Schema.args({ ... })`，不要直接写松散的 `Schema.object` 导致可选参数或未知键在生成 JSON Schema 时与模型推断不一致。
+- `Schema.args` 中只有显式调用 `.optional()` 或 `.default(...)` 的字段才是可选的，其余字段默认必填。
+- 涉及密钥、令牌或密码的字段必须标记 `.role('secret')`，否则运行时凭据服务不会将其改写为 `$credential` 引用。
 
 ## 下一步
 
-- [配置文件](../develop/config) — 在插件项目中引用和应用配置。
-- [工具开发](../extend/tools) — 用 Schema 声明工具参数。
+- [配置文件](../develop/config)
+- [工具开发](../extend/tools)
+- [路由命名空间](../extend/routing)
