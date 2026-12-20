@@ -1,100 +1,137 @@
-# 配置构型
+# 配置构型 {#configuration-schema}
 
-::: tip
-`@chatluna/schema` 提供的 `Schema` 是插件 `Config` 的定义语言。写一次 Schema，就同时得到 TypeScript 类型、运行时校验和 WebUI 表单。
-:::
-
-## 基础类型
+在[第一个插件](../develop/first-plugin#adding-configuration)中，我们只写了这样一行代码，控制台里就出现了一个可以编辑问候语的输入框。
 
 ```ts
-import { Schema } from '@chatluna/schema'
-
-// 标量
-const str = Schema.string()          // 字符串
-const num = Schema.number()          // 数字
-const nat = Schema.natural()         // 自然数（非负整数）
-const bool = Schema.boolean()        // 布尔值
-const literal = Schema.const('chat') // 字面量
-
-// 复合
-const arr = Schema.array(Schema.string())           // 数组
-const dict = Schema.dict(Schema.number())           // 键值表（Record）
-const union = Schema.union([Schema.string(), num])  // 联合类型（满足其一）
-const intersect = Schema.intersect([Schema.object({ a: str }), Schema.object({ b: num })]) // 交叉类型（合并）
-const obj = Schema.object({ key: Schema.string() }) // 对象
+greeting: Schema.string().default('你好').description('问候语')
 ```
 
-## 修饰器
+这行代码还告诉 ChatLuna，`greeting` 应该是一个字符串，省略它时使用「你好」。我们把这样一份描述数据结构和约束的定义称为**构型** (Schema)。
 
-用链式修饰器补充默认值、校验和界面描述：
+## 声明配置 {#declaring-configuration}
 
-```ts
-import { Schema } from '@chatluna/schema'
+假设我们还希望用户可以选择句末用感叹号还是句号。可以用 `Schema.enum()` 列出允许的值。
+
+```ts{5} [src/config.ts]
+import { Schema, type InferOutput } from '@chatluna/schema'
 
 export const Config = Schema.object({
-  prefix: Schema.string()
-    .default('!')              // 默认值
-    .description('指令前缀')    // 表单中的标签与说明
-    .pattern(/^[^0-9]/),       // 正则校验
+  greeting: Schema.string().default('你好').description('问候语'),
+  punctuation: Schema.enum(['！', '。']).default('！').label('句末标点')
+})
 
-  token: Schema.string()
-    .required()                // 必填
-    .role('secret'),           // 敏感字段
+export type Config = InferOutput<typeof Config>
+```
 
-  timeout: Schema.natural()
-    .default(3000)
-    .role('ms'),               // 毫秒输入
+这里有两个同名的 `Config`。`const Config` 是运行时用来解析数据的对象，`type Config` 是 TypeScript 根据解析结果推导出的类型。由于它们分别用在值和类型的位置，可以共用一个名字。
 
-  prompt: Schema.string()
-    .role('textarea'),         // 多行文本
+把这段代码放在单独的文件里时，记得在插件入口**重新导出** `Config`，这样加载器才能找到它。
+
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+import { Config } from './config.js'
+
+export { Config }
+export const inject = ['koishi']
+
+export function apply(ctx: Context, config: Config) {
+  ctx.command('hello [target:string]', '打个招呼')
+    .action((_, target = '世界') => {
+      return `${config.greeting}，${target}${config.punctuation}`
+    })
+}
+```
+
+如果你在 `chatluna.yml` 里只填写了 `punctuation: '。'`，那么发送 `/hello 小明` 就会得到「你好，小明。」。`greeting` 会使用默认值。
+
+## 解析配置 {#parsing}
+
+如果想知道一份配置会怎样传给插件，可以直接调用它的 `parse()` 方法。
+
+```ts
+Config.parse({})
+// { greeting: '你好', punctuation: '！' }
+
+Config.parse({ greeting: '早上好' })
+// { greeting: '早上好', punctuation: '！' }
+```
+
+如果把标点写成 `'？'`，`parse()` 会抛出异常。希望自己处理错误时，可以改用 `safeParse()`。
+
+```ts
+const result = Config.safeParse({ punctuation: '？' })
+
+if (result.success) {
+  console.log(result.data)
+} else {
+  console.error(result.error)
+}
+```
+
+通常只有在读取外部数据或[编写测试](../extend/testing)时，才需要自己调用这些方法。进入 `apply` 时，Cordis 已经用导出的 `Config` 解析过配置了。
+
+## 必填、可选和默认值 {#required-and-optional}
+
+假设插件需要从一个服务取回问候语。用户必须提供服务地址，可以选择是否自定义署名。如果没有设置超时时间，我们就使用 5 秒。
+
+```ts
+const Remote = Schema.object({
+  endpoint: Schema.string().required(),
+  signature: Schema.string().optional(),
+  timeout: Schema.natural().min(1).default(5000).role('ms')
 })
 ```
 
-`.role()` 决定字段的控件和存储语义：
+`required()` 要求输入里包含这个字段。`optional()` 允许省略它，所以读取 `signature` 时要考虑 `undefined`。`timeout` 有一个默认值，省略时仍然会得到数字 `5000`。
 
-- `role('secret')`：密码输入框，持久化时不以明文暴露。
-- `role('ms')`：毫秒时长输入控件。
-- `role('textarea')`：多行文本输入框。
+`Schema.natural()` 接受非负整数，其中包括 `0`。上面的 `min(1)` 进一步排除了 `0`。`role('ms')` 告诉控制台用适合毫秒值的控件来编辑它。
 
-::: warning
-API Key、访问令牌等凭据字段必须声明 `.role('secret')`，否则会作为普通文本展示和存储。
-:::
+## 组织表单 {#organizing-the-form}
 
-## 分组与折叠
-
-配置项较多时，用嵌套的 `Schema.object` 分组；不需要默认展开的分组加 `.collapse()`：
+随着选项越来越多，我们可以用嵌套的 `Schema.object()` 把相关设置放在一起。
 
 ```ts
-import { Schema } from '@chatluna/schema'
-
-export const Config = Schema.object({
-  server: Schema.object({
-    host: Schema.string().default('127.0.0.1').description('服务器监听地址'),
-    port: Schema.natural().default(8080).description('监听端口'),
-  }).description('服务地址'),
-
-  auth: Schema.object({
-    token: Schema.string().role('secret').description('身份验证令牌'),
-  })
-    .collapse()
-    .description('身份认证'),
+const Config = Schema.object({
+  greeting: Schema.string().default('你好').label('问候语'),
+  advanced: Schema.object({
+    aliases: Schema.array(Schema.string()).default(['问好']),
+    maxLength: Schema.natural().min(1).max(100).default(20)
+  }).label('高级设置').collapse()
 })
 ```
 
-## 动态结构
+`label()` 设置字段标题，`description()` 添加一段说明。`collapse()` 让这一组设置默认折叠。嵌套也会改变配置的结构，例如上限现在要通过 `config.advanced.maxLength` 读取。
 
-配置结构需要随某些字段的取值变化时，可以使用 `computed` 与 `union` 等进阶用法。大多数插件用静态的 `Schema.object({...})` 就够了。
+如果只需要给一个字段提供中英文标题，可以直接传入 `.label({ zh: '问候语', en: 'Greeting' })`。项目中已有翻译文件时，也可以像内置插件一样使用 `.i18n({ zh, en })`，从两个语言对象中读取说明。
 
-## 单一事实源
+## 密钥字段 {#secrets}
 
-Schema 是插件配置的唯一来源，框架据此：
+让用户在控制台里填写 API Key 时，可以给这个字段加上 `secret` 标记。
 
-- 校验传入 `apply` 的 `config`。
-- 在 WebUI 中生成表单。
-- 把 `.description()` 显示为表单说明。
-- 对 `.role('secret')` 字段启用遮蔽与保护。
+```ts
+const Config = Schema.object({
+  apiKey: Schema.string().role('secret').required()
+})
+```
 
-## 下一步
+通过支持凭据保存的控制台表单提交时，ChatLuna 会把密钥交给凭据服务，并在配置文件里写入 `$credential` 引用。下一次加载插件时，`config.apiKey` 已经是可以交给客户端使用的字符串了。记录日志时，请只输出需要检查的字段，避免把整份配置写入日志。
 
-- [配置文件](../develop/config) — 在插件项目中引用和应用配置。
-- [工具开发](../extend/tools) — 用 Schema 声明工具参数。
+## 工具参数 {#tool-arguments}
+
+现在假设我们要把同一个问候函数[提供给模型调用](../extend/tools)。对于模型传来的参数，我们通常希望必填项明确，并且能及时发现拼错的键名。可以用 `Schema.args()` 来描述这样的对象。
+
+```ts
+const Args = Schema.args({
+  target: Schema.string(),
+  formal: Schema.boolean().default(false)
+})
+
+Args.parse({ target: '小明' })
+// { target: '小明', formal: false }
+
+Args.safeParse({ name: '小明' }).success // false
+Args.safeParse({ target: '小明', extra: 1 }).success // false
+```
+
+`Schema.args()` 默认要求提供每一个字段，除非显式使用了 `optional()` 或 `default()`。它还会拒绝未声明的键。普通的插件配置仍然使用 `Schema.object()`。

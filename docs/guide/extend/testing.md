@@ -1,68 +1,84 @@
-# 测试插件
+# 插件测试 {#testing-plugins}
 
-::: tip
-测试验证的是行为，而不是复述实现。推荐的风格是「组装真实的部件，只替换最外层的边界」：数据库和会话存储用内存实现，模型用假提供商，其余链路都跑真实代码。
-:::
+测试[词典插件](./tools)时，可以通过 `ctx.tools.execute()` 指定工具名和参数，直接检查参数校验、工具返回值和错误处理。
 
-<!-- 开发指南，可以使用代码 -->
+## 测试一个工具 {#testing-a-tool}
 
-## 先跑起来
+我们使用 [Vitest](https://vitest.dev/) 来运行测试。在词典插件的目录下安装它。
 
-```bash
-yarn build
-yarn test
+```sh
+yarn add -D vitest
 ```
 
-不先构建，新包会报找不到模块，因为产物是按包生成的，构建前并不存在。
+在 `src` 旁新建一个 `tests` 目录。先来测试一次正常的查词。
 
-## 最小测试
+```ts [tests/dictionary.test.ts]
+import { expect, test } from 'vitest'
+import { Context } from 'cordis'
+import ToolsService from '@chatluna/tool'
+import * as dictionary from '../src/index.js'
+
+test('查询词典中的「朔」', async (t) => {
+  const ctx = new Context()
+  t.onTestFinished(() => ctx.fiber.dispose())
+
+  await ctx.plugin(ToolsService)
+  const plugin = await ctx.plugin(dictionary)
+
+  const result = await ctx.tools.execute({
+    name: 'lookup_word',
+    args: { word: '朔' }
+  })
+  expect(result).toMatchObject({
+    ok: true,
+    value: { word: '朔', meaning: '月球和太阳的地心视黄经相同的时刻。' }
+  })
+
+  await plugin.dispose()
+  expect(ctx.tools.list().some(tool => tool.name === 'lookup_word')).toBe(false)
+})
+```
+
+```sh
+yarn vitest run tests/dictionary.test.ts
+```
+
+测试中两次调用 `dispose()` 的作用范围不同。
+
+- `plugin.dispose()` 卸载词典插件。此时工具服务仍然可用，因而我们可以调用 `list()` 确认 `lookup_word` 已经被移除了。
+- `ctx.fiber.dispose()` 销毁整个[上下文](../plugin/lifecycle#cleanup)，包括工具服务。把它放在 `onTestFinished()` 里，即使前面的断言失败了，Vitest 也会调用它。
+
+## 测试参数校验 {#invalid-arguments}
+
+在 `await plugin.dispose()` 之前加入以下断言，检查缺少必填参数时的返回值。
 
 ```ts
-const ctx = new Context()
-ctx.plugin(SessionService, { store: new MemorySessionStore() })
-ctx.plugin(AIService)
-ctx.plugin(MyPlugin)
-
-const result = await ctx.chatluna.ask({ prompt: 'hi' })
+const missing = await ctx.tools.execute({ name: 'lookup_word', args: {} })
+expect(missing).toMatchObject({
+  ok: false,
+  error: { code: 'INVALID_ARGS' }
+})
 ```
 
-- 每个测试新建一个上下文。
-- 只加载待测插件和它真正依赖的服务。
-- 测试结束后释放上下文，避免定时器和监听器泄漏。
+缺少 `word` 时，工具服务在执行 `run()` 之前就返回校验错误。下面再传入一个格式正确、但词典中未收录的词。
 
-## 假模型与假时间
+```ts
+const unknown = await ctx.tools.execute({
+  name: 'lookup_word',
+  args: { word: '弦月' }
+})
+expect(unknown).toMatchObject({ ok: true, value: { meaning: null } })
+```
 
-单元测试用 mock 提供商代替真实模型：输出固定、便于断言，可以主动注入错误，也不产生网络请求和费用。测试流式输出时，可以让它按分片返回。
+这次校验通过，`run()` 返回的对象中 `meaning` 为 `null`。直接调用 `run()` 会跳过工具服务的参数校验，因此只能覆盖后一种情况。
 
-定时任务、超时和退避重试等逻辑，用测试框架的可控时钟，不要真的等待，否则既慢又不稳定。
+:::details 在 ChatLuna 源码仓库中运行测试
+源码仓库的 Vitest 配置会收集 `tests/unit/` 等目录下的测试。在仓库根目录运行以下命令，可以构建各个包并执行单元测试。
 
-## 断言什么
+```sh
+yarn build
+yarn test:unit
+```
 
-- **行为**：给定输入后，输出、派发的事件或日志是否符合预期。
-- **边界**：失败时返回什么错误，有没有残留不一致的中间状态。
-- **生命周期**：卸载后监听器是否注销、定时器是否清理。
-
-不要断言私有的实现细节，否则每次重构都要改测试。
-
-## 集成测试
-
-验证多个服务协作时写集成测试，例如：消息从接收到投递的完整链路、带权限校验的工具调用是否被正确拦截、定时任务触发的一次会话唤醒。每个测试只验证一条核心链路。
-
-## 常见陷阱
-
-- **共享上下文**：测试之间复用上下文会互相干扰。
-- **没等异步收尾**：事件通常并行广播，断言前要等异步队列清空。
-- **依赖执行顺序**：换个顺序就失败，说明用例之间有隐式依赖。
-- **请求真实网络**：单测中不要连外网，始终用假提供商。
-
-## 调试
-
-- 开启 trace，按 span 逐层检查每一步。
-- 用 `ctx.logger` 输出关键状态，不要到处散落 `console.log`。
-- 失败时先看断言前的最后一条事件，而不是通读全部日志。
-
-## 提交前
-
-- 相关测试全部通过。
-- 新增或变更的行为都有测试覆盖。
-- 没有引入无关的临时依赖或构建产物。
+只想运行某个文件时，可以给 Vitest 传入路径，例如 `yarn vitest run tests/unit/ai-core.test.ts`。
+:::

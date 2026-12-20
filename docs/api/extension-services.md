@@ -1,0 +1,61 @@
+# 扩展点索引 {#extension-services}
+
+:::info 参考
+插件通过 Cordis 上下文注册扩展，使用事件参与执行过程。关于注册作用域和监听器的用法，请参阅以下文档。
+
+- [Cordis 上下文](https://cordis.dev/reference/cordis/cordis/context)
+- [Cordis 事件分发](https://cordis.dev/reference/cordis/cordis/events)
+:::
+
+注册方法用于提供实现，事件用于参与某个执行阶段。返回 `Disposable` 的接口可以提前注销。插件卸载时，绑定到该插件上下文的注册也会一并清理。
+
+## 消息处理 {#chat}
+
+- 过滤输入或替换文字　[`chat/before-receive`](./chat-events#chat-before-receive)
+- 注册唤醒判断器　[`ctx.chat.decider()`](./chat#decider)
+- 处理消息元素　[`ctx.transform.element()`](./transform#element)
+- 修改整条模型回复　[`chat/before-reply`](./chat-events#chat-before-reply)
+- 检查即将发送或编辑的片段　[`chat/before-send`](./chat-events#chat-before-send)
+
+## 会话配置 {#routing}
+
+- 声明路由命名空间　[`ctx.routing.define()`](./routing#define)
+- 注册配置视图　[`ctx.routing.view()`](./routing#view)
+- 添加规则条件　[`ctx.routing.predicate()`](./routing#matches)
+- 定义日志标记　[`ctx.sessions.define()`](./sessions#define)
+
+## 代理执行 {#agent}
+
+- 定义引擎或扩展已有引擎　[`ctx.engines.register()`](./engines#register)
+- 选择本步可用的工具　[`ctx.agents.prepareStep()`](./agents#prepare-step)
+- 指定停止条件　[`ctx.agents.stopWhen()`](./agents#stop-when)
+- 处理回合、步骤和请求　[代理事件](./agent-events)
+- 注册子代理后端　[`ctx.subagents.backend()`](./subagents#backend)
+
+## 提示词 {#prompt}
+
+- 添加提示词区块　[`ctx.prompt.block()`](./prompt#block)
+- 声明模板变量　[`ctx.prompt.variable()`](./prompt#variable)
+- 提供预设加载器　[`ctx.presets.loader()`](./presets#kind)
+- 注册压缩步骤　[`ctx.compaction.use()`](./compaction#use)
+
+## 模型调用 {#model}
+
+- 注册模型实现　[`ctx.ai.provide()`](./ai#provide)
+- 添加模型配方　[`ctx.chatluna_providers.register()`](./providers#register)
+- 拦截模型请求　[`ctx.ai.use()`](./ai#use)
+- 查看模型和工具调用事件　[运行时事件](./runtime-events)
+
+## 工具执行 {#tools}
+
+- 注册工具　[`ctx.tools.define()`](./tools#define)
+- 注册权限检查函数　[`ctx.permissions.provide()`](./permissions#define)
+- 添加技能来源　[`ctx.skills.source()`](./skills#source)
+- 注册 MCP 服务器　[`ctx.mcp.registerServer()`](./mcp#register-server)
+- 订阅技能、记忆和任务变更　[扩展插件事件](./plugin-events)
+
+## 控制台 {#webui}
+
+- 声明共享状态　[`ctx.chatluna_webui.state()`](./webui#state)
+- 注册服务端操作　[`ctx.chatluna_webui.action()`](./webui#action)
+- 注册页面和插槽组件　[`ctx.slots`](./slots)

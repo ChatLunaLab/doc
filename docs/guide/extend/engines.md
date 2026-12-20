@@ -1,145 +1,83 @@
-# 编写引擎
+# 执行引擎 {#engines}
 
-::: tip
-引擎是「一整套行为」的封装：内置的对话、编码、伪装都是引擎。你也可以把提示词、工具、执行流程和停止条件打包成自己的引擎，供用户在场景规则中选用，挂载与卸载由路由自动管理。
-:::
+一个**执行引擎** (Engine) 决定了会话使用哪类[预设](/manual/usage/presets)、模型可以调用哪些工具，以及什么时候结束一轮对话。
 
-<!-- 开发指南，可以使用代码 -->
+我们来写一个校对引擎。默认情况下，它只返回校对后的文字。用户也可以打开「解释修改原因」，让模型逐条说明改了什么。
 
-## 最小引擎
+## 定义引擎 {#defining-an-engine}
 
-```ts
+`@chatluna/engine` 提供的 `defineEngine()` 会返回一个可以直接加载的 Cordis 插件。
+
+```ts [src/index.ts]
 import { defineEngine } from '@chatluna/engine'
+import { Schema } from '@chatluna/schema'
+import type {} from '@chatluna/prompt'
 
-export const myEngine = defineEngine({
-  id: 'my-engine',
-  label: { zh: '我的引擎', en: 'My Engine' },
-  description: '一个尽量简单的示例。',
+export default defineEngine({
+  id: 'proofread',
+  label: { zh: '校对', en: 'Proofreading' },
+  presets: { accept: ['chat'] },
+  config: Schema.object({
+    explain: Schema.boolean().default(false).label('解释修改原因')
+  }),
   apply(ctx, config) {
-    ctx.engine.prompt('my-engine:style', '回答保持简短。', { order: 100 })
-  },
+    ctx.prompt.block({
+      id: 'proofread:instructions',
+      zone: 'system',
+      order: 210,
+      content: config.explain
+        ? '先给出校对结果，再逐条解释改动。'
+        : '只返回校对后的文字，保留原文语气。'
+    })
+  }
 })
 ```
 
-`defineEngine` 返回一个附带引擎元数据的普通插件，加载后自动出现在引擎列表中。
+加载后，打开「配置 → 对话设置」，为一个测试会话选择「校对」引擎和对话预设。先保留默认值，再打开「解释修改原因」，分别新建对话，发送同一句有错别字的话。可以在[轨迹](/manual/usage/observability#system-prompt)中比较两次请求使用的系统提示词。
 
-## 声明字段
+`id` 是场景规则引用的引擎标识，`label` 是界面中的显示名。`presets.accept` 中的 `chat` 是允许使用的预设类型。需要检查预设里的具体内容时，还可以提供 `presets.check(record)`，返回一段说明来拒绝不兼容的预设。
 
-| 字段 | 作用 |
-| --- | --- |
-| `id` | 引擎标识，用于路由匹配 |
-| `label` / `description` | 选择器中的名称与描述 |
-| `hidden` | 不出现在选择器中，但仍可被规则显式指定 |
-| `config` | 引擎自己的配置结构 |
-| `preset` / `presets` | 默认预设与支持的预设类型 |
-| `tools` / `skills` | 工具过滤规则 |
-| `toolMode` / `delegation` | 工具呈现方式与委派设置 |
-| `activation` | 默认回复判定器 |
-| `observe` / `merge` / `render` / `proactive` | 各子系统的默认配置 |
-| `stopWhen` | 停止条件 |
-| `prepareStep` | 每步执行前的调整钩子 |
-| `apply` | 挂载时的插件逻辑 |
-| `flow` | 自定义回合流程 |
+## 引擎作用域 {#agent-scope}
 
-大部分字段只是默认值，用户在场景规则中显式配置的值优先。
+这里的 `apply` 和[第一个插件](../develop/first-plugin)中的 `apply` 有一点不同。插件加载时，`defineEngine()` 生成的入口向 `ctx.engines` 注册了引擎。直到某个会话选用校对引擎，示例中的 `apply` 才会在相应的代理 (Agent) 上下文中执行。
 
-## 挂载上下文
+在这里调用 `ctx.prompt.block()`、`ctx.tools.define()` 或 `ctx.agents.prepareStep()`，注册的内容就只属于这个代理。你可以在另一个群里继续使用原来的对话引擎。卸载引擎时，这些注册也会随作用域一起清理。
 
-`apply` 收到的上下文只对挂载了该引擎的 Agent 生效：
+如果要观察这个过程，可以在一个独立的插件中监听 `chatluna/engine-mount` 和 `chatluna/engine-unmount`。同一个代理可能连续处理多个回合。想在每个回合开始时执行一段逻辑，可以监听 `chatluna/engine-turn`。
 
-```ts
-apply(ctx, config) {
-  ctx.engine.prompt('a', '...')
-  ctx.engine.stopWhen(({ step }) => step >= 5)
-  ctx.engine.prepareStep(async (input) => {
-    if (input.stepNumber !== 1) return undefined
-    return { model: config.model }
+## 扩展已有引擎 {#extending-an-engine}
+
+有时我们只想给已有的引擎加一个选项。例如，给默认的对话引擎 `agent` 加一个「回答尽量简短」的开关。
+
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import type {} from '@chatluna/engine'
+import type {} from '@chatluna/prompt'
+import { Schema, type InferOutput } from '@chatluna/schema'
+
+const Brief = Schema.object({
+  enabled: Schema.boolean().default(false).label('回答尽量简短')
+})
+
+export const inject = ['engines']
+
+export function apply(ctx: Context) {
+  ctx.engines.extend<InferOutput<typeof Brief>>('agent', {
+    id: 'brief',
+    config: Brief,
+    apply(scope, section) {
+      if (!section.enabled) return
+      scope.prompt.block({
+        id: 'brief:instruction',
+        zone: 'system',
+        order: 211,
+        content: '通常用一两句话回答。'
+      })
+    }
   })
-  ctx.engine.state().set('started', Date.now())
 }
 ```
 
-- `prompt`：注册提示词块，参数与 `ctx.prompt.block` 类似。
-- `stopWhen`：满足条件时结束回合。
-- `prepareStep`：每步开始前修改模型、工具、参数，或追加消息。
-- `assemble`：包装整个提示词装配流程。
-- `state`：当前会话的键值空间。
-- `output`：把模型输出解析为动作。
-- `flow`：接管回合流程。
+`brief` 是这个扩展在引擎配置中的键。`section` 只包含 `brief` 下面的值。如果还需要读取整个引擎的配置，可以使用回调的第三个参数。同一引擎下的扩展不能重名。
 
-这里注册的资源都会随挂载结束自动释放。
-
-## 自定义回合
-
-需要比一问一答更复杂的调度时，使用 `flow`：
-
-```ts
-ctx.engine.flow(async (run, next) => {
-  run.state().set('phase', 'plan')
-  await run.generate({ prompt: '先列出计划。' })
-  run.state().set('phase', 'execute')
-  return next()
-})
-```
-
-`flow` 是一条执行链：做完前置工作后调用 `next()` 交给下一个流程，不调用则由你全权负责这一回合。
-
-::: warning
-`flow` 只在引擎被显式选择时执行。子代理未指定引擎时使用默认引擎，不继承父会话的 `flow`。
-:::
-
-## 配置
-
-声明 `config` 后，用户可以在场景规则中修改：
-
-```ts
-config: Schema.object({
-  prompt: Schema.string().label('补充提示词'),
-  maxSteps: Schema.natural().default(8).label('最多几步'),
-})
-```
-
-配置在引擎挂载时解析。切换引擎留下的旧字段会被清理，不会导致解析失败。
-
-## 预设兼容性
-
-```ts
-presets: {
-  accept: ['character'],
-  check: (record) => record.data?.kind === 'special' ? '这个引擎不接受特殊预设' : undefined,
-}
-```
-
-不兼容时，回合开始就会拒绝执行并给出原因。
-
-## 工具
-
-- `tools` / `skills`：收窄引擎可见的工具。
-- `toolMode`：默认的工具呈现方式。
-- `delegation`：是否支持「交给子代理」模式。
-
-这些过滤与路由、权限等上层过滤叠加，可用范围只会进一步收窄。
-
-## 事件
-
-- `chatluna/engine-mount`：挂载完成，可获取配置与上下文。
-- `chatluna/engine-unmount`：即将卸载。
-- `chatluna/engine-turn`：每回合开始时并行广播。
-- `chatluna/engine-state`：状态变化时触发。
-
-## 测试
-
-1. 挂载后检查最终提示词中是否有你注册的块。
-2. 修改配置，确认下次挂载能读到新值。
-3. 切到另一个引擎再切回，确认状态已清理。
-4. 使用了 `flow` 时，确认不调用 `next()` 时回合被完全接管。
-
-## 常见问题
-
-**引擎没出现在选择器中**：检查 `hidden` 是否为 `true`，以及插件是否已启用。
-
-**改了配置不生效**：引擎配置只在挂载时读取，新开会话或重新挂载即可。
-
-**提示词块没出现**：检查块的 `id` 是否重复、`order` 是否在允许范围内，以及是否被其他独占块覆盖。
-
-**flow 没执行**：确认 Agent 的引擎 `id` 与注册的一致，并检查前面的 `flow` 是否提前结束了流程。
+要让校对引擎查过词典就直接给出答案，可以[限制每一步可用的工具](./steps)。

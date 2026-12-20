@@ -1,87 +1,121 @@
-# WebUI 扩展
+# WebUI 扩展 {#webui-extensions}
 
-除了编写后台逻辑，有时你还需要为插件提供可视化界面。ChatLuna 支持通过双面插件 (Dual-face Plugin) 扩展 WebUI，让你既能编写后端服务，也能在控制台中注册专属页面。
+[问候插件](../develop/first-plugin)中的输入框是控制台根据 `Config` 自动生成的。如果我们想在侧边栏里加一个页面，还需要给插件添加一个客户端入口。
 
-::: tip
-双面插件指的是同时包含两套代码的插件包：运行在 Node.js 服务端的代码位于 `src/`，负责注册 API 与配置段；运行在浏览器端的代码位于 `client/`，负责注册页面路由、UI 槽位与渲染组件。
-:::
+下面我们来写一个「观测室」页面，显示观测室是否开放。
 
-## 认识双面插件结构
+一个包含 WebUI 的插件有两个入口。`src/index.ts` 运行在 Node.js 中，`client/index.ts` 运行在浏览器里。两边都有一个名为 `ctx` 的上下文，各自提供不同的服务。例如，服务器能访问数据库，浏览器能添加侧边栏导航。
 
-一个典型的 WebUI 插件包由 Node.js 服务端代码和浏览器端代码组成。标准目录结构如下：
+## 创建项目 {#scaffolding}
+
+在[开发项目](../develop/setup)的根目录中运行以下命令。
+
+```sh
+yarn chatluna new plugin observatory --webui --dir .
+```
+
+打开 `external/observatory/`，和[之前的目录](../develop/first-plugin#creating-a-plugin)比较一下。这里多了 `client/` 目录和 `tsconfig.client.json`。控制台使用 React，下面我们还会新建一个 `client/page.tsx` 来编写页面组件。
 
 ```text
-my-webui/
-  src/index.ts        # 服务端：注册 API、Schema 段
-  client/index.ts     # 浏览器端：注册路由、页面、槽位
+observatory/
+├─ src/
+│  └─ index.ts
+├─ client/
+│  ├─ index.ts
+│  ├─ page.tsx
+│  └─ locales/
+│     ├─ zh.yml
+│     └─ en.yml
+├─ package.json
+├─ tsconfig.json
+└─ tsconfig.client.json
 ```
 
-两部分代码各司其职：服务端负责数据与业务逻辑，浏览器端负责界面的展示与交互。
+在 `devDependencies` 中保留脚手架添加的 `@chatluna/ui-client`、`react` 和 `react-dom`，并添加 `@chatluna/ui-server` 的类型依赖。使用 JSX 时还需要安装对应的 React 类型声明。以下示例的包版本与开发实例保持一致。
 
-## 向 WebUI 注册页面路由
+## 服务端入口 {#server}
 
-要在 WebUI 中添加新页面，你需要在浏览器端代码 (`client/index.ts`) 中导出一个 `apply` 函数，并通过 `ctx.slots.route` 将组件绑定到指定路径：
-
-```ts
-// client/index.ts
+```ts [src/index.ts]
 import type { Context } from 'cordis'
+import type {} from '@chatluna/ui-server'
+
+export const name = 'observatory'
+export const inject = ['chatluna_webui']
 
 export function apply(ctx: Context) {
-  // 向 WebUI 注册自定义路由
-  ctx.slots.route({
-    path: '/my-page',
-    // 异步加载页面组件
-    page: async () => (await import('./page')).MyPage,
-    title: '我的页面',
-    icon: 'puzzle',
-    group: 'capabilities',
-    order: 30,
+  ctx.chatluna_webui.addEntry({
+    baseUrl: import.meta.url,
+    source: '../client/index.ts',
+    bundle: '../dist/client.js'
   })
 }
 ```
 
-`ctx.slots.route` 接受的配置项说明如下：
+`source` 是开发时使用的入口，`bundle` 是构建后的入口。两条路径都从 `baseUrl` 开始解析。这里的 `import.meta.url` 指向当前模块，因此无论它位于 `src/` 还是 `lib/`，都可以用 `../client/` 找到同一份客户端代码。
 
-- `path`：页面在浏览器中的访问路径。
-- `page`：异步加载页面组件的工厂函数。
-- `title`：显示在左侧导航栏及页面标题处的文案。
-- `icon`：导航项显示的图标名称。
-- `group`：导航分组标识符（例如 `'capabilities'`），决定该项归属于左侧导航栏的哪个分类。
-- `order`：数字类型，决定该项在当前分组中的排序位置。
-- `hidden`：可选布尔值。若设为 `true`，页面仍可通过路径正常访问，但不会显示在左侧导航栏中（适用于详情页或子页面）。
+## 客户端入口 {#client}
 
-## 构建页面组件
+先在两个语言文件里写上页面标题和初始状态。
 
-编写页面视图时，遵循以下规范可以让页面与 WebUI 更好地融合：
+::: code-group
 
-- **复用通用组件**：使用 `@chatluna/ui-kit` 提供的基础控件，配合 `SchemaForm` 自动渲染表单，避免手动重复实现已有控件。
-- **本地状态持久化**：管理浏览器本地偏好设置时，使用 `@chatluna/ui-storage` 进行存取。
+```yaml [client/locales/zh.yml]
+title: 观测室
+open: 开放中
+closed: 已关闭
+```
 
-::: warning
-请勿在前端代码中直接操作 `localStorage`。直接调用原生存储接口可能会绕过状态同步机制，请统一使用 `@chatluna/ui-storage` 提供的存储接口。
+```yaml [client/locales/en.yml]
+title: Observatory
+open: Open
+closed: Closed
+```
+
 :::
 
-## 注册配置 Schema 段
+在浏览器中加载插件时，先注册这些文字，再用 `ctx.slots.route()` 添加页面。
 
-如果你的插件需要将配置项展示在 WebUI 的「设置」页面或快捷设置中，可以在服务端通过 `ctx.schemas.section` 声明配置段，前端会自动生成对应的表单：
-
-```ts
-// src/index.ts
+```ts [client/index.ts]
 import type { Context } from 'cordis'
+import type {} from '@chatluna/ui-client/client'
+import zh from './locales/zh.yml'
+import en from './locales/en.yml'
 
-export function apply(ctx: Context) {
-  // 向 WebUI 注册 Schema 配置段
-  ctx.schemas.section({
-    surface: 'settings', // 目标展示区域
-    id: 'my-plugin',     // 配置段唯一标识
-    schema: configSchema // 对应的 Schema 定义
+export default function apply(ctx: Context) {
+  ctx.locale.register('observatory', { zh, en })
+  const t = ctx.locale.bind('observatory')
+  ctx.slots.route({
+    path: '/observatory',
+    title: () => t('title'),
+    group: 'capabilities',
+    order: 40,
+    page: async () => (await import('./page')).ObservatoryPage
   })
 }
 ```
 
-配置生效后，WebUI 会自动将其解析并渲染为可视化表单，无需手动编写表单布局与交互逻辑。
+注意 `page` 接收的是一个函数。控制台加载时只需要知道页面的路径和标题，等用户打开页面才需要加载对应的组件。
 
-## 下一步
+## 页面组件 {#page}
 
-- [配置构型](../plugin/schema)
-- [服务与依赖](../plugin/service)
+```tsx [client/page.tsx]
+import { useTranslate } from '@chatluna/ui-client/client'
+
+export function ObservatoryPage() {
+  const t = useTranslate('observatory')
+  return <main className="space-y-4 p-(--page-gutter)">
+    <h1>{t('title')}</h1>
+    <p>{t('closed')}</p>
+  </main>
+}
+```
+
+在已完成[首次构建](../develop/setup#source-workspace)的 ChatLuna 源码仓库里，运行 `yarn dev`，打开控制台。在「能力」一组中应该能找到「观测室」。切换控制台语言，侧边栏和页面内的标题也会一起变化。
+
+这个页面现在总是显示「已关闭」。要让打开同一页面的两个人看到一致的状态，我们需要[从服务端读取数据](./webui-data)。
+
+:::details 客户端入口的构建
+源码仓库的 `yarn build` 会在构建服务端后执行 WebUI 构建。它会查找依赖 `@chatluna/ui-client` 的包，默认从 `client/index.ts` 开始打包。在这种项目中，即使组件使用了 JSX，入口文件也应当保留为 `index.ts`，把组件放进单独的 `.tsx` 文件。
+
+发布前检查 `dist/client.js` 是否存在，以及 `client` 和 `dist` 是否都包含在[发布包](../develop/publish#inspect-package)里。单独运行 `tsc` 只会编译 TypeScript。
+:::

@@ -1,79 +1,70 @@
-# 模型提供商
+# 模型提供商 {#model-providers}
 
-::: tip
-本节介绍如何为 ChatLuna 接入新的模型后端。整个接入流程分为两部分：定义**提供商配方 (ProviderRecipe)** 与实现**运行时提供商 (Provider)**。
-:::
+在 [`titleOf()`](./models#a-request) 中传入 `'demo:title'` 时，ChatLuna 会查找名为 `demo` 的**提供商** (Provider)，再由它创建一个 ID 为 `title` 的对话模型。
 
-ChatLuna 采用分层架构接入模型提供商：
+下面我们来实现这个提供商。如果你要接入的服务已经兼容 OpenAI 等现有协议，可以直接使用[提供商配方](./recipes)。
 
-- **配方 (Recipe)**：描述提供商的元信息、支持的模态以及配置项结构。配置后，用户即可在控制台的「提供商」页面中添加该提供商的实例。
-- **提供商 (Provider)**：负责底层的网络请求与模型调用逻辑。运行时会解析用户的配置，并动态实例化为可调用的 Provider 对象。
+## 实现一个对话模型 {#implementing-chat}
 
-## 注册提供商配方 (ProviderRecipe)
+为了看清一次请求里有哪些事件，先让模型始终返回同一个标题。这个例子可以在本地运行，无需访问外部接口。
 
-要让提供商显示在控制台「提供商」页面的添加列表中，首先需要在插件中调用 `ctx.chatluna_providers.register` 注册 `ProviderRecipe`：
-
-```ts
+```ts [src/index.ts]
 import type { Context } from 'cordis'
+import { SPEC_VERSION, type Provider } from '@chatluna/ai'
+import type {} from '@chatluna/ai-runtime'
+import { ProviderId } from '@chatluna/symbol'
+
+const id = ProviderId('demo')
+
+export const provider: Provider = {
+  id,
+  chat(modelId) {
+    return {
+      spec: SPEC_VERSION,
+      modality: 'chat',
+      provider: id,
+      id: modelId,
+      caps: () => ({ streaming: true, tools: false }),
+      async *stream() {
+        const text = '周六观星活动'
+        yield { type: 'start', warnings: [] }
+        yield { type: 'block-start', index: 0, kind: 'text' }
+        yield { type: 'text', index: 0, delta: text }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }
+  }
+}
+
+export const inject = ['ai']
 
 export function apply(ctx: Context) {
-  ctx.chatluna_providers.register({
-    id: 'my-provider',
-    displayName: '我的提供商',
-    modalities: ['chat', 'embed'],
-    packageName: '@ai-sdk/openai-compatible',
-    kind: 'aisdk',
-    config: myConfigSchema,
-  })
+  ctx.ai.provide(id, provider)
 }
 ```
 
-配置对象的各字段含义如下：
+在[标题指令](./models#in-a-command)中，把 `@small` 临时换成 `demo:title`。无论输入哪一段通知，结果都是「周六观星活动」。这里的 `title` 经由 `chat(modelId)` 传入，运行时已经把它解析成了 `ModelId`。
 
-- `id`：提供商的唯一标识符。
-- `displayName`：在控制台界面中展示的名称。
-- `modalities`：该提供商支持的模态列表。
-- `packageName`：依赖的底层驱动包名（例如按需安装的 `@ai-sdk/*` 适配包）。
-- `kind`：驱动类型，支持以下三种取值：
-  - `native`：完全自定义请求实现。
-  - `aisdk`：复用 AI SDK 驱动，系统会根据 `packageName` 按需加载对应的适配包。
-  - `composite`：复合驱动，单个端点可同时复用多路协议（如 `chat`、`responses`、`anthropic`、`gemini`）。
-- `config`：供用户在控制台表单中填写的配置 Schema。
+`ctx.ai.provide()` 会占用这个提供商 ID。两个插件不能同时用同一个 ID 注册提供商。插件卸载后，相应的注册会一起移除。
 
-## 实现与注册运行时提供商 (Provider)
+## 流事件 {#stream-events}
 
-运行时提供商负责具体模态的请求调用与执行。Provider 可以按需实现以下七种模态中的一种或多种：
-
-- `chat`：对话生成
-- `embed`：向量嵌入
-- `rerank`：文本重排
-- `draw`：图像生成
-- `speak`：文本转语音 (TTS)
-- `listen`：语音转文本 (STT)
-- `decide`：决策与结构化判断
-
-实现完成后，调用 `ctx.ai.provide(id, provider)` 即可将该提供商注册到运行时中：
+`stream()` 是一个异步生成器。这里我们只发出了一次 `text`，也可以把它换成两次。
 
 ```ts
-import type { Context } from 'cordis'
-
-export function apply(ctx: Context) {
-  ctx.ai.provide('my-provider', {
-    // 实现对话模态
-    chat: (id) => myChatModel(id),
-    // 实现向量模态
-    embed: (id) => myEmbedModel(id),
-  })
-}
+yield { type: 'text', index: 0, delta: '周六' }
+yield { type: 'text', index: 0, delta: '观星活动' }
 ```
 
-### 模型地址与能力查询
+注意两次事件的 `index` 都是 `0`。它标识的是内容块，和这一块分几次到达无关。`block-end` 中仍要给出完整的「周六观星活动」。如果接下来还有另一个内容块，给它分配新的索引。
 
-调用时，系统统一使用 `provider:model` 格式的地址来定位具体模型（例如 `my-provider:gpt-4o`）。
+模型请求调用工具时，使用 `tool-call` 内容块，参数逐段到达时可以发出 `tool-input`，并用同一个 `toolCallId` 关联。以工具请求结束的输出使用 `{ kind: 'tool-calls' }`。上游提供用量时，还可以通过 `usage` 事件报告输入、输出和缓存用量。
 
-如果模型支持高级特性，还可以通过 `caps(address)` 声明其能力参数。能力参数包括工具调用、图像输入、深度推理以及上下文窗口大小等信息。调度任务时，系统会基于 `caps(address)` 的返回结果自动决定该模型能否参与工具调用或视觉理解等特定任务。
+## 接入实际的服务 {#connecting-a-service}
 
-## 下一步
+将示例中的 `stream()` 换成 `stream(call)`，根据上游协议转换请求和响应。你可以先只支持文本消息，在 `caps()` 中明确写出已知的限制。比如 `tools: false` 告诉运行时该模型不能调用工具，而省略 `tools` 表示能力未知。
 
-- [服务与依赖](../plugin/service)
-- [工具开发](./tools)
+如果服务只提供一次性响应，设置 `streaming: false`，取得完整文字后仍然可以按上面的顺序产生内容块。接入其他模态时，按需要提供 `embed`、`rerank`、`draw`、`speak`、`listen` 或 `decide` 工厂。每一个工厂都使用对应模态的输入和输出类型。
+
+上面的例子可以直接通过地址调用。让用户在控制台里添加实例、填写密钥和选择模型，还需要[注册一份配方](./recipes)。

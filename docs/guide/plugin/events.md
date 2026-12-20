@@ -1,84 +1,154 @@
-# 事件系统
+# 事件系统 {#events}
 
-::: tip
-本节介绍事件 (Event) 系统的工作机制：事件的监听与触发方式，以及 `emit`、`serial`、`waterfall`、`bail` 四种事件调度模式。
-:::
+一个插件可以通过[服务](./service)调用另一个插件的方法。有时我们只想知道某件事发生了，比如用户新建了一段对话。此时，可以监听负责这件事的插件发出的**事件**。
 
-事件是 ChatLuna 扩展能力的核心机制。借助上下文 (Context)，你可以注册事件监听器，或向外触发事件，实现各模块之间的解耦与协作。
+## 监听事件 {#listening}
 
-## 监听与触发事件
+ChatLuna 在重置对话时会发出 `chat/reset` 事件。下面的插件会把这次重置对应的会话键写入调试日志。
 
-你可以通过 `ctx.on()` 注册监听器，通过 `ctx.emit()` 触发事件：
-
-```ts
+```ts [src/index.ts]
 import type { Context } from 'cordis'
+import type {} from '@chatluna/chat'
 
 export function apply(ctx: Context) {
-  // 注册事件监听器
-  ctx.on('chatluna/memory-change', (event) => {
-    // 处理内存变更逻辑
+  ctx.on('chat/reset', ({ conversationKey }) => {
+    ctx.logger.debug('conversation reset: %s', conversationKey)
   })
-
-  // 触发广播事件
-  ctx.emit('chatluna/skill-change')
 }
 ```
 
-上面的代码中并没有显式注销监听器。通过 `ctx.on()` 注册的监听器会自动绑定到当前的 Fiber 与插件上下文。当插件停用或卸载时，框架会自动注销对应的监听器，无需手动清理。
+`ctx.on()` 的第一个参数是事件名，第二个参数是监听器。监听器接收什么参数由事件的类型声明决定。这里的 `import type {} from '@chatluna/chat'` 让编辑器读到 `chat/reset` 等事件的声明。请把对应的包加入插件的开发依赖。
 
-### 事件命名约定与类型声明
-
-ChatLuna 的事件名称通常遵循 `domain/verb` 格式，并全部使用小写字母，例如 `chatluna/memory-change`。
-
-编写跨包插件时，如果需要完整的 TypeScript 类型提示，可以通过模块增强 (Module Augmentation) 将事件名与载荷类型合并到 Cordis 的 `Events` 接口中：
+如果你只关心第一次重置，可以使用 `ctx.once()`。也可以保存 `ctx.on()` 返回的函数，提前取消监听。
 
 ```ts
+const stop = ctx.on('chat/reset', () => {
+  ctx.logger.info('conversation reset')
+})
+
+// 之后不再需要监听时
+stop()
+```
+
+停用插件时，Cordis 也会自动移除这个插件注册的监听器。
+
+## 定义自己的事件 {#custom-events}
+
+回到 `/hello` 的例子。假设有个插件希望限制名字的长度，另一个插件想统计生成了多少次问候语。我们可以让 `hello` 在生成问候语前后各发出一个事件。
+
+```ts{4-9,15,17} [src/hello.ts]
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+
 declare module 'cordis' {
   interface Events {
-    'chatluna/memory-change': (event: MemoryChangeEvent) => void
-    'chatluna/skill-change': () => void
+    'hello/before-greet'(target: string): boolean | void | Promise<boolean | void>
+    'hello/greeted'(target: string): void
   }
+}
+
+export const name = 'hello'
+export const inject = ['koishi']
+
+export function apply(ctx: Context) {
+  ctx.command('hello [target:string]').action(async (_, target = '世界') => {
+    if (await ctx.serial('hello/before-greet', target)) return '请换个名字。'
+    const reply = '你好，' + target + '！'
+    ctx.emit('hello/greeted', target)
+    return reply
+  })
 }
 ```
 
-::: warning
-事件名称在全局共享，请确保命名唯一且语义明确。不规范的事件名称不仅容易引发命名冲突，还可能带来难以排查的副作用。
+我们通过[模块增强](./service#providing-a-service)把两个事件的签名写进 `Events`。`hello/before-greet` 允许监听器返回 `true`，让调用方提前结束处理。`hello/greeted` 只通知其他插件问候语已经生成。
+
+下面是另一个插件监听这两个事件的方式。
+
+```ts [src/filter.ts]
+import type { Context } from 'cordis'
+import type {} from './hello.js'
+
+export function apply(ctx: Context) {
+  ctx.on('hello/before-greet', (target) => {
+    if (target.length > 20) return true
+    return undefined
+  })
+
+  ctx.on('hello/greeted', () => {
+    ctx.logger.info('greeting created')
+  })
+}
+```
+
+将这两个模块放进 `external/hello/src/`，再从入口[挂载它们](./lifecycle#child-plugins)。
+
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import * as hello from './hello.js'
+import * as filter from './filter.js'
+
+export function apply(ctx: Context) {
+  ctx.plugin(hello)
+  ctx.plugin(filter)
+}
+```
+
+发送 `/hello 小明`，你会收到「你好，小明！」，日志中也会出现 `greeting created`。换一个超过 20 个英文字母的名字再试一次。这次指令直接返回「请换个名字。」，后面的 `hello/greeted` 就不会触发了。
+
+## 多个监听器的执行顺序 {#dispatching}
+
+事件名中的 `before-` 是一种约定。真正决定怎样处理监听器返回值的，是发出事件时调用的方法。
+
+### 通知所有监听器 {#notifications}
+
+上面的 `ctx.emit()` 会依次调用监听器，忽略它们的返回值。如果有一个监听器开始异步写入统计数据，`emit()` 会继续往下执行。
+
+如果需要等到所有监听器都完成，可以在异步函数中使用 `await ctx.parallel('hello/greeted', target)`。各个监听器可以并发执行。即使其中一个失败，Cordis 也会等其他监听器结束，然后用 `AggregateError` 报告错误。
+
+### 采用第一个结果 {#short-circuiting}
+
+`ctx.serial()` 每次只调用一个监听器，等待它返回结果，再决定是否调用下一个。`ctx.bail()` 也会在拿到结果时停止，不过它是同步的，适合当场就能得到结果的查询。例如，ChatLuna 会通过 `chat/resolve-conversation-key` 询问插件应该使用哪个会话键。
+
+这两种方法在遇到 `undefined`、`null` 或 `false` 时会继续调用下一个监听器。**`0` 和空字符串都是有效结果**，会结束分发。具体可以返回哪些值，还要看事件本身的类型声明。
+
+## 处理一条聊天消息 {#chat-messages}
+
+来看一个 ChatLuna 中实际使用的事件。聊天服务在处理收到的消息时，会执行类似下面的代码。
+
+```ts
+const result = await ctx.serial(session, 'chat/before-receive', session)
+```
+
+这里的两个 `session` 用途不同。事件名前的对象决定本次分发的作用域，同时作为监听器的 `this`。事件名后的对象是传给监听器的第一个参数。
+
+在已经引入 `@chatluna/chat` 类型的插件中，可以像这样跳过某条消息。
+
+```ts
+ctx.on('chat/before-receive', (session) => {
+  if (session.content === '[跳过]') return true
+  return undefined
+})
+```
+
+这里的 `true` 表示让聊天服务忽略这条消息，其他中间件仍然可以处理它。返回一个字符串，聊天服务会用它替换交给引擎的文字。返回 `undefined` 则让后面的监听器继续判断。
+
+### 发送前处理 {#waterfall}
+
+有时，多个插件需要先后处理同一份内容。比如，一个插件展开消息里的自定义元素，另一个插件再审核展开后的文字。`chat/before-send` 使用 `ctx.waterfall()` 把这些处理串起来。
+
+```ts
+ctx.on('chat/before-send', async (payload, next) => {
+  const start = Date.now()
+  const result = await next()
+  ctx.logger.debug('message preparation took %d ms', Date.now() - start)
+  return result
+})
+```
+
+`next()` 会调用下一个监听器。最后一个监听器执行完后，控制流回到上面的 `await next()` 处，因此我们可以测出后续处理花了多长时间。每个监听器至多调用一次 `next()`。
+
+:::tip 阻止发送
+发送逻辑会在整条处理链结束后读取 `payload.content`。跳过 `next()` 只会跳过后续处理，原来的内容仍可能被发出去。如果要拦下这个片段，可以把 `payload.content` 设为 `[]` 并返回 `payload`。如果只想拦下一条尚未拆分的模型回复，可以在 `chat/before-reply` 中返回 `true`。
 :::
 
-## 四种事件调度模式
-
-除了单向广播，ChatLuna 还提供了四种不同的事件调度模式，用于控制监听器的执行流程以及是否拦截下游结果：
-
-| 模式 | 调度语义 | 典型用途与示例 |
-| --- | --- | --- |
-| `emit` | 广播触发，不等待返回值 | 单向通知：`chatluna/agent-status`、`chatluna/session-start` |
-| `serial` | 串行等待所有监听器依次执行完毕 | 具有先后依赖的副作用处理：`chatluna/tool-before`、`chatluna/schedule-fire` |
-| `waterfall` | 洋葱模型，需调用 `next()` 继续 | 拦截或改写载荷：`chatluna/before-memory-write`、`chatluna/permission-check` |
-| `bail` | 短路机制，任一监听器返回否决结果即终止 | 审批与前置校验：`chatluna/skill-check` |
-
-### waterfall 模式
-
-`waterfall` 采用洋葱模型。监听器除了接收事件载荷外，还会收到一个 `next` 函数。你可以在调用 `next()` 前修改载荷或做前置拦截，也可以在 `next()` 后处理返回结果。如果不调用 `next()`，流程将在此中断，不再向下传递。
-
-### bail 模式
-
-`bail` 模式常用于审批和前置校验。调度器会依次执行监听器，一旦某个监听器返回了否决结果（如 `false` 或具体错误），事件分发便会立即终止，不再调用后续的监听器。
-
-## 选择事件域
-
-在实际开发中，应根据业务需求选择合适的事件域 (Domain)：
-
-- **会话事件**：以 `chatluna/session-start`、`chatluna/session-end`、`chatluna/session-branch` 为代表，用于跟踪会话生命周期与分叉状态。
-- **Agent 事件**：如 `chatluna/agent-*`，事件参数直接包含当前运行时的 `Agent` 实例，用于实时观察或干预执行中的工作流。
-- **能力事件**：如 `chatluna/fs-change`、`mcp/servers-change`、`chatluna/tool-before`，用于为特定能力挂载策略拦截器或扩展逻辑。
-
-::: tip 选用建议
-- 需要持久化存储与状态回放时，优先选用**会话事件**。
-- 需要拦截并改写数据流时，选用 **waterfall** 模式。
-- 需要进行权限审批或前置条件校验时，选用 **bail** 模式。
-:::
-
-## 继续
-
-- [插件与生命周期](./lifecycle)
-- [服务与依赖](./service)
+关于一条消息从接收到发出会经历哪些步骤，请参阅[消息管线](/architecture/chat-pipeline)。

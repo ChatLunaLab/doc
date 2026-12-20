@@ -1,98 +1,115 @@
-# 插件与生命周期
+# 生命周期 {#lifecycle}
 
-::: tip
-本节介绍插件在 Cordis 4 中的生命周期：加载流程、Fiber、副作用（effect）和卸载清理。
-:::
+Cordis 管理插件从启动到卸载的整个生命周期。例如，[第一个插件](../develop/first-plugin)在 `apply` 中调用 `ctx.command()` 注册指令。停用插件时，Cordis 会自动注销该指令。
 
-## 插件树与上下文
+## 插件实例 {#plugin-instances}
 
-一个运行实例在内部是一棵插件树，框架按依赖顺序逐层挂载插件：
+每当 Cordis 加载一个插件时，它都会为这次加载创建一个**插件实例** (Fiber)。同一份代码可以被加载多次，每个实例都有自己的上下文 `ctx`、配置和运行状态。
 
-- 插件挂载后获得专属的 `Context`。
-- 子插件继承父插件的上下文，得到以它为父级的子 `Context`。
-- 每个已加载的插件对应一个 Fiber 节点，插件的所有注册项（指令、事件、定时器、外部资源等）都记录在它上面。
+试着把 `hello` 的 `apply` 换成下面的写法。为了看清实例的变化，我们先用一个变量记录这条指令被调用了多少次。
 
-## 入口 apply
-
-插件在清单中启用、且 `inject` 声明的服务全部就绪后，框架调用它的 `apply`：
-
-```ts
-import type { Context } from 'cordis'
-
-export const name = 'my-plugin'
-export const inject = ['database']
-
-export interface Config {
-  retryTimes?: number
-}
-
-export function apply(ctx: Context, config: Config) {
-  // 依赖就绪后同步执行
+```ts{2,4}
+export function apply(ctx: Context) {
+  let count = 0
+  ctx.command('hello').action(() => {
+    count += 1
+    return `这是第 ${count} 次问好。`
+  })
 }
 ```
 
-传入的 `config` 已经过 Schema 校验并填好默认值。`apply` 是**同步**的挂载点，注册指令、监听器、定时器和挂载子插件都应在其中完成。
+连续发送两次 `/hello`，你会依次看到 `1` 和 `2`。在「插件设置」中停用这个插件，再重新启用，下一次得到的又是 `1`。
 
-::: warning
-不要把 `apply` 声明为 `async` 来阻塞插件树挂载。异步初始化用 `ctx.effect` 启动。
+这是因为每次执行 `apply` 都会创建一个新的 `count`，只有这次注册的回调会访问它。这里统计的是整个插件实例收到的问候，几个群里的人会共同增加这个数字。如果希望重启后仍能接着计数，可以把结果[写入数据库](../extend/storage)。
+
+:::tip 模块作用域
+同一个模块可能只求值一次。如果把 `count` 声明在模块顶层，多个插件实例就会读写同一个变量。停用其中一个实例，也不会让模块重新求值。
 :::
 
-## 副作用与自动回收
+## 启动条件 {#activation}
 
-`ctx.effect(fn)` 把副作用绑定到当前 Fiber：`fn` 立即同步执行，插件卸载或重载时，框架调用 `fn` 返回的清理函数。
+Cordis 加载了模块后，还要检查插件通过 `inject` 声明的服务。例如，`hello` 需要 `koishi`。如果这项服务还没就绪，插件就会等待。服务可用后，Cordis 才会调用 `apply`。
 
-`ctx.command`、`ctx.on`、定时器和 HTTP 路由等内置注册方法底层都已经用了 effect，卸载时自动注销。管理网络连接、文件句柄等外部资源时，用 `ctx.effect` 提供清理逻辑：
+```mermaid
+flowchart TD
+    A[加载已启用的插件条目] --> B[等待必选服务]
+    B -->|服务就绪| C[调用 apply]
+    C --> D[运行中]
+    D -->|必选服务被移除| E[清理本次注册的资源]
+    E --> B
+    D -->|停用插件| F[清理资源并卸载实例]
+```
 
-```ts
+上图省略了启动失败的情况。如果 `apply` 抛出异常，可以在「插件设置」中选中这个插件，切换到「日志」查看错误。如果它一直在等待，可以[查看缺少的服务](./service#using-a-service)。
+
+## 清理副作用 {#cleanup}
+
+注册指令、监听事件、打开文件，都会对当前函数之外的环境产生影响。这些操作通常称为**副作用** (Side Effects)。`ctx.command()` 和 `ctx.on()` 会把注册记录交给当前实例管理。实例卸载时，Cordis 就知道要移除哪些指令和监听器了。
+
+直接调用 Node.js 的 `watch()` 创建的文件监听器需要在插件卸载时手动关闭。否则，每次重载都会增加一个监听器，同一次文件修改也会触发多次回调。
+
+我们可以把创建监听器的代码放进 `ctx.effect()`，并返回一个清理函数。
+
+```ts{5,9} [src/index.ts]
+import { watch } from 'node:fs'
 import type { Context } from 'cordis'
 
 export function apply(ctx: Context) {
   ctx.effect(() => {
-    const conn = openConnection()
-    return () => conn.close()
+    const watcher = watch(new URL('./', import.meta.url), (_, filename) => {
+      ctx.logger.debug('changed: %s', filename)
+    })
+    return () => watcher.close()
   })
-}
-
-function openConnection() {
-  return {
-    close: () => {}
-  }
 }
 ```
 
-回收顺序**自下而上**：先逐层回收子 Fiber，最后执行插件自己的清理函数。
+这里监听的是入口模块所在的目录。`ctx.effect()` 会立即调用传入的函数。稍后停用或重新加载插件时，Cordis 会调用它返回的函数，关闭这个监听器。
 
-## 子插件
+### 异步清理 {#async-cleanup}
 
-- **直接加载**：`ctx.plugin(SubPlugin, config)` 在当前 Fiber 下挂载子插件，返回它的清理函数。
-- **按依赖加载**：`ctx.inject(deps, SubPlugin)` 在 `deps` 全部就绪时挂载子插件树；依赖失效时自动卸载。
+有些资源需要等写入完成后才能关闭。清理函数可以返回一个 Promise，Cordis 在卸载时会等待它完成。例如，假设 `connect()` 返回的客户端有一个异步的 `close()` 方法。
 
 ```ts
-import type { Context } from 'cordis'
+ctx.effect(() => {
+  const client = connect()
+  return () => client.close()
+})
+```
 
-const SubPlugin = {
-  name: 'sub-plugin',
-  apply(ctx: Context) {
-    // 子插件逻辑
-  }
-}
+如果关闭前还要刷新缓冲区，并且两个操作有先后顺序，就把它们写在同一个清理函数里。不同的 `ctx.effect()` 注册之间没有这样的顺序保证。
+
+## 挂载子插件 {#child-plugins}
+
+随着插件逐渐变大，你可能想把一组指令移到自己的文件中。我们可以把注册指令的代码写成一个单独的插件，再从入口加载它。
+
+::: code-group
+
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import * as commands from './commands.js'
+
+export const name = 'hello'
 
 export function apply(ctx: Context) {
-  ctx.inject(['database'], (subCtx) => {
-    subCtx.plugin(SubPlugin)
-  })
+  ctx.plugin(commands)
 }
 ```
 
-## 热重载
+```ts [src/commands.ts]
+import type { Context } from 'cordis'
+import type {} from 'koishi'
 
-开发模式下源码变化时，框架先卸载旧的 Fiber（执行所有清理函数、清除全部注册项），再加载新模块、重新创建 Fiber 并调用 `apply`。
+export const name = 'hello-commands'
+export const inject = ['koishi']
 
-::: warning
-`apply` 必须能被重复调用。**不要在模块顶层保存运行时状态**（例如模块级的 `let` 变量），可变状态应放在 Fiber 生命周期内或服务实例中，否则热重载会泄漏内存或残留脏状态。
+export function apply(ctx: Context) {
+  ctx.command('hello', '打个招呼').action(() => '你好，世界！')
+}
+```
+
 :::
 
-## 下一步
+这里使用了整个 `commands` 模块，这样 Cordis 就能读到它的 `inject` 声明。`ctx.plugin()` 返回子插件的 Fiber。子插件有自己的 `ctx`，只有它需要等待 `koishi`。停用父插件时，子插件也会一起卸载。
 
-- [服务与依赖](./service)
-- [事件系统](./events)
+如果指令只在另一个插件提供的服务可用时才有意义，还可以直接使用 [`ctx.inject()`](./service#conditional-injection)。

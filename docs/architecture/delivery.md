@@ -1,0 +1,53 @@
+# 消息投递 {#delivery}
+
+聊天服务把模型输出转换成平台消息，负责元素展开、流式编辑、内容检查和媒体处理。一个模型回复可以产生多次发送，一条已发送的消息也可以对应多次编辑。
+
+## 从内容块到消息元素 {#rendering}
+
+模型运行时把提供商的响应转换成[内容块](./streaming)。在聊天服务中，渲染逻辑再将可以展示的内容转换为 Satori 能处理的消息片段 (`Fragment`)。文字、图片、提及和引用都可以用消息元素表示。
+
+```ts
+import { h } from '@satorijs/core'
+
+const content = [h.at('alice'), h.text(' 会议改到九点。')]
+```
+
+`h.at('alice')` 保留了被提及用户的标识。投递前，插件可以展开自定义元素，恢复平台使用的引用 ID，或根据[平台能力](/guide/extend/platform-features)处理媒体。
+
+## 投递钩子 {#hooks}
+
+`chat/before-reply` 在普通模型回复交给发送端之前触发。`reply.index` 是回合内从 0 开始的回复序号，每次进入新回合时重置。监听器可以修改 `reply.content`，或返回 `true` 跳过这条回复。
+
+流式更新和带有流引用的结束消息跳过 `chat/before-reply`。针对实际发送或编辑的消息片段，使用 `chat/before-send`。
+
+```mermaid
+flowchart TD
+  R[普通模型回复] --> B[chat/before-reply]
+  B --> S[发送端]
+  F[流式更新] --> S
+  S --> P[chat/before-send]
+  P --> A[发送新消息]
+  P --> E[编辑已有消息]
+```
+
+`chat/before-send` 使用[瀑布式调用](/guide/plugin/events#waterfall)。监听器共同修改 `payload.content`。在一次普通发送中，内置逻辑先展开元素，再进行内容检查和媒体处理。处理完成后发送端读取最终的 `content`，空片段会被拦下。因此只停止调用后续监听器，仍有可能把当前片段发送出去。
+
+## 流式编辑 {#updates}
+
+使用编辑方式投递流式回复时，发送端先发送首段内容，取得平台返回的消息 ID。后续更新引用同一个 ID。
+
+```text
+send  会议             → 平台返回 m1
+edit  m1 会议改到       → 更新 m1
+edit  m1 会议改到九点。 → 更新 m1
+```
+
+渲染端按流引用查找已发送的内容。发送端串行执行编辑请求，防止较早提交的更新覆盖较新的内容。长回复拆分发送时，一次发送操作可能返回多个平台消息 ID。
+
+## 投递失败 {#failure}
+
+语音元素带有备用文字时，投递逻辑可以在语音发送失败后改发文字。备用文字也会经过 `chat/before-send`，重新执行内容检查。
+
+[轨迹](./traces)中的模型请求记录反映的是生成结果。判断回复是否已投递，还需检查渲染端输出的片段及适配器返回的消息 ID。
+
+对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/plugins/reply/deliver.ts)。

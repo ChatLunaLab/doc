@@ -1,105 +1,75 @@
-# 工具开发
+# 工具开发 {#writing-tools}
 
-::: tip
-本节介绍如何编写一个工具 (Tool)：包括工具的声明与注册、参数定义、权限校验、执行特征配置，以及工具的过滤与检索机制。
-:::
+**工具** (Tool) 是模型可以调用的函数。插件声明工具的用途和参数，并提供执行函数。模型根据描述选择工具、生成参数，ChatLuna 负责校验参数并执行调用。
 
-## 注册工具
+例如，下面的插件将一个查词函数注册为 `lookup_word`。用户可以直接询问词义，无需输入特定的[指令](../develop/commands)。
 
-在 ChatLuna 中，工具是可以被模型调用并执行特定逻辑的单元。你可以使用 `@chatluna/tool` 导出的 `defineTool` 定义工具，并调用 `ctx.tools.define` 将其注册到上下文 (`Context`) 中：
+## 一个查词工具 {#a-dictionary-tool}
 
-```ts
+在[插件](../develop/first-plugin#creating-a-plugin)中添加 `@chatluna/schema` 和 `@chatluna/tool` 作为运行时依赖。为了便于演示，我们先把两个词条直接写在代码里。
+
+```ts [src/index.ts]
 import type { Context } from 'cordis'
-import { defineTool } from '@chatluna/tool'
 import { Schema } from '@chatluna/schema'
+import { defineTool } from '@chatluna/tool'
+
+const dictionary = new Map([
+  ['朔', '月球和太阳的地心视黄经相同的时刻。'],
+  ['望', '月球和太阳的地心视黄经相差 180° 的时刻。']
+])
+
+export const lookup = defineTool({
+  name: 'lookup_word',
+  description: 'Look up a Chinese astronomy term in the club dictionary.',
+  args: Schema.args({
+    word: Schema.string().min(1).description('One term, e.g. 朔')
+  }),
+  traits: { effect: 'read', parallel: true },
+  run({ word }) {
+    return { word, meaning: dictionary.get(word) ?? null }
+  }
+})
+
+export const inject = ['tools']
 
 export function apply(ctx: Context) {
-  ctx.tools.define(defineTool({
-    name: 'weather',
-    description: '查询天气',
-    args: Schema.object({
-      city: Schema.string().required().description('城市名'),
-    }),
-    run: async (args, call) => {
-      return { text: `${args.city}：晴 26℃` }
-    },
-  }))
+  ctx.tools.define(lookup)
 }
 ```
 
-定义工具时需遵循以下约束：
+`defineTool()` 返回工具的定义。插件加载时，`ctx.tools.define(lookup)` 将这个定义注册到工具服务。现在我们既可以让模型来调用它，也可以在[测试](./testing)中直接传入参数。
 
-- **名称规范**：`name` 字段必须匹配正则表达式 `^[a-zA-Z0-9_-]{1,64}$`。
-- **参数声明**：`args` 使用 Cordis Schema 声明。框架会自动基于该 Schema 生成供模型推断的 JSON Schema，同时用于生成 WebUI 中的调试表单。
-- **执行逻辑**：`run(args, call)` 接收解析后的参数对象 `args` 及当前调用上下文 `call`，执行后返回处理结果。
+加载插件后，打开「能力 → [工具](/manual/usage/tools)」，搜索 `lookup_word`。选一个支持工具调用的模型，试着问它「请用社团词典查一下『朔』」。在聊天窗口中展开工具调用，你应该能看到类似下面的参数。
 
-## 声明与控制权限
-
-每个工具在注册后都会关联权限判定。默认情况下，工具的权限标识为 `tool:<name>`。
-
-如果你需要根据传入的参数动态指定判定目标，可以在工具定义中提供 `permission` 函数：
-
-```ts
-ctx.tools.define(defineTool({
-  name: 'deploy',
-  description: '执行部署任务',
-  args: Schema.object({
-    env: Schema.string().required().description('部署环境'),
-  }),
-  permission: (args) => ({ name: 'deploy:run', target: args.env }),
-  run: async (args, call) => {
-    // 执行部署逻辑
-    return { text: `已触发 ${args.env} 环境部署` }
-  },
-}))
+```json
+{ "word": "朔" }
 ```
 
-权限判定流程由 `ctx.permissions.authorize` 执行，其最终判定结果为 `allow`、`ask` 或 `deny`。
+`run()` 收到的是已经通过校验的参数。它的返回值会成为模型下一步回答的依据。这里用 `null` 表示词典没有收录这个词，调用本身仍然成功。
 
-除了静态与前置判定外，你也可以在 `run` 函数执行期间根据业务逻辑主动拦截调用：
+## 描述参数 {#arguments}
 
-- 调用 `call.ask(reason)` 挂起当前执行并向用户请求授权。
-- 调用 `call.deny(reason)` 直接拒绝本次调用并返回错误。
+工具名需要在同一作用域内唯一，可以包含英文字母、数字、下划线和短横线，长度为 1 到 64 个字符。模型通过 `description` 了解何时使用它，通过 `args` 了解要提供什么。
 
-## 配置执行特征与超时 (traits)
+`Schema.args()` 默认要求提供每一个字段，并拒绝未声明的键。比如，模型传来 `{ "term": "朔" }` 时，工具会在进入 `run()` 之前就返回参数错误。要添加可选参数，可以使用 [`optional()` 或 `default()`](../plugin/schema#tool-arguments)。
 
-在工具定义中添加 `traits` 字段，你可以向执行调度器描述工具的运行特征：
+### 给控制台添加中文说明 {#locales}
+
+如果想在中文控制台里显示「查询天文术语」，可以给定义加上 `locales`。下面只列出了新增的部分。
 
 ```ts
-ctx.tools.define(defineTool({
-  name: 'fetch_data',
-  description: '抓取远程数据',
-  traits: {
-    parallel: true,           // 允许与同轮对话中的其他兄弟调用并行执行
-    effect: 'read',           // 执行副作用类型，可选 'read' | 'write' | 'exec'
-    timeout: 30000,           // 超时时间，单位毫秒（默认 180s）
-    background: true,         // 超时后是否允许被后台任务收编（默认为 true）
-  },
-  args: Schema.object({}),
-  run: async (args, call) => {
-    // 执行数据抓取
-    return { status: 'success' }
-  },
-}))
+locales: {
+  zh: {
+    description: '查询天文术语',
+    args: { word: '要查询的词语' }
+  }
+}
 ```
 
-::: warning
-当工具调用的执行耗时超过 `timeout` 时，系统会自动通过 `ctx.background` 将其转入后台任务继续执行。如果你不希望长时间运行的工具转入后台，请显式将 `background` 设为 `false`。
-:::
+模型仍然会读到原来的工具描述和参数说明。对于嵌套参数，可以用 `items.content` 这样的字段路径提供翻译。
 
-## 控制工具可见性与按需检索
+## 注册作用域 {#scope}
 
-当工具数量较多时，直接将所有工具定义注入上下文会导致 Token 消耗过大。你可以通过以下机制控制工具的可见性与加载策略：
+在普通插件的 `apply` 里注册时，各个会话都可以按自己的设置使用它。如果词典只供[校对引擎](./engines)使用，请把 `ctx.tools.define(lookup)` 移到引擎的 `apply` 中，使用引擎传入的上下文。引擎卸载时，会一并移除这个工具。
 
-### 过滤工具可见范围
-
-你可以使用 `ctx.tools.filter({ include, exclude })` 在指定范围内筛选工具，也可以在定义中使用 `visibility()` 动态判断某个会话是否可见当前工具。
-
-### 按需检索模式
-
-当工具注册或运行时的 `mode` 设置为 `'search'` 时，工具定义不会全量提供给模型，而是先以精简摘要的形式呈现。模型判断需要调用该工具时，会先通过内置的 `tool_search` 检索并拉取完整的工具定义，以此节省上下文窗口消耗。
-
-## 继续
-
-- [服务与依赖](../plugin/service)
-- [提示词分区](./prompts)
+模型可以使用哪些工具，以及调用时是否需要确认，取决于[工具权限](./tool-permissions)和当前会话的设置。

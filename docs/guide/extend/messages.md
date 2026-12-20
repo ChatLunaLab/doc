@@ -1,0 +1,82 @@
+# 消息处理 {#handling-messages}
+
+:::info 参考
+ChatLuna 使用 Satori 的会话对象和消息元素。关于通用消息字段和渲染函数，请参阅以下文档。
+
+- [Koishi 会话对象](https://koishi.chat/zh-CN/api/core/session.html)
+- [Koishi 渲染函数](https://koishi.chat/zh-CN/api/message/api.html)
+- [Satori 标准元素](https://satori.chat/zh-CN/protocol/elements.html)
+:::
+
+聊天服务在接收消息、生成回复和投递消息时分别触发[事件](../plugin/events)。插件可以在这些阶段过滤输入、修改回复或处理即将发送的消息片段。
+
+## 过滤输入 {#before-receive}
+
+`chat/before-receive` 事件的参数是一个 Satori `Session` 对象，包含发送者、频道和消息内容等信息。
+
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import type {} from '@chatluna/chat'
+
+export const name = 'skip-notes'
+
+export function apply(ctx: Context) {
+  ctx.on('chat/before-receive', (session) => {
+    if (session.content?.startsWith('随手记：')) return true
+    return undefined
+  })
+}
+```
+
+当消息以「随手记：」开头时，监听器返回 `true`，聊天服务跳过这条消息。其他中间件仍可处理它。
+
+示例中的 `import type {}` 引入了[事件声明](../plugin/events#listening)。请将 `@chatluna/chat` 添加到插件的开发依赖中。
+
+### 替换输入文本 {#replacing-text}
+
+监听器返回字符串时，聊天服务会将返回值作为新的输入。例如，可以把以「校对：」开头的消息展开为完整的校对请求。
+
+```ts
+ctx.on('chat/before-receive', (session) => {
+  const prefix = '校对：'
+  if (!session.content?.startsWith(prefix)) return undefined
+  return '只改错别字，保留语气。原文：' + session.content.slice(prefix.length)
+})
+```
+
+替换仅对聊天服务生效，平台上的原消息保持原样。`chat/before-receive` 通过 `serial` 分发。第一个返回字符串的监听器会终止后续监听器的执行。详见[采用第一个结果](../plugin/events#short-circuiting)。
+
+## 投递钩子 {#reply-and-delivery}
+
+一条回复可能拆成多条平台消息。要给本轮的第一条普通回复添加一次前缀，可以在拆分前修改 `reply.content`。
+
+```ts
+import { h } from '@satorijs/core'
+
+ctx.on('chat/before-reply', (reply) => {
+  if (reply.index === 0) {
+    reply.content = ['【活动通知】', ...h.normalize(reply.content)]
+  }
+})
+```
+
+`chat/before-reply` 处理的是尚未拆分的模型回复。`index` 从 `0` 开始，表示这条回复在当前回合中的位置。已经显示出来的流式片段、后续编辑以及插件自己发送的消息会走其他路径。
+
+要逐个处理发送或编辑的消息片段，可以监听 `chat/before-send`。
+
+```ts
+ctx.on('chat/before-send', async (payload, next) => {
+  ctx.logger.debug('%s on %s', payload.kind, payload.session.platform)
+  return next()
+})
+```
+
+同一条流式回复可能触发一次 `send` 和多次 `edit`。因此，`chat/before-send` 的调用次数取决于[投递方式](/architecture/delivery#updates)。
+
+:::tip
+`chat/before-send` 的处理链结束后，发送逻辑还会读取 `payload.content`。如果需要拦下一个片段，请参考[发送前处理](../plugin/events#waterfall)。
+:::
+
+## 按会话配置 {#per-chat}
+
+要按群设置前缀，可以定义一个[路由命名空间](./routing)，在回调中根据 `session` 读取当前会话的配置。

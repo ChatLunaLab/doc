@@ -37,10 +37,10 @@ ChatLuna 主插件，提供对话系统核心功能。
 **推荐配置：**
 
 - 将"存储后端类型"改为"本地文件存储"
-- 将"Koishi 在公网或者局域网中的路径"改为你的环境中实际的路径，确保此路径可以被你的 NapCat 或 LLBot 正常访问：
+- 将"Koishi 在公网或者局域网中的路径"改为你的环境中实际的路径，确保协议端可以正常访问该地址：
   - **Linux Docker 部署：**
-    - 若 Koishi 与你的 NapCat 或 LLBot 使用 Docker 部署在同一个容器中，请尝试保持默认地址 `http://127.0.0.1:5140`，不要修改
-    - 若 Koishi 与你的 NapCat 或 LLBot 使用 Docker 部署在不同容器中、但使用同一个 Docker 网桥时，可以填写 `http://koishi:5140`，5140 为你的 Koishi 容器内端口
+    - 若 Koishi 与协议端使用 Docker 部署在同一个容器中，请尝试保持默认地址 `http://127.0.0.1:5140`，不要修改
+    - 若 Koishi 与协议端使用 Docker 部署在不同容器中、但使用同一个 Docker 网桥时，可以填写 `http://koishi:5140`，5140 为你的 Koishi 容器内端口
     - 不建议使用容器在宿主机的内网 IP 连接，因为容器的内网 IP 可能会在重启后重新分配，导致原有连接断开
   - **其他部署：**
     - 其他部署方案（如 Windows），请尝试保持默认地址 `http://127.0.0.1:5140`，不要修改
@@ -78,7 +78,7 @@ ChatLuna 主插件，提供对话系统核心功能。
 
 **推荐配置：**
 
-- 在"原生工具"中启用"NapCat OneBot"或"LLBot OneBot"中你使用的协议
+- 在"原生工具"中选择与当前协议端对应的选项
 - "XML 工具"配置：
   - **非工具调用预设：** 启用除了 `injectXmlToolAsReplyTool` 和 `enableBanXmlTool` 之外的全部选项
   - **工具调用预设：** 启用除了 `enableBanXmlTool` 之外的全部选项

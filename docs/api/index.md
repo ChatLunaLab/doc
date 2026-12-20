@@ -1,41 +1,122 @@
-# API 参考
+# API 参考 {#index}
 
-::: tip
-API 参考分三部分：插件直接调用的核心服务（`ctx.*`），Cordis 的上下文、事件与 Schema，以及命令行、配置和 HTTP 接口。
+:::info 参考
+ChatLuna v2 基于 Cordis 4 构建，使用 Koishi 处理指令，通过 Satori 接入聊天平台。有关这些框架的通用接口，请参阅以下文档。
+
+- [Cordis 文档](https://cordis.dev/)
+- [Koishi API 参考](https://koishi.chat/zh-CN/api/)
+- [Satori 中文文档](https://satori.chat/zh-CN/)
 :::
 
-## 核心服务
+ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[服务索引](./core-services)按属性名列出服务及其所属包，[扩展点索引](./extension-services)按处理阶段列出可用的注册方法和事件。
 
-| 服务 | 提供方 | 作用 |
-| --- | --- | --- |
-| [`ctx.conversations`](./service/conversations) | `@chatluna/conversations` | 会话键 → 活跃会话索引、fork/history |
-| [`ctx.sessions`](./service/sessions) | `@chatluna/session` | append-only 会话日志 |
-| [`ctx.agents`](./service/agent) | `@chatluna/agent` | Agent 注册与运行时 |
-| [`ctx.ai`](./service/models) | `@chatluna/ai-runtime` | 模型运行时、provider 注册 |
-| `ctx.chatluna` | `@chatluna/core` | 动词挂载面（ask/chat/…） |
-| `ctx.chatluna_providers` | `@chatluna/provider-registry` | 提供商 recipe 目录 |
-| [`ctx.tools`](./service/tools) | `@chatluna/tool` | 工具注册与执行管线 |
-| [`ctx.skills`](./service/skills) | `@chatluna/skill` | 技能目录与加载 |
-| [`ctx.mcp`](./service/mcp) | `@chatluna/mcp` | MCP 服务器管理 |
-| [`ctx.subagents`](./service/subagents) | `@chatluna/subagent` | 子代理后端与委派 |
-| [`ctx.computer`](./service/machines) | `@chatluna/computer` | 机器与工作区 |
-| [`ctx.prompt`](./service/prompt) | `@chatluna/prompt` | 提示词分区 |
-| [`ctx.presets`](./service/presets) | `@chatluna/preset` | 预设管理 |
-| [`ctx.permissions`](./service/permissions) | `@chatluna/permission` | 权限判定 |
-| [`ctx.memory`](./service/memory) | `@chatluna/memory` | 长期记忆 |
-| [`ctx.schedule`](./service/schedule) | `@chatluna/schedule` | 定时任务 |
-| [`ctx.background`](./service/schedule) | `@chatluna/background` | 后台任务 |
-| [`ctx.trace`](./service/trace) | `@chatluna/trace` | 轨迹 span |
-| [`ctx.telemetry`](./service/trace) | `@chatluna/telemetry` | 用量统计 |
-| [`ctx.routing`](./service/routing) | `@chatluna/routing` | 场景规则 |
-| [`ctx.chatluna_adapters`](./service/adapters) | `@chatluna/adapter-webui` | 平台适配器目录 |
-| `ctx.chat` | `@chatluna/chat` | 消息管线 |
-| `ctx.koishi` | `koishi`（打过补丁的 `@koishijs/core`） | Koishi 兼容层：命令、中间件与过滤器 |
+## 插件基础 {#plugin}
 
-## Cordis 上下文
+- [ChatLuna 插件](./cordis)　声明服务依赖、挂载子插件、清理资源
+- [配置构型](./schema)　`Schema`
+- [指令注册](./commands)　`Command`
+- [事件分发](./events)
+- [ChatLuna 事件](./chatluna-events)　查询事件的触发时机、参数和返回值
 
-[Context](./cordis/context) · [Events](./cordis/events) · [Service](./cordis/service) · [Schema](./cordis/schema)
+## 调用服务 {#core}
 
-## 其他参考
+- [ChatLuna 服务](./chatluna)　调用模型、读取流式输出、提取结构化数据
+- [聊天服务](./chat)　`ctx.chat`
+- [会话服务](./conversations)　查找会话、切换日志、管理历史
+- [会话运行时](./conversation-runtime)　打开运行中的会话、访问代理实例、释放资源
+- [工具服务](./tools)　`ctx.tools`
+- [权限服务](./permissions)　`ctx.permissions`
 
-[命令行](./cli) · [配置与数据目录](./configuration) · [HTTP API](./http) · [术语表](./glossary)
+## 消息处理 {#messaging}
+
+- [平台适配器](./adapters)　`ctx.chatluna_adapters`
+- [平台事件对象](./platform-session)
+- [消息路由](./routing)　`ctx.routing`
+- [消息观察器](./observer)　`ctx.chat_observer`
+- [消息转换器](./transform)　`ctx.transform`
+- [模型消息](./message)　`ChatMessage`
+
+## 会话管理 {#conversations}
+
+- [会话存储服务](./sessions)　`ctx.sessions`
+- [会话日志](./session)　`Session`
+- [执行引擎](./engines)　`ctx.engines`
+- [代理服务](./agents)　`ctx.agents`
+- [代理实例](./agent)　`Agent`
+- [子代理](./subagents)　`ctx.subagents`
+
+## 大语言模型 {#models}
+
+- [模型运行时](./ai)　`ctx.ai`
+- [模型选择](./model-selection)　`ctx.model_selection`
+- [提供商配方](./providers)　`ctx.chatluna_providers`
+- [预设服务](./presets)　`ctx.presets`
+- [提示词渲染](./prompt)　`ctx.prompt`
+- [上下文压缩](./compaction)　`ctx.compaction`
+- [长期记忆](./memory)　`ctx.memory`
+
+## 扩展服务 {#extensions}
+
+### 工具扩展 {#tools}
+
+- [技能服务](./skills)　`ctx.skills`
+- [MCP 客户端](./mcp)　`ctx.mcp`
+- [执行环境](./computer)　`ctx.computer`
+- [联网搜索](./search)　`ctx.search`
+
+### 任务调度 {#tasks}
+
+- [定时任务](./schedule)　`ctx.schedule`
+- [后台任务](./background)　`ctx.background`
+
+### 数据存储 {#storage}
+
+- [数据库服务](./database)　`ctx.database`
+- [临时文件](./files)　`ctx.chatluna_storage`
+- [向量检索](./vector)　`ctx.vector`
+
+### 控制台 {#webui}
+
+- [控制台服务](./webui)　`ctx.chatluna_webui`
+- [客户端插槽](./slots)　`ctx.slots`
+- [交互服务](./interaction)　`ctx.chatluna_interaction`
+- [调用追踪](./trace)　`ctx.trace`
+
+## 事件参考 {#hooks}
+
+- [聊天事件](./chat-events)
+- [代理事件](./agent-events)
+- [运行时事件](./runtime-events)
+- [扩展插件事件](./plugin-events)
+
+## 实例管理 {#runtime}
+
+- [插件配置](./config)　`ctx.chatluna_config`
+- [认证服务](./server)　`ctx.chatluna_server`
+
+### HTTP 接口 {#http}
+
+- [请求认证](./http)
+- [会话接口](./http-sessions)
+- [消息接口](./http-messages)
+- [事件流](./http-streams)
+- [模型接口](./http-models)
+- [插件接口](./http-plugins)
+
+### 命令行 {#cli}
+
+- [启动器命令](./cli)
+- [插件管理命令](./cli-plugins)
+- [维护命令](./cli-maintenance)
+
+### 实例配置 {#configuration}
+
+- [实例清单](./configuration)
+- [配置默认值](./defaults)
+- [环境变量](./environment)
+
+## 索引 {#reference}
+
+- [服务索引](./core-services)
+- [扩展点索引](./extension-services)
+- [术语表](./glossary)

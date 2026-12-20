@@ -36,7 +36,11 @@ jobs:
       - run: yarn install --immutable
         name: Install dependencies
 
+      - name: Lint and test docs
+        run: yarn lint && yarn typecheck && yarn test:unit
       - name: Build v2 and v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: yarn build:all
       - name: Check builds
         run: yarn test:build

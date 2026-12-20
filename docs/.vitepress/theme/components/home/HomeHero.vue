@@ -1,12 +1,32 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import AppWindow from './AppWindow.vue'
 import HomeLogo from './HomeLogo.vue'
-import HomeShot from './HomeShot.vue'
 import HomeSky from './HomeSky.vue'
 
 const command = 'npm i -g chatluna'
 const copied = ref(false)
 let reset: ReturnType<typeof setTimeout> | undefined
+
+const heroTabs = [
+  {
+    id: 'console',
+    label: '控制台',
+    page: 'dashboard',
+    path: '/dashboard',
+    alt: 'ChatLuna 控制台仪表盘：查看实时流量、Token 用量与模型健康度',
+  },
+  {
+    id: 'chat',
+    label: '聊天',
+    page: 'chat',
+    path: '/chat',
+    alt: 'ChatLuna 全屏对话工作台：流式对话、折叠工具调用与右侧工作区文件面板',
+  },
+] as const
+
+const activeTab = ref<(typeof heroTabs)[number]['id']>('console')
+const currentTab = () => heroTabs.find((tab) => tab.id === activeTab.value) ?? heroTabs[0]
 
 async function copy() {
   await navigator.clipboard.writeText(command)
@@ -17,10 +37,56 @@ async function copy() {
 
 const hero = useTemplateRef<HTMLElement>('hero')
 const shot = useTemplateRef<HTMLElement>('shot')
+const tabsTrack = useTemplateRef<HTMLElement>('tabsTrack')
+const tabsIndicator = useTemplateRef<HTMLElement>('tabsIndicator')
+const tabsOverlay = useTemplateRef<HTMLElement>('tabsOverlay')
+const tabEls = ref<HTMLElement[]>([])
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const listeners = new AbortController()
 let scrolling = 0
+let clipReady = false
+
+function syncTabs(snap: boolean) {
+  const track = tabsTrack.value
+  const indicator = tabsIndicator.value
+  const overlay = tabsOverlay.value
+  if (!track || !indicator || !overlay) return
+  const index = heroTabs.findIndex((t) => t.id === activeTab.value)
+  const active = tabEls.value[index]
+  if (!active) return
+
+  const trackRect = track.getBoundingClientRect()
+  const activeRect = active.getBoundingClientRect()
+  const totalW = track.clientWidth || trackRect.width
+  const totalH = track.clientHeight || trackRect.height
+  if (totalW <= 0 || totalH <= 0 || activeRect.width <= 0 || activeRect.height <= 0) return
+
+  const left = Math.max(0, activeRect.left - trackRect.left)
+  const top = Math.max(0, activeRect.top - trackRect.top)
+  const right = Math.max(0, totalW - left - activeRect.width)
+  const bottom = Math.max(0, totalH - top - activeRect.height)
+
+  const shouldSnap = snap || !clipReady
+  clipReady = true
+  if (shouldSnap) {
+    indicator.style.transitionProperty = 'none'
+    overlay.style.transitionProperty = 'none'
+  }
+  indicator.style.left = `${left}px`
+  indicator.style.top = `${top}px`
+  indicator.style.width = `${activeRect.width}px`
+  indicator.style.height = `${activeRect.height}px`
+  indicator.style.opacity = '1'
+  overlay.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 999px)`
+  if (shouldSnap) {
+    overlay.getBoundingClientRect()
+    indicator.style.transitionProperty = ''
+    overlay.style.transitionProperty = ''
+  }
+}
+
+watch(activeTab, () => nextTick(() => syncTabs(false)))
 
 onMounted(() => {
   const area = hero.value!
@@ -36,9 +102,13 @@ onMounted(() => {
   const resize = new ResizeObserver(() => {
     end = Math.max(1, area.getBoundingClientRect().top + scrollY + shot.value!.offsetTop - innerHeight * 0.12)
     scroll()
+    syncTabs(true)
   })
   resize.observe(area)
+  if (tabsTrack.value) resize.observe(tabsTrack.value)
   listeners.signal.addEventListener('abort', () => resize.disconnect())
+  syncTabs(true)
+  document.fonts?.ready.then(() => syncTabs(true))
 
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   addEventListener('scroll', () => {
@@ -77,7 +147,42 @@ onBeforeUnmount(() => {
     </div>
 
     <div ref="shot" class="hero-shot">
-      <HomeShot class="hero-window" page="trace" path="/traces" alt="ChatLuna 控制台的轨迹页：一段群聊里每次回复调用的工具、token 用量与耗时" eager />
+      <div class="hero-tabs" role="tablist" aria-label="切换预览界面">
+        <div ref="tabsTrack" class="hero-tabs-track">
+          <button
+            v-for="tab in heroTabs"
+            :key="tab.id"
+            ref="tabEls"
+            type="button"
+            role="tab"
+            class="hero-tab"
+            :aria-selected="activeTab === tab.id"
+            @click="activeTab = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+          <span ref="tabsIndicator" class="hero-tabs-indicator" aria-hidden="true" />
+          <div ref="tabsOverlay" class="hero-tabs-overlay" aria-hidden="true">
+            <span v-for="tab in heroTabs" :key="tab.id" class="hero-tab-overlay">
+              {{ tab.label }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <AppWindow class="hero-window" :url="`127.0.0.1:5028${currentTab().path}`">
+        <div class="hero-stage">
+          <div
+            v-for="tab in heroTabs"
+            :key="tab.id"
+            class="hero-pane"
+            :class="{ 'is-active': activeTab === tab.id }"
+            :aria-hidden="activeTab !== tab.id"
+          >
+            <img class="shot is-light" :src="`/home/${tab.page}-light.webp`" width="1280" height="760" loading="eager" decoding="async" :alt="tab.alt">
+            <img class="shot is-dark" :src="`/home/${tab.page}-dark.webp`" width="1280" height="760" loading="eager" decoding="async" :alt="tab.alt">
+          </div>
+        </div>
+      </AppWindow>
     </div>
   </section>
 </template>
@@ -279,6 +384,152 @@ onBeforeUnmount(() => {
   width: var(--hero-width);
   margin: 0 auto;
   perspective: 1400px;
+}
+
+/* Matches ChatLuna v2 ui-kit Tabs: sliding indicator + synced clip-path text overlay with --ease-fluid. */
+.hero-tabs {
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  display: inline-flex;
+  margin: 0 auto 16px;
+  border: 1px solid rgb(27 26 51 / 10%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 66%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dark .hero-tabs {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 7%);
+}
+
+.hero-tabs-track,
+.hero-tabs-overlay {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+}
+
+.hero-tab,
+.hero-tab-overlay {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.hero-tab {
+  color: rgb(27 26 51 / 62%);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.hero-tab:hover {
+  color: #1b1a33;
+}
+
+.dark .hero-tab {
+  color: rgb(236 235 255 / 62%);
+}
+
+.dark .hero-tab:hover {
+  color: #fff;
+}
+
+.hero-tabs-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  left: 3px;
+  border-radius: 999px;
+  background: #1b1a33;
+  box-shadow: 0 1px 3px rgb(27 26 51 / 22%), 0 1px 1px rgb(27 26 51 / 8%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    left 260ms var(--ease-fluid),
+    top 260ms var(--ease-fluid),
+    width 260ms var(--ease-fluid),
+    height 260ms var(--ease-fluid);
+}
+
+.dark .hero-tabs-indicator {
+  background: #f3f2ff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+}
+
+.hero-tabs-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  color: #fff;
+  clip-path: inset(0 100% 0 0 round 999px);
+  transition: clip-path 260ms var(--ease-fluid);
+}
+
+.dark .hero-tabs-overlay {
+  color: #1b1a33;
+}
+
+.hero-tab:focus-visible {
+  outline: 2px solid #6b58b5;
+  outline-offset: 2px;
+}
+
+.hero-stage {
+  display: grid;
+}
+
+.hero-pane {
+  grid-area: 1 / 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-pane.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hero-pane .shot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-pane .shot.is-dark,
+.dark .hero-pane .shot.is-light {
+  display: none;
+}
+
+.dark .hero-pane .shot.is-dark {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-tabs-indicator,
+  .hero-tabs-overlay,
+  .hero-pane {
+    transition: none;
+  }
 }
 
 .hero-window {

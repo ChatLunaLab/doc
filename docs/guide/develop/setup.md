@@ -1,56 +1,65 @@
-# 环境搭建
+# 环境搭建 {#environment-setup}
 
-::: tip
-开发 ChatLuna v2 插件有两种方式：检出完整的源码仓库，或直接在已有实例中创建外挂插件。
+开发插件时，我们需要一个能随时启动和停止的 ChatLuna 实例。最方便的做法是用项目模板创建一个本地实例，把插件放在它的 `external/` 目录里。
+
+:::tip 前提条件
+
+- 已安装 [Node.js](https://nodejs.org/) 24 或更高版本、Git 和 Yarn。项目自带 Yarn 4.18.1。
+- 内测期间，请先[申请访问权限](https://wj.qq.com/s2/28498345/j60d/)，确认你能打开 [ChatLuna 项目模板](https://github.com/ChatLunaLab/boilerplate)。
 :::
 
-| 开发目标 | 环境 | 要求 |
-| --- | --- | --- |
-| 修改框架核心、开发内置包或核心插件 | [ChatLuna v2 源码仓库](https://github.com/ChatLunaLab/v2) | Node.js 24+、Yarn 4 |
-| 只开发独立的外挂插件 | 已有的 ChatLuna 实例 | 实例能正常运行 |
+## 在实例中开发插件 {#实例外挂插件}
 
-## 源码工作区
-
-需要修改框架本身或为官方仓库贡献代码时：
+如果你已经按[命令行安装指南](/manual/starter/cli)创建了一个项目，可以直接进入它的根目录。否则，在终端中运行以下命令。
 
 ```sh
-git clone https://github.com/ChatLunaLab/v2.git
-cd v2
+git clone https://github.com/ChatLunaLab/boilerplate.git my-bot
+cd my-bot
+yarn install
+```
+
+安装完成后，试着启动这个实例。
+
+```sh
+yarn chatluna start --dir .
+```
+
+`--dir .` 告诉启动器使用当前目录。打开终端里显示的控制台地址，用访问令牌登录。如果打算在网页里测试指令，请先跟着[快速上手](/manual/quickstart#configure-a-model)配置一个对话模型。创建网页会话时会用到它。你也可以用已经接入的机器人私聊测试。
+
+回到终端，按 `Ctrl+C` 停止实例。后面的示例都在 `my-bot` 目录下运行，除非另有说明。
+
+## 项目结构 {#project-structure}
+
+在编辑器中打开 `my-bot`，可以看到以下文件和目录。
+
+```text
+my-bot/
+├─ cordis.yml
+├─ chatluna.yml
+├─ package.json
+├─ tsconfig.base.json
+├─ external/
+└─ vendor/
+```
+
+`cordis.yml` 负责引导启动，`chatluna.yml` 列出了这个实例要加载的插件。你在[插件设置](/manual/usage/plugin-settings)里看到的分组和条目就来自这里。
+
+打开 `package.json`，你会看到 `workspaces` 中有一项 `external/*`。这意味着我们可以在 `external/hello/` 下放一个带有自己 `package.json` 的插件。Yarn 安装依赖时会为它建立链接，这样 ChatLuna 就能按包名找到它。
+
+模板还在 `vendor/` 下附带了内测版本的包。安装依赖时，Yarn 会按照项目里的 `resolutions` 从这里读取相应版本。自己编写的插件放在 `external/` 下即可。
+
+## 在源码仓库中开发 {#source-workspace}
+
+如果你打算修改 ChatLuna 本身，例如调整指令的分发过程，可以按[从源码构建](/manual/starter/source#clone)中的步骤克隆仓库，并在仓库根目录运行以下命令。
+
+```sh
 yarn install
 yarn build
-yarn chatluna dev .
+yarn dev
 ```
 
-开发模式基于 oxc-node 即时转译和热重载（HMR），修改 `packages/`、`plugins/` 或 `external/` 下的代码保存后自动重载，无需重启。
+源码仓库的 `packages/` 下是内核和内置服务，`plugins/` 下是可选插件。例如，`/new` 的实现就在 `plugins/chat/chat-commands/src/index.ts` 中。这里也有一个 `external/` 目录，可以用来试验自己的插件。
 
-## 在已有实例中创建插件
+后面我们会用到 `yarn chatluna`。在源码仓库中，可以直接用 `node packages/cli/launcher/lib/bin.js` 调用刚构建的启动器。例如，`yarn dev` 就会用它运行 `dev` 命令。
 
-只写外挂插件时，不必克隆整个仓库。在实例根目录执行：
-
-```sh
-chatluna new plugin my-plugin
-```
-
-插件骨架生成在 `external/my-plugin/`。可选参数：
-
-- `--webui`：同时生成 WebUI 页面骨架。
-- `--service`：生成提供服务的插件。
-- `--scope <scope>`：指定 npm scope。
-- `--group <group>`：指定所属分组。
-
-```sh
-chatluna new plugin my-plugin --webui --service
-```
-
-`external/` 下的插件会在实例启动时自动加载；在其他路径时，用 `chatluna link /path/to/my-plugin` 链接进来。
-
-## 验证
-
-1. 启动实例（源码环境下运行 `yarn chatluna dev .`）。
-2. 在控制台的「插件」页面确认插件已出现。
-3. 修改插件源码并保存，确认热重载正常触发。
-
-## 下一步
-
-- [配置文件](./config) — 配置文件的结构与规范。
-- [第一个插件](./first-plugin) — 编写并运行第一个插件。
+接下来，让我们打开[配置文件](./config)，看看 ChatLuna 怎样决定要加载哪些插件。

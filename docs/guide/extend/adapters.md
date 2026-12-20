@@ -1,97 +1,78 @@
-# 编写适配器
+# 平台适配器 {#platform-adapters}
 
-::: tip
-适配器把聊天平台接入统一的通讯协议。大多数时候直接用现成的 Satori 适配器即可；只有平台既没有 Satori 适配器、也没有可复用的 Koishi 插件时，才需要自己写。
+:::info 参考
+ChatLuna 的平台适配器基于 Satori。关于机器人、平台连接和事件对象的完整接口，请参阅以下文档。
+
+- [Satori 适配器](https://satori.chat/zh-CN/sdk/adapter.html)
+- [Satori 机器人](https://satori.chat/zh-CN/sdk/bot.html)
+- [Satori 会话对象](https://satori.chat/zh-CN/sdk/session.html)
 :::
 
-<!-- 开发指南，可以使用代码 -->
+平台适配器将平台消息转换成 `Session`，并将回复发回原来的频道。要为现有适配器补充语音格式或成员查询等功能，请参阅[平台能力](./platform-features)。
 
-适配器的核心是实现一个 `Bot` 子类，负责登录并保持连接、把平台事件转换为统一的会话对象、把回复发回平台。上层逻辑只依赖统一接口，不关心各平台的协议细节。
+## 一个本地机器人 {#local-bot}
 
-## 最小实现
+先把网络连接放到一边。下面的机器人从 `receive()` 接收私聊消息，把回复写到终端。
 
-```ts
-import { Bot, type Element } from '@satorijs/core'
+```ts [src/index.ts]
+import { randomUUID } from 'node:crypto'
+import type { Context } from 'cordis'
+import { Bot, h, type Fragment } from '@satorijs/core'
+import { Schema, type InferOutput } from '@chatluna/schema'
 
-export class MyBot extends Bot<Context, { selfId?: string }> {
-  static override readonly name = 'my-adapter'
-  static override readonly inject = ['satori']
+const Config = Schema.object({
+  selfId: Schema.string().default('demo')
+})
 
-  static readonly Config = Schema.object({
-    selfId: Schema.string().default('my-bot').label('机器人账号'),
-    token: Schema.string().role('secret').label('访问令牌'),
-  })
+export default class LocalBot extends Bot<Context, InferOutput<typeof Config>> {
+  static override name = 'adapter-local'
+  static override inject = ['satori']
+  static Config = Config
 
-  constructor(ctx: Context, config: { selfId?: string; token?: string }) {
-    super(ctx, config, 'my-platform')
-    this.user = { id: config.selfId ?? 'my-bot', name: 'ChatLuna' }
+  constructor(ctx: Context, config: InferOutput<typeof Config>) {
+    super(ctx, config, 'local')
+    this.user = { id: config.selfId, name: 'Local' }
     this.online()
   }
 
-  override async sendMessage(
-    channelId: string,
-    content: Element[],
-  ): Promise<string[]> {
-    const id = await this.api.send(channelId, content)
-    return [id]
+  receive(userId: string, text: string) {
+    const session = this.session({
+      type: 'message',
+      channel: { id: userId, type: 1 },
+      user: { id: userId },
+      message: { id: randomUUID(), elements: [h.text(text)] }
+    })
+    this.dispatch(session)
+  }
+
+  override async sendMessage(channelId: string, content: Fragment) {
+    const elements = h.normalize(content)
+    this.ctx.logger.info('%s: %s', channelId, elements.join(''))
+    return [randomUUID()]
   }
 }
 ```
 
-- **`static name`**：插件名。
-- **`static inject`**：依赖的服务，通常是 `satori`。
-- **`Config`**：配置结构，敏感字段用 `role('secret')` 标记。
-- **`online()`**：登录或连接成功后调用，通知系统账号已就绪。
-- **`sendMessage`**：发送消息并返回消息 ID 数组。
+`super()` 的第三个参数决定了 `session.platform`。这里平台名是 `local`，机器人的账号 ID 是 `demo`。在这个例子中，机器人创建后就能收发消息，因此构造函数直接调用了 `online()`。实际适配器通常要等登录成功，取得账号资料后才能这样做。
 
-## 接收消息
+## 接收消息 {#receiving}
 
-平台事件到达时，构造会话并 `dispatch`：
+在调试器中对这个机器人实例调用 `bot.receive('alice', '/hello')`，相当于 Alice 向它发送了一条私聊消息。`channel.type` 为 `1` 表示私聊。这里约定用对方的用户 ID 作为私聊频道 ID，所以回复会发往 `alice`。
+
+收到群消息时，发言者和频道就不能共用一个 ID 了。例如，同一位 Alice 在天文社发言时，事件中的这几项可以写成这样。
 
 ```ts
-const session = this.session({
-  type: 'message',
-  channel: { id, type: 0 },
-  user: { id: userId, name },
-  message: { id: messageId, elements },
-})
-session.content = text
-this.dispatch(session)
+channel: { id: 'observations', type: 0 },
+guild: { id: 'astronomy', name: '天文社' },
+user: { id: 'alice', name: 'Alice' }
 ```
 
-之后会话进入 ChatLuna 的处理链路：去重、回复判定、路由和引擎调度。
+在有子频道的平台上，`guild.id` 和 `channel.id` 可以不同。接入真实事件时还要沿用平台提供的消息 ID，这样引用、撤回和历史记录才能指向同一条消息。上例每次都生成新 ID，因为每次调用都代表一条新消息。
 
-## 平台能力
+## 发出回复 {#sending}
 
-在 `Bot` 上声明平台支持的能力（编辑、撤回、引用、私聊等），上层会据此自动降级。
+`h.normalize()` 将字符串、单个元素或消息片段整理成元素数组。终端用 `join('')` 就能看到内容。发送到实际平台时，要把文字、图片和提及等元素转换成平台的消息格式。
 
-::: warning
-能力声明必须与实现一致。声明了却没实现，比不声明更糟：上层会尝试调用并失败。也不要伪造能力，例如用撤回重发冒充编辑，这会让用户看到重复或乱序的消息，并破坏流式输出。
-:::
+`sendMessage()` 返回已发送的消息 ID 数组。一条回复拆成三条消息时，应当按发送顺序返回三个 ID。平台拒绝发送时，让调用方收到失败原因，否则后续的编辑和撤回会尝试使用一个不存在的 ID。
 
-## 凭据
-
-平台凭据在 `Config` 中用 `role('secret')` 声明，系统会加密存储并在界面中脱敏显示。不要在适配器中私自读取环境变量或本地配置文件，所有配置都应通过 `Config` 注入。
-
-## 安装与启用
-
-适配器也是普通插件，用户通过插件市场安装、在插件配置页启用。依赖原生模块时，部分环境可能编译失败，在配置校验或初始化阶段给出清晰的提示，比直接崩溃友好得多。
-
-## 测试
-
-准备一个测试群，逐项验证：
-
-- 基础的收发消息。
-- 引用、图片、富文本和表情的转换。
-- 断网后的自动重连。
-- 缺少关键凭据时提示并拒绝启用，而不是启动时崩溃。
-
-## 常见问题
-
-**消息重复**：平台超时重推了同一事件，或适配器重复调用了 `dispatch`，检查去重逻辑和事件订阅。
-
-**发送失败**：能力声明与实际 API 不符、频道 ID 无效或令牌过期，在控制台查看发送失败日志。
-
-**用户显示为未知**：构造会话时 `user` 信息不全，补齐用户 ID 和昵称。
-
-**消息格式错乱**：元素转换不完整，检查各类元素的转换分支，明确哪些降级显示、哪些忽略。
+ChatLuna 的网页聊天也实现了一个这样的机器人。可以对照 `packages/platform/web/src/index.ts` 中的 `sessionForConversation()` 和 `sendMessage()` 阅读。

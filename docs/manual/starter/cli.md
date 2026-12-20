@@ -1,138 +1,80 @@
-# 命令行（CLI）
+# 通过命令行运行 {#cli}
 
-::: tip
-全局启动器 `chatluna` 在 `~/.chatluna/instances/` 下创建、运行和管理实例。
+桌面客户端在本地启动 ChatLuna 时，使用的是一个名为 `chatluna` 的命令行启动器 (CLI)。如果你习惯在终端里工作，也可以直接使用这个启动器。启动后，在浏览器里就能打开和桌面端一样的控制台。
+
+:::tip 前提条件
+
+- 已安装 [Node.js](https://nodejs.org/) 24 或更高版本。我们推荐使用 Node.js 26 LTS。
+- 已安装 Git，且可以在终端中运行 `yarn`。模板仓库自带 Yarn 4.18.1。
+- 已通过[内测申请](https://wj.qq.com/s2/28498345/j60d/)，可以访问 GitHub 上的 `ChatLunaLab/boilerplate` 仓库。
 :::
 
-启动器自身不加载插件，而是把每个实例交给独立的守护进程（supervisor）托管；诊断和导出由实例内置的 `@chatluna/cli` 完成。这样实例出错时能自动恢复，多个实例之间也互不影响。
+## 创建一个实例 {#create-an-instance}
 
-## 安装
+我们准备了一个包含默认配置和常用插件的项目模板。打开终端，进入你想存放项目的目录，运行以下命令。
 
-::: warning 内测中
-ChatLuna v2 目前处于封闭内测阶段，`npm i -g chatluna` 暂时还不能使用。想参与内测，请填写[报名问卷](https://wj.qq.com/s2/28498345/j60d/)。
+```sh
+git clone https://github.com/ChatLunaLab/boilerplate.git my-bot
+cd my-bot
+yarn install
+```
+
+这里我们把项目命名为 `my-bot`，你也可以换成自己喜欢的名字。安装好依赖后，在这个目录下启动 ChatLuna。
+
+```sh
+yarn chatluna start --dir .
+```
+
+`--dir .` 告诉启动器使用当前目录作为**实例目录**。打开这个目录，你会看到 `chatluna.yml`，里面列出了要加载的插件和它们的配置。以后在控制台里修改插件配置时，改动也会写回这个文件。
+
+服务启动后，终端会显示控制台地址，默认为 `http://127.0.0.1:5028`。如果没有预先设置 `CHATLUNA_TOKEN`，首次启动时还会打印一行 `Access token: …`。请保存这个令牌，用它登录控制台，就可以跟着[快速上手](../quickstart)配置模型了。
+
+:::tip 在服务器上运行？
+`127.0.0.1` 只能从运行 ChatLuna 的那台机器访问。要在自己的电脑上打开服务器上的控制台，请参考[远程访问](../ops/scenarios#remote-access)。
 :::
 
-ChatLuna 需要 Node.js 24 或更高版本。用 npm 全局安装启动器：
+## 在后台运行 {#running-in-the-background}
+
+刚才的命令会占用当前终端。按下 `Ctrl+C` 可以停止实例。如果希望关掉终端后机器人仍然在线，可以在下次启动时加上 `-d` 选项。
 
 ```sh
-npm i -g chatluna
+yarn chatluna start --dir . -d
 ```
 
-注意区分两个包：全局的 `chatluna` 管理本机所有实例，实例内部的 `@chatluna/cli` 执行具体的诊断命令。
-
-## 创建并启动
+这时启动器会把日志写到 `~/.chatluna/logs/` 下。要停止这个实例，回到 `my-bot` 目录运行下面的命令。
 
 ```sh
-chatluna create demo
-chatluna start demo
+yarn chatluna stop --dir .
 ```
 
-`create` 默认拉取 `@chatluna/boilerplate` 模板，拉取失败时使用内置骨架。可选参数：
+`-d` 只对这次启动生效。如果你想让 ChatLuna 随系统启动，可以把它交给 systemd 或 launchd 管理。这种情况下，请使用最开始的前台命令，让系统服务管理器跟踪启动器进程。
 
-- `--template`：自定义模板，支持 `npm 包名[@范围]` 或 `github:owner/repo[#ref]`。
-- `--pm`：包管理器，可选 npm、pnpm、yarn、bun。
+### 启动器是如何工作的？ {#supervisor}
 
-`start` 在守护进程下启动实例。不带参数执行 `chatluna` 等同于 `start`，首次执行时会自动创建并启动默认实例。
+`chatluna start` 会启动一个守护进程 (Supervisor)，再由它创建实际运行 ChatLuna 的工作进程。即使使用前台命令，守护进程也会监控工作进程的状态。
 
-追加 `--detach` 转入后台运行，日志写入 `~/.chatluna/logs/<名字>.log`。启动后终端或日志中会打印带登录令牌的地址，默认是 `http://127.0.0.1:5028`。
+如果工作进程意外退出或长时间没有响应，守护进程会尝试重启它。如果工作进程在启动时反复崩溃，守护进程会尝试恢复上一次能正常启动的配置。仍然无法启动时，它会尝试进入安全模式。
 
-::: warning
-`--detach` 不会注册开机自启。需要开机运行时，请自行配置 systemd、launchd 或容器编排。
-:::
+## 管理多个实例 {#multiple-instances}
 
-## 查看与控制
+假设你想在本机试用一个新插件，又希望正在运行的机器人继续使用原来的配置。你可以用同一份模板再创建一个目录，比如 `test-bot`。两个实例各自有独立的插件依赖、配置和数据。要同时运行它们，可以在启动第二个实例前用环境变量 `CHATLUNA_PORT` 指定另一个端口，比如 `5029`。
+
+除了用 `--dir` 指定目录，启动器也可以按名称管理实例。默认情况下，这些实例和桌面客户端创建的实例一起存放在 `~/.chatluna/instances/` 下。你可以运行以下命令查看它们。
 
 ```sh
-chatluna list
-chatluna list --plugins --instance demo
-chatluna stop demo
-chatluna restart demo
+yarn chatluna list
 ```
 
-- `list`：所有实例的状态、版本和目录。
-- `list --plugins --instance demo`：指定实例解析后的全部依赖，链接进来的本地包会单独标出。
-- `stop`：停止实例。
-- `restart`：通知守护进程重启实例，常用于改完配置或更新后。
+注意，前面创建的 `my-bot` 如果放在这个目录之外，就不会出现在列表里。你仍然可以回到 `my-bot` 目录，运行 `yarn chatluna start --dir .` 启动它。
 
-## 开发模式
+## 更新插件 {#updating-plugins}
+
+在实例目录中运行以下命令，可以先看一下哪些插件会被更新。
 
 ```sh
-chatluna dev ./my-instance
+yarn chatluna update --dir . --plugins --dry-run
 ```
 
-开发模式通过 oxc-node 直接加载 TypeScript 源码并启用热重载，保存即生效。它不启用崩溃恢复和安全模式，出错时能直接看到真实的调用栈。
+确认版本后，去掉 `--dry-run` 再执行一次。启动器会先备份 `package.json` 和锁文件，再安装依赖并检查实例能否正常启动。如果更新后的实例启动失败，启动器会尝试回滚。
 
-## 插件管理
-
-```sh
-chatluna add @chatluna/tool-fs
-chatluna remove @chatluna/tool-fs
-chatluna link ../my-plugin
-chatluna unlink chatluna-plugin-my
-chatluna new plugin my --webui --service
-```
-
-- `add` / `remove`：用实例的包管理器安装或移除插件。
-- `link` / `unlink`：以符号链接接入本地插件目录，改完代码重启实例即可生效。
-- `new plugin <名字>`：在 `external/<名字>` 下生成插件骨架。`--webui` 同时生成前端页面和多语言文件，`--service` 生成服务模板，`--scope` 指定发布用的 npm 作用域。
-
-## 更新
-
-```sh
-chatluna update demo --dry-run
-chatluna update demo
-chatluna update --self
-chatluna update demo --plugins --to @chatluna/tool-fs@1.2.3
-```
-
-更新时先为配置创建快照，再升级，最后做健康检查；检查失败则自动回滚。
-
-- `--dry-run`：只打印版本对比和更新计划，不改任何文件。
-- `--self`：只更新全局启动器。
-- `--plugins`：只更新实例插件；`--to` 把指定包固定到某个版本。
-
-## 诊断与导出
-
-```sh
-chatluna doctor
-chatluna doctor session <会话id>
-chatluna doctor providers
-chatluna export <会话id>
-```
-
-`doctor` 与 `export` 把参数转交给实例内的 `@chatluna/cli`：
-
-- `doctor`：运行环境、核心依赖和配置的自检清单。
-- `doctor session`：检查会话是否损坏。直接读本地数据库，实例不必运行。
-- `doctor providers`：各模型提供商的连通性和延迟。需要实例在线。
-- `export`：导出会话的完整结构化数据。直接读本地数据库，实例不必运行。
-
-各项检查的判定规则见 [命令行诊断](/cookbook/cli)。
-
-## 修复与报告
-
-```sh
-chatluna repair demo
-chatluna report demo
-```
-
-- `repair`：实例起不来或严重异常时，收集现场错误信息，调用本地 Agent 尝试修复。
-- `report`：输出最近一次修复的完整报告，可以直接作为 Issue 或求助的草稿。
-
-## 全局配置
-
-启动器的全局配置在 `~/.chatluna/config.yml`，可以用环境变量 `CHATLUNA_HOME` 改变配置目录。
-
-| 配置项 | 说明 |
-| --- | --- |
-| `default` | 不指定名称时 `start` 启动的实例 |
-| `registry` | 安装与检查更新使用的 npm registry |
-| `updateChannel` | 默认模板使用的发布标签（`latest`、`next` 等） |
-| `update.check` | 启动时是否检查更新 |
-| `repair.agents` / `repair.agent` | 修复流程可用的本地 Agent 与首选 Agent |
-
-## 下一步
-
-- [快速上手](../quickstart) — 完成实例的首次配置。
-- [命令行诊断](/cookbook/cli) — 每个诊断子命令检查什么。
-- [命令行参考](/api/cli) — 全部子命令与参数。
+关于更新和回滚的详细步骤，请参考[更新实例](../ops/updates#cli)。完整的命令列表见 [CLI 参考](/api/cli)。

@@ -20,30 +20,7 @@ const el = ref(null)
 
 useSponsorsGrid({ el, size: props.size })
 
-const handleMouseEnter = (event: MouseEvent, name: string) => {
-  const box = event.currentTarget as HTMLElement
-  if (!box.querySelector('.sponsor-grid-name')) {
-    const nameEl = document.createElement('div')
-    nameEl.className = 'sponsor-grid-name'
-    nameEl.textContent = name
-    box.appendChild(nameEl)
-    // 强制重绘以触发动画
-    nameEl.offsetHeight
-    nameEl.classList.add('show')
-  }
-}
-
-const handleMouseLeave = (event: MouseEvent) => {
-  const box = event.currentTarget as HTMLElement
-  const nameEl = box.querySelector('.sponsor-grid-name')
-  if (nameEl) {
-    nameEl.classList.remove('show')
-    // 等待动画完成后移除元素
-    nameEl.addEventListener('transitionend', () => {
-      nameEl.remove()
-    }, { once: true })
-  }
-}
+const isExternal = (url?: string) => Boolean(url && /^https?:\/\//.test(url))
 </script>
 
 <template>
@@ -53,21 +30,24 @@ const handleMouseLeave = (event: MouseEvent) => {
       :key="sponsor.name"
       class="sponsor-grid-item"
     >
-      <div class="sponsor-grid-link">
-        <article 
-          class="sponsor-grid-box"
-          @mouseenter="(e) => handleMouseEnter(e, sponsor.name)"
-          @mouseleave="handleMouseLeave"
-        >
+      <component
+        :is="isExternal(sponsor.url) ? 'a' : 'div'"
+        class="sponsor-grid-link"
+        :href="isExternal(sponsor.url) ? sponsor.url : undefined"
+        :target="isExternal(sponsor.url) ? '_blank' : undefined"
+        :rel="isExternal(sponsor.url) ? 'noreferrer' : undefined"
+        :title="sponsor.name"
+      >
+        <article class="sponsor-grid-box">
           <img
             class="sponsor-grid-image"
             :src="sponsor.img"
             :alt="sponsor.name"
+            loading="lazy"
           />
+          <span class="sponsor-grid-name">{{ sponsor.name }}</span>
         </article>
-      </div>
+      </component>
     </div>
   </div>
 </template>
-
-

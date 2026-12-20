@@ -1,91 +1,87 @@
-# HTTP API
+# 请求认证 {#http}
 
-HTTP 服务由 `ctx.chatluna_server`（`@chatluna/server`）承载，负责处理鉴权、健康检查以及统一的响应格式。`@chatluna/api` 在其上挂载会话与模型接口，各 WebUI 插件也会按各自的生命周期挂载页面所需的路由。
+:::info 参考
+实例认证由 `@chatluna/server` 提供。完成认证后，可以通过以下接口访问会话。
 
-::: tip
-默认情况下，服务仅放行 `/api/auth/login` 与 `/api/health` 两个路径，其余请求均需携带有效凭据。你可以在服务插件的 `publicPaths` 配置项中调整放行清单。
+- [会话接口](./http-sessions)
+- [消息接口](./http-messages)
+- [事件流](./http-streams)
+- [HTTP 服务](/architecture/server)
 :::
 
-## 鉴权与健康检查
+默认实例监听 `http://127.0.0.1:5028`。受保护的 HTTP 接口使用 `Authorization: Bearer <凭据>`。凭据可以是实例访问令牌，也可以是登录接口签发的会话凭据。事件流同样要求此请求头。
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `POST /api/auth/login` | 用访问令牌换取会话凭据（默认放行） |
-| `GET /api/auth/session` | 查询当前会话是否仍然有效 |
-| `POST /api/auth/logout` | 注销当前会话凭据 |
-| `POST /api/auth/token` | 签发长期 Token，供外部程序调用 |
-| `GET /api/health` | 存活检查（默认放行），启动器与诊断命令以此判断实例是否就绪 |
+```sh
+curl http://127.0.0.1:5028/api/health
+curl -H "Authorization: Bearer $CHATLUNA_TOKEN" http://127.0.0.1:5028/api/sessions
+```
 
-请求成功时直接返回资源本身，没有额外包装；失败时返回 `{ code, message, details? }`，HTTP 状态码由错误码决定。如果连续失败次数过多，会触发限流。
+示例中的 `CHATLUNA_TOKEN` 为调用端保存的访问令牌。登录会话的有效期与[聊天会话](./http-sessions)的保留时间分别管理。
 
-## 会话与消息
+## GET /api/health {#health}
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /api/agents` | 在线 Agent 分组 |
-| `GET /api/sessions` | 会话列表，支持 `cursor` 与 `limit` |
-| `POST /api/sessions` | 新建网页会话，返回 `201`；支持传入 `title`、`presetId`、`model` |
-| `DELETE /api/sessions/:id` | 关闭网页会话，返回提示「会话日志保留，可在日志页回放」 |
-| `GET /api/sessions/:id/messages` | 当前模型可见的消息，附带 `length` 与 `cacheBreaks`（前缀被打断的位置） |
-| `POST /api/sessions/:id/messages` | 投递一条输入，返回 `202 accepted` |
-| `GET /api/sessions/:id/request/:seq` | 按序号重建指定轮次的请求快照 |
+检查实例是否可达。默认允许匿名访问。成功返回 `200`，响应包含 `ok: true`、`name: "chatluna"` 和 `version`。
 
-`POST /api/sessions` 与 `POST /api/sessions/:id/messages` 支持传入 `Idempotency-Key` 请求头。同一个 Key 重复提交只会执行一次，可用于安全的重试机制。
+## POST /api/auth/login {#login}
 
-注意 `GET /api/sessions/:id/messages` 返回的是模型视角下的消息视图，而非原始条目。如需查看完整历史，请使用 `request/:seq` 或前往「轨迹」页查看。
+校验访问令牌。默认允许匿名请求。请求体为 JSON。
 
-## 实时流
+```ts
+interface LoginBody {
+  token: string
+}
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /api/sessions/:id/events` | SSE 会话事件流，支持通过 `Last-Event-ID` 或 `since` 续传 |
-| `GET /api/sessions/:id/live` | 实时输出帧：`snapshot`、`agent/assistant-stream`、`agent/assistant-settled` |
+interface LoginResult {
+  session: string
+  expiresAt: number
+}
+```
 
-实时帧不带持久的 SSE 标识。连接断开后，需要先用 `/events` 补齐事件，再通过 `snapshot` 对齐状态。
+`expiresAt` 是以毫秒为单位的 Unix 时间戳。默认有效期为 30 天。服务端还会写入带有 `HttpOnly` 和 `SameSite=Strict` 的 Cookie。访问受保护的 `/api` 接口时，仍需将 `session` 放入 Bearer 请求头。
 
-## 控制会话
+空令牌返回 `400`，令牌错误返回 `401`。同一来源在 10 分钟内累计 10 次失败后会受到速率限制。
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `POST /api/sessions/:id/steer` | 插话：把文本以「立即合入」的方式投给 Agent |
-| `POST /api/sessions/:id/cancel` | 中止当前生成，保留待处理输入 |
-| `POST /api/sessions/:id/fork` | 从 `boundary` 指定的条目位置分叉，返回新会话 |
-| `POST /api/sessions/:id/compact` | 手动压缩（未安装压缩服务时返回不可用），支持传入 `keep` |
-| `POST /api/sessions/:id/model` | 切换会话模型，请求正文需包含 `provider` 与 `model` |
-| `GET /api/commands` | 当前实例注册的聊天命令 |
+## GET /api/auth/session {#session}
 
-## 模型
+检查当前凭据并刷新会话 Cookie。返回 `{ source }`，值为 `config`、`env` 或 `file`，分别表示插件配置、环境变量和实例令牌文件。
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /api/models/providers` | 已注册的提供商 |
-| `GET /api/models` | 可用模型列表 |
-| `GET /api/models/catalog` | 模型目录；传入 `?all=1` 时返回未过滤的全量目录 |
-| `POST /api/models/discover` | 向指定地址探测并同步模型，请求正文需包含 `provider` 与 `baseURL` |
-| `GET /api/sdk/capabilities` | 能力协商：实时流协议版本、流地址与帧类型 |
+## POST /api/auth/logout {#logout}
 
-## 文件
+清除当前浏览器的登录 Cookie，返回 `{}`。自行保存 Bearer 凭据的客户端应同时移除本地保存的凭据。
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `GET /files/:name` | 读取存储中的附件，返回时带有长缓存；文件不存在或过期时返回 `404` |
+## POST /api/auth/token {#token}
 
-## 页面插件挂载的接口
+更换文件模式的访问令牌。`current` 填入当前访问令牌，`next` 填入新令牌。当前令牌校验失败时返回 `403`。修改成功后签发新会话，响应结构与 [login](#login) 相同。
 
-这些路由跟随对应插件加载，插件卸载后会一并移除：
+## 验证码登录 {#code}
 
-| 路径 | 提供方 | 作用 |
-| --- | --- | --- |
-| `/api/presets`、`/api/presets/:id/download` | 「预设」页面 | 预设列表与下载 |
-| `/api/interaction/pending`、`/api/interaction/answer` | 「交互」页面 | 待确认请求与回答 |
-| `/api/usage/export.csv` | 「用量」页面 | 导出用量 CSV |
-| `/api/koishi/entities` | API 实体目录 | 查询平台实体 |
+启用设置向导的验证码登录插件后，以下路径会加入公开路径集合。
 
-## SDK
+- `GET /api/auth/code` 查询验证码登录状态及可选目标。
+- `POST /api/auth/code/send` 按请求体中的 `target` 发送验证码。验证码在 5 分钟内有效。
+- `POST /api/auth/code/verify` 校验请求体中的 `code`，成功时返回新会话。
 
-`@chatluna/api-sdk` 是供外部程序调用的客户端。握手的第一步是请求 `/api/sdk/capabilities`；此外它还会调用会话、路由与用量相关的 SDK 路径。这些路径是否可用取决于你部署的版本与插件组合，接入前请先通过能力协商接口进行确认。
+## 幂等请求 {#idempotency}
 
-## 继续
+创建会话、创建分支、提交消息、重试、旁路提问、插话以及 WebUI 写操作支持 `Idempotency-Key` 请求头。为每次新操作生成不同的键，网络中断后重试同一次操作时复用原键。
 
-- [CLI 参考](/api/cli)
-- [API 与 SDK（架构）](/architecture/api-sdk)
+服务端按调用方、操作名和键值查找结果。相同键的并发请求共享一次执行。成功结果默认在内存中保留 10 分钟，最多保留 512 项。执行失败时移除对应条目。请求体不参与键值计算，修改参数后应使用新键。
+
+## 错误响应 {#errors}
+
+错误响应包含稳定的 `code`、可读的 `message` 和可选的 `details`。调用方可按 `code` 分支处理。
+
+```json
+{ "code": "INVALID_ARGUMENT", "message": "limit must be a positive integer" }
+```
+
+- `400`　`BAD_REQUEST` 或 `INVALID_ARGUMENT`，请求格式或参数不符合要求。
+- `401`　`UNAUTHORIZED`，未提供有效凭据。
+- `403`　`FORBIDDEN`，当前请求未获授权。
+- `404`　`NOT_FOUND`，找不到指定资源。
+- `409`　`CONFLICT`，写入与当前状态冲突。
+- `412`　`PRECONDITION_FAILED`，操作的前置条件未满足。
+- `429`　`RATE_LIMITED`，触发频率限制。
+- `500`　`INTERNAL`，服务端执行出错。
+- `501`　`NOT_IMPLEMENTED`，当前实现不支持该操作。
+- `503`　`UNAVAILABLE`，所需服务不可用。

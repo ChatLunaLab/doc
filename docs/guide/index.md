@@ -1,61 +1,47 @@
-# 开发指南
+# 开发指南 {#developer-guide}
 
-本指南面向需要在 ChatLuna v2 上编写插件 (Plugin) 或扩展系统能力的开发者。
+ChatLuna 通过**插件**扩展功能。例如，内置的 `@chatluna/chat-commands` 插件注册了 `/new` 等会话指令。
 
-通过 ChatLuna 的扩展机制，你可以完成以下工作：
+下面是一个完整的插件。它注册了 `/hello` 指令，收到指令时回复「你好，世界！」。
 
-- 注册工具与技能
-- 接入新的模型提供商 (Provider)
-- 添加 WebUI 页面
-- 定义路由命名空间
-- 深入 Cordis 生命周期，编写自定义服务 (Service)
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import type {} from 'koishi'
 
-文档按照「跑通最小插件 → 学习框架基础概念 → 按能力分类扩展」的递进顺序组织。
+export const name = 'hello'
+export const inject = ['koishi']
 
-::: tip 前置知识
-开发 ChatLuna 插件需要具备基础的 TypeScript 知识。
+export function apply(ctx: Context) {
+  ctx.command('hello', '打个招呼').action(() => '你好，世界！')
+}
+```
 
-ChatLuna 基于 Cordis 4 框架构建。插件可以向共享的上下文 (Context) 注入服务、监听事件并声明可逆的副作用 (Effect)。通过上下文注册的所有资源，都会在插件卸载时由框架自动回收。
-:::
+ChatLuna 基于 [Cordis](https://cordis.js.org/) 构建。Cordis 加载插件时会调用它的 `apply` 函数，并传入一个**上下文** (Context)。这里的 `ctx.command()` 就是通过上下文访问指令系统的一种方式。
 
-## 路线规划
+`apply` 在插件启动时执行一次，调用 `ctx.command()` 注册指令。每当用户发送 `/hello` 时，指令系统都会调用传给 `action()` 的回调，并将其返回值发送给用户。
 
-你可以根据当前的开发需求查阅对应模块：
+## 开发环境 {#getting-started}
 
-### 开发起步
+[环境搭建](./develop/setup)介绍了如何创建项目并启动本地实例。示例使用 TypeScript，假设你熟悉函数、模块和基本的类型声明。
 
-从零搭建环境并运行插件：
+如果已有运行中的项目，可以直接从[第一个插件](./develop/first-plugin)开始，为 `/hello` 添加参数和配置项。
 
-1. [环境搭建](./develop/setup)：准备本地开发环境与运行依赖。
-2. [配置文件](./develop/config)：了解项目配置项的结构与加载机制。
-3. [第一个插件](./develop/first-plugin)：创建并运行一个最小的 ChatLuna 插件。
-4. [发布插件](./develop/publish)：打包并分发你的插件。
+## 插件依赖 {#working-together}
 
-### 框架基础
+示例中的 `inject` 声明了 `hello` 对 `koishi` 服务的依赖。Cordis 会等到服务可用后再执行 `apply`。服务被移除或插件停用时，Cordis 会一并注销 `hello` 指令。详见[服务注入](./plugin/service)和[生命周期](./plugin/lifecycle)。
 
-深入了解 Cordis 运行机制与核心接口：
+插件也可以[定义事件](./plugin/events#custom-events)，允许其他插件在发送前修改问候语。通过[配置构型](./plugin/schema)声明的选项可以直接在控制台中编辑。
 
-- [插件与生命周期](./plugin/lifecycle)：掌握插件的加载、启动与卸载时机。
-- [服务与依赖](./plugin/service)：声明插件依赖并注册全局共享服务。
-- [事件系统](./plugin/events)：监听与派发系统生命周期及运行时事件。
-- [配置构型](./plugin/schema)：定义供用户配置的模式规范 (Schema)。
+## 扩展 ChatLuna {#extending-chatluna}
 
-### 能力扩展
+要给不同的群设置不同的问候语，可以将问候语注册到[路由命名空间](./extend/routing)。管理员可以在「对话设置」中为每个群指定问候语，也可以[在插件详情页中编辑](./extend/routing-webui#plugin-tab)。
 
-按需接入具体业务功能：
+- **对话开发**　了解[消息处理](./extend/messages)流程和[提示词分区](./extend/prompts)，为[执行引擎](./extend/engines)配置可用的工具。
+- **工具**　将一个查词函数[注册为工具](./extend/tools)，并根据传入的参数[检查权限](./extend/tool-permissions)。
+- **模型**　在指令里[调用模型](./extend/models)，或[接入新的提供商](./extend/provider)。
+- **聊天平台**　编写[平台适配器](./extend/adapters)，声明平台支持的[消息能力](./extend/platform-features)。
+- **存储**　将数据[写入数据库](./extend/storage)，也可以[导出为临时文件](./extend/files)。
+- **控制台**　[添加页面](./extend/webui)，让多个窗口[共享状态](./extend/webui-data)。
+- **测试**　用 Vitest [测试插件](./extend/testing)，或[模拟模型响应](./extend/model-testing)。
 
-- [工具](./extend/tools)：向模型注册可调用的外部工具与技能。
-- [提示词分区](./extend/prompts)：定义提示词分区与上下文构建规则。
-- [引擎](./extend/engines)：编写自定义引擎，接管一轮对话的编排方式。
-- [路由命名空间](./extend/routing)：为插件声明可按群、按用户配置的命名空间。
-- [模型提供商](./extend/provider)：适配并接入自定义的大语言模型后端。
-- [平台适配器](./extend/adapters)：接入新的聊天平台。
-- [存储](./extend/storage)：读写实例内的持久化数据。
-- [WebUI](./extend/webui)：扩展控制台前端页面与交互组件。
-- [测试](./extend/testing)：为插件编写可重复执行的测试。
-
-## 下一步
-
-开始搭建你的开发工作区：
-
-- 前往 [环境搭建](./develop/setup) 完成项目初始化。
+想跟着一条消息了解这些插件的调用顺序，可以阅读[消息管线](/architecture/chat-pipeline)。查找具体的服务或方法时，请参阅 [API 参考](/api/)。

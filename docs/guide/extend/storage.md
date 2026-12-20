@@ -1,90 +1,92 @@
-# 数据与存储
+# 数据存储 {#data-storage}
 
-::: tip
-插件需要持久化时，先想清楚数据属于哪一类：结构化记录进数据库，二进制文件走文件存储，敏感信息走凭据，向量走向量服务。不要把所有内容都写进一个 JSON 文件。
-:::
+[查词工具](./tools)里的两条释义保存在一个 `Map` 中。只要重新加载插件，词典就会回到最初的样子。现在我们要让社团成员自己补充词条，把修改过的内容保存到数据库中。
 
-<!-- 开发指南，可以使用代码 -->
+## 定义一张表 {#defining-a-table}
 
-## 数据库
+一个词有草稿和已发布两个版本。例如，编辑修改了草稿中的「朔」，读者仍然应该查到已经发布的释义。我们用 `edition` 和 `word` 一起确定一条记录。
 
-用 `ctx.model.extend` 声明表结构，用 `ctx.database` 读写：
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/plugin-database'
 
-```ts
-ctx.model.extend('my_plugin_items', {
-  id: 'unsigned',
-  key: 'string',
-  value: { type: 'json' },
-  createdAt: 'integer',
-}, {
-  primary: 'id',
-  autoInc: true,
-  unique: [['key']],
-  indexes: [['createdAt']],
-})
+interface Entry {
+  edition: string
+  word: string
+  meaning: string
+  updatedAt: number
+}
+
+declare module '@cordisjs/plugin-database' {
+  interface Tables {
+    club_dictionary: Entry
+  }
+}
+
+export const inject = ['model', 'database']
+
+export function apply(ctx: Context) {
+  ctx.model.extend('club_dictionary', {
+    edition: 'string',
+    word: 'string',
+    meaning: 'text',
+    updatedAt: 'integer'
+  }, {
+    primary: ['edition', 'word'],
+    indexes: [['updatedAt']]
+  })
+}
 ```
 
-约定：
+和[服务注入](../plugin/service)里的 `Context` 一样，`Tables` 通过模块增强获得表名和行类型。`ctx.model.extend()` 则在运行时声明字段、主键和索引。这里的 `model` 是数据库的模型服务。
 
-- 表名加插件前缀，避免冲突。
-- 主键用自增整数或字符串，不要用复合主键暴露业务键。
-- 为常用查询条件建索引。
-- 时间戳统一用毫秒整数（`integer`）。
-- JSON 字段只用于整体读写的对象，不要在 JSON 内部做条件查询。
+## 写入词条 {#upsert}
 
-新增字段会在启动时自动补齐；删除或重命名字段时，旧数据不会自动转换，需要显式写迁移逻辑，完成后清理废弃数据。
-
-## 文件
-
-图片、附件、导出文件等二进制数据交给文件存储：
+把下面的函数放在 `apply` 中，就可以在[修改词条的工具](./tool-permissions#permission-target)里调用它。工具也在这个插件中注册时，记得把 `tools` 加入 `inject`。
 
 ```ts
-const file = await ctx.chatluna_storage.createTempFile(buffer, 'report.csv', {
-  mimeType: 'text/csv',
-})
+async function saveEntry(edition: string, word: string, meaning: string) {
+  await ctx.database.upsert('club_dictionary', [
+    { edition, word, meaning, updatedAt: Date.now() }
+  ])
+}
 ```
 
-文件存储按内容哈希去重，支持临时文件并定期清理过期文件，可以按名称统一读取。不要把大文件存进数据库，也不要在数据目录下随意创建裸文件。
+第一次调用 `saveEntry('draft', '朔', '新月')` 时，数据库会创建一行记录。再用相同的版本和词语调用一次，就会更新已有记录。把 `draft` 换成 `published` 则会写入另一行。这也是上面使用复合主键的原因。
 
-## 凭据
+`upsert()` 适合这种允许覆盖的写入。如果同名词条的出现应该被视为错误，使用 `create()` 更合适。
 
-密钥和令牌不要明文存进数据库。在 Schema 中用 `role('secret')` 修饰字段，系统只存储凭据引用，读取时由凭据服务解析。导出配置时这些字段不含明文，这是预期行为。
+## 查询 {#queries}
 
-## 向量
-
-需要相似度检索时注册向量后端：
+普通读者只能查到已经发布的词条。因此，查词工具可以把版本固定下来。
 
 ```ts
-ctx.vector.register(myStore)
+async function lookup(word: string) {
+  const [entry] = await ctx.database.get('club_dictionary', {
+    edition: 'published', word
+  })
+  return { word, meaning: entry?.meaning ?? null }
+}
 ```
 
-一个进程只能注册一个向量后端。没有注册时调用会直接报错，不会静默降级。
+`get()` 返回数组。即使主键保证最多只有一条匹配记录，也可能查不到。这里沿用了词典原来的返回格式，模型仍然能通过 `meaning` 判断有没有收录。
 
-## 数据归属
+如果想在控制台中列出最近修改的十条草稿，可以使用查询构造器。
 
-- **插件数据**：由插件负责，卸载时清理或归档。
-- **用户数据**：会话记录、记忆等不要复制到插件表中冗余保存。
-- **缓存**：必须可以随时清除，并且能重新生成。
+```ts
+const recent = await ctx.database
+  .select('club_dictionary', { edition: 'draft' })
+  .orderBy('updatedAt', 'desc')
+  .limit(10)
+  .execute()
+```
 
-## 性能
+在「数据 → [数据管理](/manual/usage/database)」中搜索 `club_dictionary`，就能看到两种版本各自保存的记录。
 
-- 分页用游标，避免大数据量下 `offset` 深度分页变慢。
-- 大结果集分批读取。
-- 高频写入合并为批量操作。
-- 查询变慢时先看执行计划，为高频条件建索引。
+## 删除 {#removing}
 
-## 测试
+```ts
+await ctx.database.remove('club_dictionary', { edition: 'draft', word: '朔' })
+```
 
-- 单元测试优先用内存数据库，速度快、环境干净。
-- 重点测试「表不存在」和「缺少部分字段」时的初始化。
-- 测试插件卸载后数据是否按预期保留或清理。
-
-## 常见问题
-
-**表没有创建**：检查插件是否启用，`inject` 中是否缺少 `model` 或 `database`。
-
-**写入时报类型错误**：JSON 字段要求对象或数组，标量值需要包一层对象。
-
-**查询很慢**：通常是缺少索引，或条件中有 `OR`、`LIKE` 这类难以优化的条件。
-
-**升级后旧数据读不出来**：字段发生了破坏性变更，为旧结构写显式迁移，不要依赖自动补齐。
+这里仍然要写上版本。只按 `word` 删除会同时移除已发布的释义。如果词典还要按群独立保存，请把群的标识也纳入主键和每一次查询条件。

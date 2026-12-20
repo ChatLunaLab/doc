@@ -1,193 +1,63 @@
-# 模型与请求运行时
+# 模型绑定 {#models}
 
-::: tip
-接入模型出问题时，先确认提供商（Provider）登记、模型地址、协议和模型能力，再去查上层 Agent。模型列表里显示了某个名称，不代表密钥、额度和工具调用能力已经通过远端验证。
-:::
+`@chatluna/ai` 定义模型、请求、内容块和结束原因等类型。`@chatluna/ai-runtime` 提供 `ctx.ai` 服务，负责解析地址、创建模型实例、执行拦截器和校验响应。具体协议由提供商实现。
+
+## 模型地址 {#addresses}
 
 ```mermaid
-flowchart TB
-    subgraph Caller[调用方]
-        AG[Agent 循环]
-        VERB[ctx.chatluna.ask/chat/...]
-    end
-    subgraph Runtime[模型运行时]
-        AI[ctx.ai<br/>provide / bind / generation]
-        OPS[ai-runtime/ops<br/>动词注册]
-        GUARD[协议守卫<br/>before · around · after]
-    end
-    subgraph Provider[提供商]
-        REG[ctx.chatluna_providers<br/>recipes]
-        DRV["驱动<br/>native · aisdk · composite"]
-        EP[上游 API]
-    end
-    AG --> AI
-    VERB --> OPS --> AI
-    AI --> GUARD --> DRV --> EP
-    REG --> DRV
+flowchart TD
+  A[模型地址] --> B{地址形式}
+  B -->|角色| C[调用角色解析器]
+  B -->|完整地址| D[按首个冒号拆分]
+  B -->|裸名称| E{已注册别名}
+  C --> A
+  E -->|是| A
+  E -->|否| F{仅有一个提供商}
+  F -->|是| G[选择模型工厂]
+  F -->|否| X[解析失败]
+  D -->|已注册| G
+  G --> H[单次绑定 Bound]
 ```
 
-## 三层接口与七种模态
-
-| 层次 | 对应包 / 服务 (Service) | 职责 |
-| --- | --- | --- |
-| 模型契约 | `@chatluna/ai` | 定义与 Cordis 无关的消息结构、分片、能力集合和模型接口 |
-| 模型运行时 | `@chatluna/ai-runtime` / `ctx.ai` | 注册提供商、解析模型地址、绑定代次、管理拦截器与协议守卫 |
-| 易用动词 | `@chatluna/ai-runtime/ops` / `ctx.chatluna` | 提供 `ask`、`chat`、`extract` 等高频调用的便捷封装 |
-
-::: tip
-`@chatluna/core` 只提供动词的类型挂载点，实际逻辑由 `@chatluna/ai-runtime/ops` 加载时注入。有 `ctx.chatluna` 不代表所有动词都已就绪。
-:::
-
-不同提供商支持的模态不同，调用前确认驱动能力：
-
-| 模态 | 适用场景 | 常用动词 |
-| --- | --- | --- |
-| `chat` | 文本对话、多模态输入交互及工具调用声明 | `ask`、`chat`、`extract` |
-| `embed` | 文本向量表示计算 | `embed` |
-| `rerank` | 检索文档的相关性重排 | `rerank` |
-| `draw` | 图像生成 | `draw` |
-| `speak` | 语音合成 (TTS) | `speak` |
-| `listen` | 语音识别 (STT) | `listen` |
-| `decide` | 针对当前上下文状态执行结构化判定 | `decide`、`decideOne`、`judge` |
-
-::: warning
-`decide` 是有独立契约的结构化判定模态，不是 `chat` 模型的别名。
-:::
-
-## 模型地址与角色
-
-- **精确地址**：`provider:model`。`provider` 是系统内的登记名，不一定等于厂商名。
-- **角色**：`@chat`、`@small`、`@medium`、`@large`、`@decide` 由角色解析器解析为精确地址，支持链式解析并检查循环引用。
-- **无前缀别名**：没有 `provider:` 前缀的名称按别名处理；只有一个提供商时自动推断，有歧义时必须写完整地址。
-
-::: warning
-`@small`、`@medium`、`@large`、`@decide` 会被记忆提取、路由判定、子代理等模块引用，但安装后并不会自动配置好。在管理界面检查它们的解析目标和回退策略。登记新提供商不会自动改变已有会话的模型。
-:::
-
-## 注册提供商与绑定代次
+`ctx.ai.chat(address)` 创建可复用的模型对象。`bind()` 解析角色或别名，确定提供商和模型 ID，再调用对应模态的工厂。地址解析器维护已访问地址的集合，重复访问同一地址时立即终止解析。
 
 ```ts
-import { Context } from 'cordis'
+const model = ctx.ai.chat('@small')
+const bound = await model.bind()
+console.log(bound.resolved.provider, bound.resolved.id)
 
-export function apply(ctx: Context) {
-  // 注册自定义提供商实例
-  const handle = ctx.ai.provide('custom-provider', myProviderInstance)
-
-  // 如需在运行时更新或主动注销，可使用 handle
-  // handle.replace(newProviderInstance)
-  // handle.dispose()
-}
+const local = await ctx.ai.chat('ollama:qwen3:8b').bind()
+console.log(local.resolved.id) // qwen3:8b
 ```
 
-注册归属于调用方的纤程（Fiber），插件卸载或热重载时自动清理。
+`resolveAddress()` 根据地址的形式反复解析，直到取得提供商和模型 ID。
 
-`Model` 是晚绑定（Late Binding）句柄，调用 `bind({ signal, scope })` 时才解析当前的提供商和能力，并锁定在当前代次：
+- **角色**以 `@` 开头。`@small` 可以指向另一个角色，也可以直接指向模型。解析器记录访问过的地址，发现环时抛出协议错误。角色链中最外层显式指定的推理强度和超时分别优先。
+- **完整地址**按第一个冒号拆分。`ollama:qwen3:8b` 中的 `ollama` 是提供商 ID，后面的 `qwen3:8b` 整体交给提供商。
+- **裸名称**先查注册的别名。如果没有对应别名，只有在恰好注册了一个提供商时才可以省略提供商 ID。
 
-- **单次执行**：`Bound.call` 只能调用一次，重复调用抛出 `ProtocolError`。
-- **配置隔离**：执行中的调用不受中途的提供商配置变更影响，只有新的 `bind()` 读取最新配置。
-- **代次计数**：`ctx.ai.generation` 随注册表变动递增，表示运行时内部的拓扑版本，不是提示词缓存的 Epoch，也不是远端模型版本。
+`group:writer` 也遵循完整地址的规则。`group` 本身是一个提供商，具体由哪个成员执行请求，要等到[路由组调度](./reliability#groups)时才能确定。
 
-## 单次调用（Run）
+## 绑定生命周期 {#binding}
 
-```ts
-import { Context } from 'cordis'
+`bind()` 取得模型实现和能力信息，并关联本次调用的 `owner`、超时和取消信号等选项。返回的 `Bound` 只能使用一次。`call()` 在进入实际调用前就会设置 `used`，再次调用会抛出 `ProtocolError`。
 
-export async function askQuestion(ctx: Context) {
-  // 发起单次问答调用
-  const run = ctx.chatluna.ask({
-    model: 'example:example-chat', // 使用精确地址（example 为占位登记名）
-    prompt: '解释会话日志与消息视图的区别。',
-    maxOutputTokens: 800,
-  })
+当用户更换角色对应的模型时，后续绑定会重新解析角色。已经取得的绑定仍代表取得它时选定的模型。完整的发送和读取代码见[调用模型](/guide/extend/models)。
 
-  // Run 实例支持直接 await，也可以异步迭代流式读取 run.stream
-  const result = await run
+## 模型模态 {#modalities}
 
-  console.log('回复文本：', result.text)
-  console.log('结束原因：', result.finish)
+同一个提供商可以为不同模态提供不同的模型工厂。`chat` 返回[异步内容流](./streaming)，`embed` 和 `rerank` 分别生成向量和重排结果，`draw`、`speak`、`listen` 处理图像生成、语音合成和识别，`decide` 返回判断结果。调用者先指定模态，运行时再查找相应工厂。
 
-  // 如需中断调用，可调用 run.abort()
-}
-```
+提供商可通过 `caps()` 声明能力。比如 `tools: false` 表示明确不支持工具调用，省略这个字段则表示能力未知。这个差别会影响[工具筛选](./tools)和请求转换。
 
-`Run` 内部有广播缓冲，多个消费者订阅流时不会争抢分片，都能读到完整内容。
+## 拦截器 {#interceptors}
 
-::: warning 单次调用不等于 Agent
-1. **工具不自动循环**：只传 `tools: ['toolName']` 时，这一层读不到工具注册表，只生成最小化的 `ToolSpec` 并返回 `tool-spec-unresolved` 警告。需要完整结构就显式传 `toolSpecs`。
-2. **多步依赖 Agent**：`ChatOptions.stopWhen` 只由 Agent 循环消费，不会让单次 `chat` 变成多步执行。
-3. **没有会话上下文**：不继承路由、预设、权限主体或持久化会话。需要自动执行工具和多轮决策时用 Agent。
-:::
+`ctx.ai.use()` 注册的拦截器按 `order` 和注册顺序执行。具有相同名称的局部注册可以覆盖全局注册。
 
-## 调用生命周期
+1. `before` 读取冻结的调用快照，可以返回修改项，或直接给出结果。
+2. `around` 包装后续执行，通过 `next()` 取得结果。重试和完整响应缓存都在这一层实现。
+3. `after` 接收调用与结果快照。各个观察回调独立结算，其中一个失败会记入日志，其他回调仍有机会完成。
 
-```text
-resolve / bind → before 拦截器 → around 拦截器 → 协议守卫与提供方 → after 拦截器
-```
+提供商负责一次具体请求的协议转换。多个提供商之间如何切换、哪些错误允许再次请求，见[故障处理](./reliability)。
 
-- **`before`**：修正参数或做能力降级。`resolve`、`bind` 或 `before` 失败时直接抛给调用方。
-- **`around`**：承载重试、缓存或用量计费。
-- **提供方执行**：协议守卫（Protocol Guard）监控流闭合、终态唯一性、用量报告顺序和空闲超时。
-  - `idleTimeoutMs` 默认 `180000` 毫秒，`0` 表示关闭。它约束的是数据块之间的空闲间隔，不是请求总时长。
-  - 流式 `chat` 的异常归一化为 `finish` 分片，`reason.kind = 'error'`；调用方取消时为 `'aborted'`。
-  - 非 `chat` 模态的错误直接以 `ModelError` reject。
-- **`after`**：指标采集、结果归一化和观测。失败只记警告，不影响已返回的结果。
-
-::: danger
-流正常闭合不代表成功，始终检查 `finish.reason.kind`，不要只靠 `on('end')`。拦截器自身的异常也不会被守卫静默吞掉。
-:::
-
-## AI SDK 与复合提供商
-
-`@chatluna/provider-aisdk` 适配 Vercel AI SDK 驱动生态，按需加载单个提供商包，不会一次装上所有厂商的依赖。
-
-基础配置：
-
-- `id`：运行时中的唯一登记名
-- `packageName`：驱动包名
-- `factoryName`：工厂函数名
-- `apiKey`：访问凭据
-- `baseURL`：上游基础地址
-- `settings`：传给底层 SDK 的附加设置
-
-::: warning
-`$credential` 引用只在配置加载边界（Loader）解密注入，不代表系统在所有链路中都做全密态处理。
-:::
-
-**协议差异**：常见协议有 `Responses`、`Chat Completions`、`Anthropic`、`Gemini`。URL 能连通不代表协议配对正确。原生工具调用延迟、响应压缩、思考内容和媒体 URL 解析，都以驱动实际声明的能力为准。
-
-**复合模式**（`composite recipe`）在一个登记名下聚合不同协议的端点：
-
-- 同一实例下分别配置 `chat`、`responses`、`anthropic`、`gemini`、`decide` 等子端点。
-- 可以按模型名覆盖请求格式和参数。
-- 手动维护的模型列表优先于上游目录刷新，不会被覆盖。
-
-::: danger
-显式提供模型列表时，安装流程（Setup）会跳过连通性与模型探测，「保存成功」只代表配置结构合法，不代表密钥或网络可用，必须实际调用一次来验证。目录中的单价和上下文窗口也不能作为连通性依据。
-:::
-
-依赖安装失败时，只回滚本次新增的配置项和当前包，不撤销之前的外部操作。更新已加载的 SDK 依赖后必须重启实例，Node.js 模块缓存无法热重载。
-
-## 用量与排查
-
-Token 分为五类：未缓存输入、缓存读取、缓存写入、输出、推理。归一化 AI SDK v3/v4 的 Usage 时：
-
-- `inputTokens` 只表示**未缓存输入**：优先读上游的 `noCache`；没有时从上游 `total` 中减去缓存读写量。这不代表上游原始 total 不含缓存。
-- `outputTokens` 归一化后可能已经包含推理部分，不要再与 `reasoningTokens` 相加。
-- 上游没给的字段保持缺失，不会补成 `0`。计价估算基于预设目录，实际花费以厂商账单为准。
-
-排查顺序：
-
-1. **精确地址**：解析后的 `provider:model` 是否正确。
-2. **登记状态**：`provider` 是否已注册且上下文仍然激活。
-3. **通信协议**：配置的协议是否与上游一致（不要把 Responses 端点配成 Chat Completions）。
-4. **凭据与额度**：密钥有效、账户没欠费。`AUTH` 失败不等于模型不存在，重试修不好欠费。
-5. **能力声明**：模型是否支持当前模态（嵌入、结构化提取、视觉等）。
-6. **警告**：结果中的 `warning`，例如 `tool-spec-unresolved`。
-7. **终态**：`finish.reason.kind` 是否为 `error` 或 `aborted`。
-8. **Agent 循环**：单次调用正常时，再查 Agent 的工具编排、`stopWhen` 和上下文截断。
-
-## 下一步
-
-- [配置模型](/manual/usage/models) — 在界面中添加提供商并分配角色。
-- [上下文管理](/architecture/context-cache) — 多轮上下文缓存与修剪。
-- [Agent 架构](/architecture/agents) — 基于单次调用构建多步 Agent 循环。
+相关源码见[AIService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/service.ts)、[拦截器链](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/interceptor.ts)和[模型接口](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/core/src/model.ts)。

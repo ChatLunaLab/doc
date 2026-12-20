@@ -124,6 +124,25 @@ export default {
                             },
                         },
                     ],
+                    "en-US": [
+                        {
+                            key: "wordCount",
+                            type: "dynamic",
+                            title: "Words",
+                            options: {
+                                type: "wordsCount",
+                            },
+                        },
+                        {
+                            key: "readingTime",
+                            type: "dynamic",
+                            title: "Reading time",
+                            options: {
+                                type: "readingTime",
+                                dateFnsLocaleName: "enUS",
+                            },
+                        },
+                    ],
                 },
             }
         );

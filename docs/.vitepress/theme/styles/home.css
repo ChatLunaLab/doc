@@ -222,90 +222,34 @@
     display: none;
 }
 
-/* Capabilities: grouped lists in the style of a settings window. */
-.home-lists {
+/* Highlights: single-row 3-column borderless blocks in the style of Vue.js docs. */
+.home-highlights-wrap {
+    padding-top: 84px;
+    padding-bottom: 84px;
+}
+
+.home-highlights {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 32px;
-    align-items: start;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 56px;
+    max-width: 1040px;
+    margin: 0 auto;
 }
 
-.home-list {
-    margin: 0;
-    padding: 6px;
-    border-radius: 14px;
-    background-color: var(--vp-c-bg-soft);
-    list-style: none;
-}
-
-.home-list a {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 14px;
-    align-items: center;
-    padding: 0 12px;
-    border-radius: 9px;
-    color: inherit;
-    text-decoration: none;
-    transition: background-color 0.2s;
-}
-
-.home-list a:hover {
-    background-color: var(--vp-c-default-soft);
-}
-
-.home-icon {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background-color: var(--tint);
-    color: #fff;
-    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 18%);
-}
-
-.home-icon > span {
-    min-width: 0;
-    width: 18px;
-    height: 18px;
-}
-
-.home-body {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    padding: 13px 0;
-}
-
-.home-list li + li .home-body {
-    border-top: 1px solid var(--vp-c-divider);
-}
-
-.home-item {
-    display: grid;
-    flex: 1;
-    gap: 2px;
-}
-
-.home-item strong {
-    font-size: 15px;
+.home-highlight h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
     font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
     color: var(--vp-c-text-1);
 }
 
-.home-item span {
-    font-size: 13.5px;
-    line-height: 1.6;
+.home-highlight p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.75;
     color: var(--vp-c-text-2);
-}
-
-.home-chevron {
-    flex: none;
-    min-width: 0;
-    width: 18px;
-    height: 18px;
-    color: var(--vp-c-text-3);
 }
 
 .home-center {
@@ -391,6 +335,11 @@
     .home-intro.is-wide {
         margin-bottom: 32px;
     }
+
+    .home-highlights {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
 }
 
 @media (max-width: 767px) {
@@ -420,9 +369,9 @@
         padding: 16px;
     }
 
-    .home-lists {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
+    .home-highlights-wrap {
+        padding-top: 56px;
+        padding-bottom: 56px;
     }
 
     .home-intro p,

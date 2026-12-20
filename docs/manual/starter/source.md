@@ -1,61 +1,74 @@
-# 从源码运行
+# 从源码构建 {#building-from-source}
 
-::: tip
-本节介绍从 Git 仓库检出 ChatLuna v2 源码并在本地构建、启动和调试，适合开发插件或调试框架的用户。
-:::
+如果你打算修改 ChatLuna 的内核、内置插件或桌面客户端，最方便的方式是直接在源码仓库中开发。这样，修改一个插件后，就可以在同一个项目里运行 ChatLuna 来试用它。
 
-## 环境要求
+如果你只是想编写自己的插件，也可以在[现有的实例中开发插件](/guide/develop/setup#实例外挂插件)。
 
-- **Node.js**：24 或更高版本。
-- **Yarn**：Yarn 4。仓库已通过 `packageManager` 声明，直接执行 `yarn` 即可，不需要 `corepack`。
+## 克隆仓库 {#clone}
 
-## 构建与启动
+内测期间，访问 [ChatLunaLab/v2](https://github.com/ChatLunaLab/v2) 需要先[申请仓库权限](https://wj.qq.com/s2/28498345/j60d/)。确保你已经安装了 Git，然后在准备存放源码的目录中运行以下命令。
 
 ```sh
-git clone https://github.com/ChatLunaLab/v2.git
-cd v2
+git clone https://github.com/ChatLunaLab/v2.git chatluna
+cd chatluna
+```
+
+这里我们将仓库克隆到了 `chatluna` 目录中。接下来的命令都在这个目录下执行。
+
+## 安装依赖并构建 {#build}
+
+请确保你已经安装了 [Node.js](https://nodejs.org/) 24 或更高版本，并且可以在终端中运行 `yarn`。仓库中已经包含了项目使用的 Yarn 4.18.1。
+
+```sh
 yarn install
 yarn build
-yarn chatluna start
 ```
 
-启动后在浏览器中访问 `http://127.0.0.1:5028` 打开 WebUI。
+第一次执行 `yarn install` 时，安装脚本会将 `chatluna.template.yml` 复制为 `chatluna.yml`。如果你已经有了自己的配置，安装脚本就会跳过这一步。
 
-::: warning
-首次启动前必须执行 `yarn build`。类型检查通过不代表 `lib/` 产物已经生成；修改跨包依赖或拉取新代码后，也需要重新构建。
-:::
+ChatLuna 的内核、插件和控制台分布在不同的包中。`yarn build` 会构建这些包，包括启动器本身。因此，即使你打算使用开发模式，也需要先完成一次构建。
 
-## 开发模式
+## 启动 ChatLuna {#start}
+
+现在就可以用 `yarn start` 启动刚刚构建好的 ChatLuna 了。
 
 ```sh
-yarn chatluna dev .
+yarn start
 ```
 
-开发模式通过 oxc-node 即时转译并启用热重载，修改 `packages/`、`plugins/` 或 `external/` 下的代码后保存即生效。
+启动后，在浏览器中打开终端里显示的地址，默认为 `http://127.0.0.1:5028`。如果你没有设置 `CHATLUNA_TOKEN`，首次启动时终端还会显示自动生成的访问令牌。用它登录后，就可以跟着[快速上手](../quickstart)完成初始配置。
 
-::: warning
-开发模式关闭了守护进程的崩溃恢复和安全模式，仅限本地开发。不要在调试时使用含有生产机密的清单，也不要把含有令牌或凭据的配置提交到仓库。
+### 开发模式 {#development}
+
+修改插件时，每次保存文件后都要重新构建再启动会很麻烦。开发模式提供了热重载，可以帮我们省去这一步。
+
+先按 `Ctrl+C` 停止刚才启动的实例，再根据你要修改的部分，选择下面的一条命令运行。
+
+::: code-group
+
+```sh [服务端和 WebUI]
+yarn dev
+```
+
+```sh [桌面客户端]
+yarn desktop:dev
+```
+
 :::
 
-## 清单结构
+比如，运行 `yarn dev` 后，修改并保存一个已加载的插件，开发服务器就会重新加载它。为了让你直接看到启动错误，开发模式会关闭自动恢复和安全模式。
 
-源码运行通过两份清单装配系统，二者运行在同一个进程中：
+如果想在桌面客户端里试用构建后的版本，运行 `yarn desktop:start` 即可。
 
-1. **根清单 `cordis.yml`**：装配命令行入口与加载器等基础设施。
-2. **业务清单 `chatluna.yml`**：由根清单中 `@cordisjs/plugin-cli-cordis` 条目的 `path` 指向，装配 ChatLuna 业务插件和 `5028` 端口上的 WebUI。
+## 检查改动 {#checking-your-changes}
 
-启动时依次查找 `cordis.yml`、`cordis.yaml`、`chatluna.yml`、`chatluna.yaml` 作为入口；启动其他目录用 `start --dir`。清单所在目录即 `baseUrl`，清单中的相对路径（如 `./data/chatluna.db`）都相对于它解析，与当前工作目录无关。
-
-修改清单后可以检查是否有效：
+准备提交改动时，在仓库根目录运行以下检查。如果改动涉及包之间的依赖或导出，请在运行单元测试前重新执行 `yarn build`。
 
 ```sh
-yarn chatluna doctor config --dir .
+yarn lint
+yarn lint:repo
+yarn typecheck
+yarn test:unit
 ```
 
-::: tip
-注意区分两个控制台：ChatLuna WebUI 在 `5028` 端口，负责业务配置与交互；Cordis 框架控制台默认端口为 `6140`，默认关闭。
-:::
-
-## 下一步
-
-- [快速上手](../quickstart) — 控制台的初始配置。
+关于各个包的职责以及它们之间的关系，请参考[系统架构](/architecture/)。仓库根目录下的 `AGENTS.md` 和 `.agents/notes/` 中还记录了项目的开发约定和设计决策。
