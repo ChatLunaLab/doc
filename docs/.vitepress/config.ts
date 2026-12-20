@@ -90,7 +90,7 @@ export default withMermaid(defineConfig({
           ],
         },
         editLink: {
-          pattern: "https://github.com/ChatLunaLab/doc/edit/v2/docs/:path",
+          pattern: "https://github.com/ChatLunaLab/doc/edit/main/docs/:path",
           text: "Edit this page on GitHub",
         },
         footer: {
@@ -127,8 +127,8 @@ export default withMermaid(defineConfig({
     },
     editLink: {
       pattern: legacy
-        ? ({ relativePath }) => `https://github.com/ChatLunaLab/doc/edit/v2/docs/${relativePath.startsWith("v1/") ? "" : "v1/"}${relativePath}`
-        : "https://github.com/ChatLunaLab/doc/edit/v2/docs/:path",
+        ? ({ relativePath }) => `https://github.com/ChatLunaLab/doc/edit/main/docs/${relativePath.startsWith("v1/") ? "" : "v1/"}${relativePath}`
+        : "https://github.com/ChatLunaLab/doc/edit/main/docs/:path",
       text: "在 GitHub 上编辑此页",
     },
 

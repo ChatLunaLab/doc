@@ -54,7 +54,7 @@ if (version === undefined) {
   for (const [index, route] of routes.entries()) {
     const html = readFileSync(join(dir, route), 'utf8')
     if (route !== 'index.html') {
-      assert.ok(html.includes(`https://github.com/ChatLunaLab/doc/edit/v2/docs/${site.pages[index]}`), `Wrong edit URL in ${route}`)
+      assert.ok(html.includes(`https://github.com/ChatLunaLab/doc/edit/main/docs/${site.pages[index]}`), `Wrong edit URL in ${route}`)
     }
     for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
       const target = referenceTarget(match[1], route)
