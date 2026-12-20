@@ -1,78 +1,52 @@
-# 会话引擎
+# 执行引擎 {#engine}
 
-消息经路由定位后，进入由会话索引（`ctx.conversations`）、追加式日志（`ctx.sessions`）、执行器（`ctx.agents`）与引擎（`ctx.engines`）构成的对话内核。内核将「不可变的历史存储」与「可换装的行为引擎」分离，从而在不破坏记录的前提下支持分支、压缩、回放与引擎切换。
+执行引擎为 Agent 指定预设约束、提示词、可用工具、步骤钩子和停止条件。`ctx.engines` 管理引擎定义和挂载，`ctx.agents` 运行共用的[执行循环](./agent-loop)。
 
-## 会话流转时序
+## 引擎挂载 {#mount}
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Chat as ctx.chat
-    participant Conv as ctx.conversations
-    participant Session as ctx.sessions
-    participant Agent as ctx.agents
-    participant Engine as ctx.engines
+`defineEngine()` 生成的插件入口向 `ctx.engines` 注册引擎定义。引擎的 `apply` 在 Agent 挂载时执行。以下是[校对引擎](/guide/extend/engines)的最小定义。
 
-    Chat->>Conv: 解析 conversationKey 获取 head
-    Conv->>Session: 打开头指针 Session (或新建分支)
-    Conv-->>Chat: 返回或恢复活跃 Agent (LRU 缓存)
-    Chat->>Agent: agent.receive(msg, { when: next / now / quiet })
-    Agent->>Engine: 触发 agent/before-turn
-    loop 多步推理循环 (maxStepsPerTurn = 60)
-        Agent->>Agent: prepareStep 装配提示词分区与可见工具
-        Agent->>Agent: 调用 ctx.ai 推理并并发执行工具 (上限 10)
-        Agent->>Session: 追加 message / mark 条目 (append-only)
-    end
-    Agent->>Engine: 触发 agent/after-turn
-    Agent-->>Chat: 交由渲染与投递管线
+```ts
+import { defineEngine } from '@chatluna/engine'
+import type {} from '@chatluna/prompt'
+
+export default defineEngine({
+  id: 'proofread',
+  label: '校对',
+  apply(ctx) {
+    ctx.prompt.block({
+      id: 'proofread:instructions',
+      zone: 'system',
+      content: '只返回校对后的文字。'
+    })
+  }
+})
 ```
 
-## 追加式会话日志
+`mountEngineSlot()` 在选用 `proofread` 的 Agent 上下文中调用 `apply`。多个 Agent 使用同一引擎时，各自独立注册 `proofread:instructions`。
 
-`ctx.sessions`（`@chatluna/session`）维护严格按单调序号 `n` 递增的只追加条目流（`SessionEntry`），所有修改对话视图的操作都通过追加新条目表达，绝不原地覆写历史：
+这个区别也适用于工具。内置的[编码引擎](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/engine/coding/src/index.ts)在自己的上下文上挂载编码工具和命令工具。这样就算两个引擎都使用相同的模型，它们提供给模型的工具也可以不同。
 
-| 条目类型 | 职责 | 读写行为 |
-| :--- | :--- | :--- |
-| `message` | 用户、助手、工具调用与工具结果消息 | 直接参与上下文投影与界面展示 |
-| `cut` | 压缩截断点与摘要指针 | 改变后续上下文读取起点，原历史记录完整保留供回放 |
-| `mark` | 系统内部状态标记（路由、机器绑定、子代理记录、跳过原因） | 不发给模型；通过 `ctx.sessions.retain()` 声明的标记在截断后仍保留于内存 |
+## 引擎作用域 {#scope}
 
-为防止超长系统提示词与大型工具定义反复写入数据库，`@chatluna/session-persistence-database` 在 `BlobStore` 中按内容 SHA-256 哈希去重外置系统快照、工具 Schema 与超过阈值（默认 `64 KiB`）的溢出载荷至 `data/chatluna/blobs/`。任意非持有方读取历史（如搜索或请求重建）必须调用 `ctx.sessions.view()` 获取 `ReadonlySession`，避免与活跃 Agent 产生游标竞争。
-
-## 会话指针缓存
-
-`ctx.conversations`（`@chatluna/conversations`）负责管理逻辑会话键（`conversationKey`）与物理 `SessionId` 之间的指针映射及内存池：
-
-- **无损切换**：`/new`、`/archive` 与 `/fork` 只生成新 `Session` 并移动 `head` 指针，旧会话仍可随时在列表或网页端翻阅与恢复。
-- **两级缓冲与淘汰**：`head` 索引默认缓存 `1000` 条，目录元数据通过 `flushDelay`（默认 `1` 秒）批量合并落盘；内存中最多常驻 `maxLiveSessions = 64` 个活跃会话，空闲满 `idleEvictMinutes = 10` 分钟自动驱逐释放内存，再次收到消息时自动从数据库恢复。
-
-## 四类引擎
-
-`ctx.agents` 负责维护每个活跃会话的收件箱调度（`next` 下一轮、`now` 步间插队、`quiet` 静默入队）、步数限制（`maxStepsPerTurn = 60`）、并发工具上限（`maxParallelToolCalls = 10`）以及 `prepareStep` / `stopWhen` 钩子链。具体对话性格与工作流则交由可插拔的引擎（`ctx.engines`）决定：
-
-| 引擎 ID | 名称 | 核心特性与边界 |
-| :--- | :--- | :--- |
-| `agent` | 对话 | 默认通用引擎：开放工具与路由自由组合，适用于日常助手与多模态问答 |
-| `coding` | 编码 | 面向仓库检索、文件编辑与命令验证：超长输出自动转存，拒绝加载世界书预设 |
-| `character` | 伪装 | 拟人角色引擎：挂接心情/好感度状态、作息节律、主动插话与元素输出协议 |
-| `setup` | 人设配置 | 隐藏引擎：仅在首次引导或所有者发送 `/setup` 时通过路由接管对话完成人设访谈 |
-
-引擎配置仅在 Agent 挂载时生效并按引擎 ID 缓存在 Agent 上；切换引擎时会自动修剪不属于新引擎的配置字段，防止旧配置污染校验。为避免父会话的特化工作流干扰独立子任务，子代理不会继承父引擎的自定义 `flow`，而是回退到通用引擎。
-
-## 伪装四阶段流水线
-
-`character` 引擎通过 `agent/before-turn`、`prepareStep` 与 `agent/after-turn` 构建出清晰的四阶段执行流水线，并在每轮结束后记录各阶段耗时（`timings`）：
+`mountEngineSlot()` 先解析配置，再应用工具筛选、预设、`prepareStep` 和停止条件。引擎自身的 `apply` 及通过 `ctx.engines.extend()` 注册的扩展放在可单独替换的子插件中。
 
 ```mermaid
-flowchart LR
-    S1["1. 前置拦截<br/>character/before-turn<br/>恢复状态 · 检查作息/禁言/门控"] --> S2["2. 上下文准备<br/>character/prepare<br/>刷新数值与记忆 · 第 1 步注入轮次摘要"]
-    S2 --> S3["3. 生成投递<br/>generate / deliver<br/>解析 message / think / status / silence"]
-    S3 --> S4["4. 结算落盘<br/>character/settle<br/>统计可见回复 · 刷新角色状态 · 记录跳过回执"]
+flowchart TD
+  A[Agent 上下文] --> B[引擎挂载点]
+  B --> P[预设与步骤钩子]
+  B --> E[引擎子插件]
+  E --> X[扩展插件]
 ```
 
-当 `character/before-turn` 判定本轮应跳过，或模型输出 `<silence>` 且无其他动作时，引擎会追加 `turn-skip` 标记并将本轮终态标为 `skipped`，避免无意义的回复污染群聊。
+子插件可以独立卸载。预设发生变化时，运行时可以等到回合边界再更新相关注册，正在执行的工具仍然可以把结果交回原来的步骤。
 
-## 相关页面
+在 `agent/prepare-turn` 阶段，挂载点会检查待切换的预设，必要时重新扫描预设文件。它会比较预设的 ID、类型、加载器、版本和状态，以及引擎扩展的版本。相关内容发生变化时，才卸载旧的子插件，按当前配置重新应用引擎和扩展。外层 Agent 仍然持有原来的会话日志。
 
-- [提示词](./prompts)：了解 `prepareStep` 如何装配静态/动态分区与触发压缩。
-- [核心服务](/api/core-services)：查看 `ctx.conversations`、`ctx.sessions` 与 `ctx.agents` 的接口定义。
+## 预设兼容性 {#presets}
+
+`presets.accept` 描述允许使用的预设类型，`presets.check` 还可以检查一份具体的预设。例如编码引擎接受对话预设，但会检查其中是否带有不支持的世界书内容。发现不兼容的预设时，准备阶段可以接纳本轮输入并直接回复拒绝原因，跳过正常的模型调用。
+
+模板里的 `agent` 是通用对话引擎。启用相应扩展后，`coding` 和 [`character`](./character) 分别提供编码与伪装行为。还有一个隐藏的 `setup` 引擎，初始引导和 `/setup` 可以临时选用它。插件也可以继续注册新的引擎。
+
+阅读源码时可以先看[引擎的定义](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/engine/core/src/index.ts)，再看[挂载与预设切换](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/engine/core/src/mount.ts)和[预设匹配](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/engine/core/src/alignment.ts)。

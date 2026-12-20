@@ -1,100 +1,112 @@
-# 路由命名空间
+# 路由命名空间 {#routing-namespaces}
 
-为插件注册支持按群聊、机器人或用户分层继承与覆写的配置命名空间，并自动接入控制台「场景规则」页面。
+**路由命名空间** (Namespace) 定义一组可以按会话配置的字段。插件通过 `ctx.routing.define()` 注册命名空间，再通过 `ctx.routing.get()` 读取当前会话的生效值。
 
-## 定义命名空间
-
-通过 `ctx.routing.define()` 注册命名空间，并借助模块增强扩展 `@chatluna/routing` 的 `RuleValueMap`，使读取配置具备完整的 TypeScript 类型：
+例如，[第一个插件](../develop/first-plugin#adding-configuration)从 `config.greeting` 读取固定的问候语。要允许不同群聊使用各自的问候语，可以将这个字段移到 `greetings` 命名空间中。
 
 ```ts
-import type { Context } from 'cordis'
-import { type InferOutput, Schema } from '@chatluna/schema'
-import '@chatluna/routing'
+const { greeting } = ctx.routing.get(session, 'greetings')
+```
 
-const WelcomeSettings = Schema.object({
-  enabled: Schema.boolean().default(false).label('启用欢迎语'),
-  message: Schema.string().default('欢迎加入对话').label('欢迎文本')
-}).label({ zh: '迎新设置', en: 'Welcome' })
+每条[场景规则](/manual/usage/rules)都可以覆盖 `greetings` 中的部分字段。路由服务负责选择匹配的规则并合并配置。
+
+## 注册命名空间 {#registering-settings}
+
+以下代码替换问候插件的入口。将 `@chatluna/routing` 添加到开发依赖中，并在 `inject` 中声明插件所需的 `routing` 和 `koishi` 服务。
+
+```ts [src/index.ts]
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+import type {} from '@chatluna/routing'
+import { Schema, type InferOutput } from '@chatluna/schema'
+
+export const Greetings = Schema.object({
+  greeting: Schema.string().default('你好').label('问候语'),
+  punctuation: Schema.enum(['！', '。']).default('！').label('句末标点')
+}).label({ zh: '问候', en: 'Greetings' })
 
 declare module '@chatluna/routing' {
   interface RuleValueMap {
-    welcome: InferOutput<typeof WelcomeSettings>
+    greetings: InferOutput<typeof Greetings>
   }
 }
 
-export const name = 'welcome-routing'
-export const inject = ['routing'] as const
+export const name = 'hello'
+export const inject = ['routing', 'koishi']
 
 export function apply(ctx: Context) {
-  ctx.routing.define('welcome', {
-    schema: WelcomeSettings,
-    ui: { tab: 'rules.capabilities', order: 60 },
+  ctx.routing.define('greetings', {
+    schema: Greetings,
+    ui: { tab: 'rules.plugins', order: 30 },
     applies: 'live'
+  })
+
+  ctx.command('hello [target:string]').action(({ session }, target = '世界') => {
+    if (!session) return
+    const { greeting, punctuation } = ctx.routing.get(session, 'greetings')
+    return greeting + '，' + target + punctuation
   })
 }
 ```
 
-| 参数 | 说明 |
-| --- | --- |
-| `schema` | 命名空间配置构型，用于合并默认值、校验输入与渲染场景规则表单 |
-| `ui.tab` | 挂载的标签页（内置包括 `rules.basic`、`rules.reply`、`rules.capabilities`、`rules.safety`、`rules.plugins` 等） |
-| `ui.place` | 设为 `'page'` 时生成独立子页面 `/routing/<ns>`；设为 `'/path'` 时跳转自定义 WebUI 路由 |
-| `applies` | `'live'`（立即生效）或 `'session'`（新会话生效），用于在控制台提示生效时机 |
-| `merge` | `'deep'`（默认，对象递归合并、数组替换）或 `'replace'` |
+加载插件后，在「配置 → 对话设置 → 插件」中选择一个群聊，将「问候语」改为「晚上好」并保存。在该群发送 `/hello 小明`，插件会回复「晚上好，小明！」。
 
-如果需要独立的大标签页，可先调用 `ctx.routing.tab({ id: 'welcome', order: 80 })`，再在 `define` 中指定 `ui: { tab: 'welcome' }`。
+`ctx.routing.define()` 注册了 `greetings`。它的第二个参数中，`schema` 指定了这组设置的[构型](../plugin/schema)，`ui` 指定了[表单显示的位置](./routing-views)，`applies` 则告诉控制台这些设置何时生效。
 
-## 读取规则值
+通过模块增强扩展 `RuleValueMap` 后，TypeScript 可以根据 `Greetings` 推断 `ctx.routing.get(session, 'greetings')` 的返回类型。
 
-处理消息或对话请求时，不要直接读取数据库或配置文件，统一调用 `ctx.routing.get(session, ns)`（也可传入 `RoutingSubject`）：
+## 配置继承 {#reading-settings}
+
+在全局规则中将「句末标点」改为句号，再次执行同一条指令，回复变为「晚上好，小明。」。群聊规则只覆盖了 `greeting`，因此标点仍然继承全局值。
+
+默认的 `merge: 'deep'` 会递归合并对象，数组则整体替换。对于必须成组使用的字段，可以指定 `merge: 'replace'`，让后一条匹配的规则替换整个命名空间的值。
+
+`ctx.routing.get()` 返回合并后的只读结果，缺少的字段由构型补上默认值。示例在每次执行指令时读取配置，因此使用 `applies: 'live'`。只在会话创建时读取配置的插件应使用 `applies: 'session'`。
+
+## 更新规则 {#updating-a-rule}
+
+`ctx.routing.patch()` 只修改指定规则中列出的字段。将字段设为 `undefined` 可以移除当前规则的覆盖值，恢复继承。
+
+例如，以下函数移除当前规则的问候语，保留该规则中单独指定的句末标点。
 
 ```ts
-const settings = ctx.routing.get(session, 'welcome')
-if (settings.enabled) {
-  await session.send(settings.message)
+async function resetGreeting(ruleId: string, revision: number) {
+  await ctx.routing.patch(ruleId, 'greetings', {
+    greeting: undefined
+  }, { revision })
 }
 ```
 
-`ctx.routing.get()` 会从 `global` 规则起按匹配优先级逐层合并，尊重路径锁（`locked`），并补齐 Schema 默认值后返回冻结对象。
+在 `apply` 中定义该函数。`ruleId` 是目标规则的 ID，`revision` 是开始编辑时通过 `ctx.routing.rule(ruleId)` 取得的版本号。
 
-## 条件谓词
+如果这期间有人保存过同一条规则，旧版本的提交就会得到 `CONFLICT`。这时可以重新读取规则，让用户确认要保留哪些改动。要创建一条新规则，请使用 [`ctx.routing.save()`](./predicates#creating-a-rule)。
 
-当规则需要匹配自定义的运行时条件时，使用 `ctx.routing.predicate()` 注册轻量级同步判断器：
+## 配置视图 {#placement}
 
-```ts
-ctx.routing.predicate('welcome:work-hours', {
-  evaluate: () => {
-    const hour = new Date().getHours()
-    return hour >= 9 && hour < 18
-  }
-})
-```
+默认情况下，控制台依据 `schema` 生成表单。通过[路由配置视图](./routing-views)可以注册标签页、拆分字段或生成独立页面。需要自定义交互时，可以在客户端[嵌入会话表单](./routing-webui#plugin-tab)。
 
-自定义谓词不会进入按会话身份缓存的静态匹配分支，因此 `evaluate` 必须保持同步、快速且无副作用。
+## 字段迁移 {#migrations}
 
-## 规则迁移
-
-当命名空间字段结构发生不兼容变更时，在 `define` 中递增 `version` 并提供 `migrate` 步进函数：
+字段重命名时，可以提高命名空间的 `version`，并提供相应的迁移函数。下例将版本从默认的 `1` 提升到 `2`，把已有规则中的 `text` 迁移到 `greeting`。
 
 ```ts
-ctx.routing.define('welcome', {
-  schema: WelcomeSettings,
+ctx.routing.define('greetings', {
+  schema: Greetings,
   version: 2,
   migrate: {
-    2: (rule) => {
-      // 将 rule.values['welcome'] 从 v1 升级到 v2
+    2(rule) {
+      const value = rule.values['greetings']
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return
+      if (typeof value['text'] === 'string') {
+        value['greeting'] ??= value['text']
+        delete value['text']
+      }
+      rule.locked = rule.locked.map((key) =>
+        key === 'greetings.text' ? 'greetings.greeting' : key
+      )
     }
   }
 })
 ```
 
-## 注意事项
-
-- Schema 中声明的 `.default()` 是运行时默认值的唯一来源，请勿在读取代码里写与 Schema 冲突的兜底值。
-- 当命名空间需要同时挂载于「设置」页面时，可在 `ctx.schemas.section({ surface: 'settings', key: 'welcome', ... })` 中复用同一命名空间键。
-
-## 下一步
-
-- [配置构型](../plugin/schema)
-- [执行引擎](./engines)
-- [消息管线](/architecture/chat-pipeline)
+迁移函数会逐条收到规则的副本。这里保留了已经设置的新值，也更新了原来锁定的字段路径。用户从版本 1 直接升级到版本 3 时，路由服务会按顺序调用 `migrate[2]` 和 `migrate[3]`，再根据新构型检查结果。

@@ -1,71 +1,84 @@
-# 插件测试
+# 插件测试 {#testing-plugins}
 
-使用 Vitest 组装真实 Cordis 服务与假提供商，在不依赖外部网络的前提下验证插件行为与生命周期清理。
+测试[词典插件](./tools)时，可以通过 `ctx.tools.execute()` 指定工具名和参数，直接检查参数校验、工具返回值和错误处理。
 
-## 运行命令
+## 测试一个工具 {#testing-a-tool}
 
-在源码工作区中，修改源码后先构建产物再执行单元测试：
+我们使用 [Vitest](https://vitest.dev/) 来运行测试。在词典插件的目录下安装它。
+
+```sh
+yarn add -D vitest
+```
+
+在 `src` 旁新建一个 `tests` 目录。先来测试一次正常的查词。
+
+```ts [tests/dictionary.test.ts]
+import { expect, test } from 'vitest'
+import { Context } from 'cordis'
+import ToolsService from '@chatluna/tool'
+import * as dictionary from '../src/index.js'
+
+test('查询词典中的「朔」', async (t) => {
+  const ctx = new Context()
+  t.onTestFinished(() => ctx.fiber.dispose())
+
+  await ctx.plugin(ToolsService)
+  const plugin = await ctx.plugin(dictionary)
+
+  const result = await ctx.tools.execute({
+    name: 'lookup_word',
+    args: { word: '朔' }
+  })
+  expect(result).toMatchObject({
+    ok: true,
+    value: { word: '朔', meaning: '月球和太阳的地心视黄经相同的时刻。' }
+  })
+
+  await plugin.dispose()
+  expect(ctx.tools.list().some(tool => tool.name === 'lookup_word')).toBe(false)
+})
+```
+
+```sh
+yarn vitest run tests/dictionary.test.ts
+```
+
+测试中两次调用 `dispose()` 的作用范围不同。
+
+- `plugin.dispose()` 卸载词典插件。此时工具服务仍然可用，因而我们可以调用 `list()` 确认 `lookup_word` 已经被移除了。
+- `ctx.fiber.dispose()` 销毁整个[上下文](../plugin/lifecycle#cleanup)，包括工具服务。把它放在 `onTestFinished()` 里，即使前面的断言失败了，Vitest 也会调用它。
+
+## 测试参数校验 {#invalid-arguments}
+
+在 `await plugin.dispose()` 之前加入以下断言，检查缺少必填参数时的返回值。
+
+```ts
+const missing = await ctx.tools.execute({ name: 'lookup_word', args: {} })
+expect(missing).toMatchObject({
+  ok: false,
+  error: { code: 'INVALID_ARGS' }
+})
+```
+
+缺少 `word` 时，工具服务在执行 `run()` 之前就返回校验错误。下面再传入一个格式正确、但词典中未收录的词。
+
+```ts
+const unknown = await ctx.tools.execute({
+  name: 'lookup_word',
+  args: { word: '弦月' }
+})
+expect(unknown).toMatchObject({ ok: true, value: { meaning: null } })
+```
+
+这次校验通过，`run()` 返回的对象中 `meaning` 为 `null`。直接调用 `run()` 会跳过工具服务的参数校验，因此只能覆盖后一种情况。
+
+:::details 在 ChatLuna 源码仓库中运行测试
+源码仓库的 Vitest 配置会收集 `tests/unit/` 等目录下的测试。在仓库根目录运行以下命令，可以构建各个包并执行单元测试。
 
 ```sh
 yarn build
 yarn test:unit
 ```
 
-只运行单个测试文件时直接传入路径：
-
-```sh
-yarn vitest run tests/unit/my-plugin.test.ts
-```
-
-## 编写单元测试
-
-测试时新建独立的 Cordis `Context`，只挂载被测插件及其真实依赖，并在 `t.onTestFinished` 中销毁根上下文：
-
-```ts
-import assert from 'node:assert/strict'
-import { test } from 'vitest'
-import { Context } from 'cordis'
-import AIService from '@chatluna/ai-runtime'
-import { createMockProvider } from '@chatluna/provider-mock'
-import { ModelId, ProviderId } from '@chatluna/symbol'
-
-test('calls mock model and disposes cleanly', async (t) => {
-  const ctx = new Context()
-  t.onTestFinished(() => ctx.fiber.dispose())
-
-  await ctx.plugin(AIService)
-  const off = ctx.ai.provide(
-    ProviderId('mock'),
-    createMockProvider({
-      id: 'mock',
-      script: { parts: [{ type: 'text-delta', text: 'ok' }, { type: 'finish', reason: 'stop' }] }
-    })
-  )
-  t.onTestFinished(off)
-
-  const bound = await ctx.ai.model('chat', 'mock:gpt-test').bind()
-  const parts: string[] = []
-  for await (const part of bound.call({ messages: [] })) {
-    if (part.type === 'text-delta') parts.push(part.text)
-  }
-  assert.equal(parts.join(''), 'ok')
-})
-```
-
-## 常见边界覆盖
-
-- **行为与错误分支**：使用 `createMockProvider` 注入 `throwError` 或分段 `parts`，验证重试、降级与错误提示。
-- **生命周期清理**：卸载插件或调用 `dispose()` 后，验证监听器、工具定义与路由规则均已移除。
-- **定时与超时逻辑**：使用 `vi.useFakeTimers()` 推进时间，不要用真实 `setTimeout` 等待，避免测试变慢或偶发抖动。
-
-## 注意事项
-
-- 不要在多个 `test()` 之间共享同一个 `Context` 实例，否则前一用例的插件与事件监听器会污染后续断言。
-- 单元测试中不要连接真实模型 API 或公网服务，网络边界一律使用 `@chatluna/provider-mock` 或本地内存实现替换。
-- 提交代码前同步运行工作区检查：`yarn lint && yarn lint:repo && yarn typecheck && yarn test:unit`。
-
-## 下一步
-
-- [模型提供商](./provider)
-- [工具开发](./tools)
-- [环境搭建](../develop/setup)
+只想运行某个文件时，可以给 Vitest 传入路径，例如 `yarn vitest run tests/unit/ai-core.test.ts`。
+:::

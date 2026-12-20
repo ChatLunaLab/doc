@@ -56,8 +56,8 @@
     font-optical-sizing: auto;
 }
 
-/* Clean screenshot framing for documentation images (excludes badges/icons) */
-.vp-doc img:not(.badge):not([src*="shields.io"]):not([src*="badge"]):not([class*="icon"]):not([width="16"]):not([width="20"]) {
+/* Clean screenshot framing for Markdown documentation images (excludes theme/sponsor/chat components) */
+.vp-doc :where(p, figure, li) > img:not(.badge):not([src*="shields.io"]):not([src*="badge"]):not([class*="icon"]):not([width="16"]):not([width="20"]) {
     display: block;
     margin: 20px auto;
     border-radius: 10px;
@@ -66,7 +66,7 @@
     background-color: var(--vp-c-bg-soft);
 }
 
-.dark .vp-doc img:not(.badge):not([src*="shields.io"]):not([src*="badge"]):not([class*="icon"]):not([width="16"]):not([width="20"]) {
+.dark .vp-doc :where(p, figure, li) > img:not(.badge):not([src*="shields.io"]):not([src*="badge"]):not([class*="icon"]):not([width="16"]):not([width="20"]) {
     border-color: var(--vp-c-divider);
     box-shadow: 0 8px 28px -8px rgb(0 0 0 / 45%), 0 1px 3px rgb(0 0 0 / 30%);
 }
@@ -87,13 +87,12 @@
     background-color: var(--vp-c-bg-soft);
     text-decoration: none;
     color: inherit;
-    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .vp-doc .doc-card:hover {
     border-color: var(--vp-c-brand-1);
     background-color: var(--vp-c-bg-elv);
-    transform: translateY(-1px);
     text-decoration: none;
 }
 

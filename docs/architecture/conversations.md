@@ -1,0 +1,53 @@
+# 会话管理 {#conversations}
+
+会话键 (`conversationKey`) 决定哪些输入共享上下文。当前指针 (`head`) 将会话键映射到一份具体的[会话日志](./session)，由 `sessionId` 标识。切换对话时，指针改变，会话键可以保持不变。
+
+## 从路由到会话键 {#keys}
+
+一条消息来自哪个平台、哪个机器人、哪个频道，决定了它的来源路由。下面用 `R` 简写同一个群的 `routeId`，用 `alice` 和 `bob` 表示两位群成员。
+
+```text
+shared      R
+personal    R:user:alice
+personal    R:user:bob
+加上通道    R:user:alice:lane:work
+```
+
+在默认通道中，`shared` 直接沿用路由 ID。`personal` 还要追加发送者 ID，因此同一群里的两个人可以各自执行 `/new`。对于非默认通道，ChatLuna 在结果后面追加 `:lane:` 和通道名。
+
+`custom` 根据模板生成会话键。`conversationKeyOf()` 展开模板字段，对结果取摘要并添加 `custom:` 前缀。例如 `{platform}:{selfId}:{userId}` 省略群和频道标识，同一用户在同一机器人下的不同群聊中可以共享会话。
+
+`ChatChannel.routes` 保存映射到同一会话键的来源路由集合。会话键决定上下文的归属，当前消息的来源路由决定回复的投递目标。
+
+## 指针切换 {#new-session}
+
+`ctx.conversations` 维护着会话键和当前日志之间的对应关系。在启用了数据库的实例里，`chatluna_conversations.headSessionId` 记录了这个键目前指向的日志，`chatluna_sessions` 则索引了可以查阅的各段历史。
+
+执行普通的 `/new` 时，指令会调用 `ctx.chat.reset()`。在同一个会话的串行任务中，`ChatDispatch.reset()` 先分配新的 ID，移动当前指针，接着释放原来的活跃实例，并发出 `chat/reset`。
+
+```mermaid
+flowchart LR
+  K[会话键 R] -.切换前.-> A[日志 s1]
+  K -->|切换后| B[日志 s2]
+  A --> M[已有消息]
+  B --> N[新的输入]
+```
+
+[平台历史回填](./activation#backfill)可以将群里的旧消息带入新会话。`/new -c` 会在移动指针**之前**先向新日志写入 `chat/history-since`，让回填跳过这个时间点之前的平台消息。
+
+### 历史管理 {#branches}
+
+归档指令先开始新会话，再给旧会话设置 `archivedAt`。顺序很重要。通常，`archive()` 会拒绝归档还被用作当前指针的会话。
+
+[分支](./session#branch)允许两份日志共享同一段历史。`fork()` 按指定位置创建子日志，成功后才把指针移到子日志。`switch()` 则把指针移到已有的日志。
+
+## 缓存淘汰 {#eviction}
+
+`ConversationsService` 分别缓存会话指针和活跃对象。按键读取当前指针无需启动 Agent。
+
+- `heads` 默认缓存最近使用的 1000 个会话指针。读取指针会更新它在缓存中的位置。
+- `sessionEntries` 保存已经打开的会话。默认的 `maxLiveSessions` 为 64，空闲回收默认开启，空闲时间为 10 分钟。
+
+`maxLiveSessions` 是回收目标。`canEvict()` 只允许回收空闲、没有待处理输入且没有待审批问题的 Agent。所有候选都在执行任务时，活跃会话数可以暂时超过目标值。回收释放内存对象，后续输入可通过指针重新打开原日志。
+
+参见[会话键的计算](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/binding.ts)、[切换会话](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/dispatch.ts)和[ConversationsService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/conversations/core/src/service.ts)。

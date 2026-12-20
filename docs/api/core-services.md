@@ -1,157 +1,77 @@
-# 核心服务
+# 服务索引 {#core-services}
 
-核心服务由内核包直接挂载到 Cordis 上下文，承担会话索引、追加式日志、Agent 循环、模型运行时、提示词、路由与预设管理。
+:::info 参考
+ChatLuna 的服务注入基于 Cordis。关于服务声明和上下文提供的通用属性，请参阅以下文档。
 
-## 服务总览
+- [Cordis 服务](https://cordis.dev/reference/cordis/cordis/service)
+- [Koishi 上下文](https://koishi.chat/zh-CN/api/core/context.html)
+:::
 
-| 上下文属性 | 所属包 | 核心职责 |
-| :--- | :--- | :--- |
-| `ctx.conversations` | `@chatluna/conversations` | 会话键到 `SessionId` 头指针映射、分页目录与活跃 Agent 缓存 |
-| `ctx.sessions` | `@chatluna/session` | 只追加会话日志（`message` / `cut` / `mark`）、只读视图与分支 |
-| `ctx.agents` | `@chatluna/agent` | Agent 生命周期注册、收件箱循环、`prepareStep` 与 `stopWhen` |
-| `ctx.ai` / `ctx.chatluna` | `@chatluna/ai-runtime` / `@chatluna/core` | 七模态模型驱动注册、解析绑定与 `ask` / `chat` 等易用动词 |
-| `ctx.prompt` | `@chatluna/prompt` | `system` / `context` / `input` 三区装配、模板变量与环境贡献 |
-| `ctx.routing` | `@chatluna/routing` | 分层命名空间定义、规则存取、身份/谓词匹配解析 |
-| `ctx.presets` | `@chatluna/preset` | 预设目录扫描、预览、乐观锁保存与旧格式迁移 |
-
-## `ctx.conversations`（`@chatluna/conversations`）
-
-| 方法 / 事件 | 签名或说明 |
-| :--- | :--- |
-| `head(key, options?)` | 解析或创建逻辑会话键对应的当前 `SessionId` 头指针 |
-| `current(key)` | 查询当前 `ConversationHead`（`sessionId` 与 `presetId`） |
-| `reset(key, next)` / `switch(key, to)` | 将头指针切换至新会话或已有会话 |
-| `fork(key, options?)` | 从当前头会话分叉新 `SessionId`（支持指定条目序号 `at`） |
-| `history(key, page?)` / `list(filter?)` | 分页查询会话历史与目录索引 |
-| `archive(sessionId)` / `unarchive(sessionId)` | 归档或恢复指定会话 |
-| `setPreset(key, presetId)` | 更新当前会话绑定的预设 |
+服务由插件提供。将服务名写入 `inject`，通过 `ctx` 上的同名属性访问服务。TypeScript 项目还需引入服务所在包的类型声明。
 
 ```ts
+import type { Context } from 'cordis'
+import type {} from '@chatluna/conversations'
+
 export const inject = ['conversations']
 
-export async function resetChat(ctx: Context, key: string) {
-  const childId = await ctx.conversations.fork(key, { title: '分支对话' })
-  await ctx.conversations.switch(key, childId)
-}
-```
-
-## `ctx.sessions`（`@chatluna/session`）
-
-| 方法 / 事件 | 签名或说明 |
-| :--- | :--- |
-| `open(id, options?)` / `create(id?, options?)` | 打开或新建可写 `Session` 实例 |
-| `view(id)` | 打开无写锁的 `ReadonlySession` 视图（安全回放或搜索） |
-| `branch(source, at?, options?)` | 基于源会话序号 `at` 派生子分支（触发 `chatluna/session-branch`） |
-| `define(name, schema)` / `retain(name, options?)` | 注册 `mark` 校验 Schema，或声明在 `cut` 后保留内存中的 `mark` |
-| `head(id)` / `updateTitle(id, title)` / `delete(id)` | 查询头摘要、重命名或删除会话 |
-
-```ts
-export const inject = ['sessions']
-
-export async function readRecent(ctx: Context, sessionId: string) {
-  const ro = await ctx.sessions.view(sessionId)
-  return ro ? ro.messages() : []
-}
-```
-
-## `ctx.agents`（`@chatluna/agent`）
-
-| 方法 / 事件 | 签名或说明 |
-| :--- | :--- |
-| `open(sessionId, options, at?)` / `create(...)` | 按 `SessionId` 打开或新建活跃 `Agent` |
-| `spawn(input)` | 创建一次性或隔离模型/工具的派生 `Agent` |
-| `get(sessionId)` | 获取内存中已加载的活跃 `Agent` |
-| `prepareStep(fn, options?)` / `stopWhen(cond)` | 挂载每步上下文装配钩子与自定义停止条件 |
-| 事件 `agent/before-step` / `agent/before-turn` / `agent/after-turn` | 拦截单步或单轮执行前后状态 |
-| 事件 `chatluna/agent-open` / `chatluna/agent-close` / `chatluna/agent-status` | 监听 Agent 启停与空闲状态变化 |
-
-```ts
-export const inject = ['agents']
-
 export function apply(ctx: Context) {
-  ctx.agents.stopWhen(({ stepNumber }) => stepNumber >= 10)
+  const active = ctx.conversations.lives()
+  ctx.logger.info('active sessions: %d', active.length)
 }
 ```
 
-## `ctx.ai` / `ctx.chatluna`（`@chatluna/ai-runtime`）
+`inject` 只声明依赖。只有实例已加载对应插件并提供服务，依赖它的插件才会启动。`ctx.slots` 属于浏览器端的上下文。
 
-| 接口 | 说明 |
-| :--- | :--- |
-| `ctx.ai.provide(id, provider)` | 注册模型提供商驱动，返回带 `replace()` 与 `dispose()` 的句柄（归属当前 Fiber） |
-| `ctx.ai.use(interceptor)` | 注册 `before` / `around` / `after` 模型调用拦截器 |
-| `ctx.ai.degrade(rule)` / `ctx.ai.capsWith(hook)` | 注册模型能力降级规则与动态能力覆写 |
-| `ctx.chatluna.ask(options)` / `chat(options)` / `extract(options)` | 由 `@chatluna/ai-runtime/ops` 注入的便捷单次调用动词（返回可 `await` 或流式读取的 `Run`） |
-| `ctx.chatluna.embed` / `rerank` / `draw` / `speak` / `listen` / `decide` / `judge` | 对应模态的单次调用动词 |
-| 事件 `ai/unavailable` / `ai/providers-change` | 提供商缺失回退钩子与注册表变更通知 |
+## 框架接口 {#framework}
 
-```ts
-export const inject = ['chatluna']
+- [Cordis 插件上下文](./cordis)
+- [Koishi 指令注册](./commands)
+- [平台事件对象](./platform-session)
+- [Satori 适配器](./adapters)
 
-export async function summarize(ctx: Context, text: string) {
-  const result = await ctx.chatluna.ask({
-    model: '@small',
-    prompt: `用一句话概括：\n${text}`,
-    maxOutputTokens: 200,
-  })
-  return result.text
-}
-```
+服务页中的类型签名省略了接收对象。例如，`current(key: string)` 的调用形式是 `ctx.conversations.current(key)`。返回 `Disposable` 的注册方法可通过调用返回值提前注销。
 
-## `ctx.prompt`（`@chatluna/prompt`）
+## 内核服务 {#core}
 
-| 方法 / 事件 | 签名或说明 |
-| :--- | :--- |
-| `block(decl)` | 向 `system`、`context` 或 `input` 区注册提示词片段 |
-| `variable(decl, provider)` | 注册模板变量；必须声明 `mutable` 与允许的 `zones` |
-| `environment(contributor)` | 注入环境属性贡献者 |
-| 事件 `prompt/variables` | 变量注册表变更通知 |
+- [`ctx.agents`](./agents)　代理服务，`@chatluna/agent`
+- [`ctx.ai`](./ai)　模型运行时，`@chatluna/ai-runtime`
+- [`ctx.chat`](./chat)　聊天服务，`@chatluna/chat`
+- [`ctx.chat_observer`](./observer)　消息观察器，`@chatluna/chat-observer`
+- [`ctx.chatluna`](./chatluna)　ChatLuna 服务，`@chatluna/core`
+- [`ctx.chatluna_adapters`](./adapters)　平台适配器，`@chatluna/platform`
+- [`ctx.chatluna_config`](./config)　插件配置，`@chatluna/runtime-config`
+- [`ctx.chatluna_interaction`](./interaction)　交互服务，`@chatluna/interaction`
+- [`ctx.chatluna_providers`](./providers)　提供商配方，`@chatluna/provider-registry`
+- [`ctx.chatluna_server`](./server)　认证服务，`@chatluna/server`
+- [`ctx.chatluna_storage`](./files)　临时文件，`@chatluna/storage-files`
+- [`ctx.chatluna_webui`](./webui)　控制台服务，`@chatluna/ui-server`
+- [`ctx.compaction`](./compaction)　上下文压缩，`@chatluna/compaction`
+- [`ctx.conversations`](./conversations)　会话服务，`@chatluna/conversations`
+- [`ctx.database`](./database)　数据库服务，`@cordisjs/plugin-database`
+- [`ctx.engines`](./engines)　执行引擎，`@chatluna/engine`
+- [`ctx.model_selection`](./model-selection)　模型选择，`@chatluna/agent-model-selection`
+- [`ctx.permissions`](./permissions)　权限服务，`@chatluna/permission`
+- [`ctx.presets`](./presets)　预设服务，`@chatluna/preset`
+- [`ctx.prompt`](./prompt)　提示词渲染，`@chatluna/prompt`
+- [`ctx.routing`](./routing)　消息路由，`@chatluna/routing`
+- [`ctx.sessions`](./sessions)　会话存储服务，`@chatluna/session`
+- [`ctx.tools`](./tools)　工具服务，`@chatluna/tool`
+- [`ctx.trace`](./trace)　调用追踪，`@chatluna/trace`
+- [`ctx.transform`](./transform)　消息转换器，`@chatluna/transform`
 
-```ts
-export const inject = ['prompt']
+## 扩展插件服务 {#plugins}
 
-export function apply(ctx: Context) {
-  ctx.prompt.block({
-    id: 'my-plugin:tone',
-    zone: 'system',
-    order: 120,
-    content: '回答简洁，优先给结论。',
-  })
-}
-```
+- [`ctx.background`](./background)　后台任务，`@chatluna/background`
+- [`ctx.computer`](./computer)　执行环境，`@chatluna/computer`
+- [`ctx.mcp`](./mcp)　MCP 客户端，`@chatluna/mcp`
+- [`ctx.memory`](./memory)　长期记忆，`@chatluna/memory`
+- [`ctx.schedule`](./schedule)　定时任务，`@chatluna/schedule`
+- [`ctx.search`](./search)　联网搜索，`@chatluna/search`
+- [`ctx.skills`](./skills)　技能服务，`@chatluna/skill`
+- [`ctx.subagents`](./subagents)　子代理，`@chatluna/subagent`
+- [`ctx.vector`](./vector)　向量检索，`@chatluna/vector`
 
-## `ctx.routing`（`@chatluna/routing`）
+## 客户端服务 {#client}
 
-| 方法 / 事件 | 签名或说明 |
-| :--- | :--- |
-| `define(ns, options)` / `view(ns, options)` / `tab(input)` | 注册命名空间校验构型、UI 视图与设置页签 |
-| `resolve(input)` / `get(subject, ns)` | 按匹配输入解析完整生效配置或读取单命名空间值 |
-| `save(input)` / `patch(id, ns, patch)` / `remove(id)` / `reorder(ids)` | 持久化新增、修补、删除或重排路由规则 |
-| 事件 `chatluna/rules-change` | 规则树更新并完成缓存失效后触发 |
-
-```ts
-export const inject = ['routing']
-
-export function apply(ctx: Context) {
-  const modelRule = ctx.routing.get({ platform: 'web', isDirect: true }, 'chat.model')
-  ctx.logger.info('default model: %s', modelRule.model)
-}
-```
-
-## `ctx.presets`（`@chatluna/preset`）
-
-| 方法 / 事件 | 签名或说明 |
-| :--- | :--- |
-| `kind(decl)` / `loader(decl)` | 注册自定义预设类型或文件解析器 |
-| `contribute(preset)` | 由插件贡献只读内置预设 |
-| `list(kind?)` / `get(id)` / `source(id)` / `raw(id)` | 查询预设清单、源码文本（含乐观锁 `revision`）或原始字节 |
-| `save(id, text, revision, actor?)` / `create(...)` / `remove(...)` | 带并发冲突检测的持久化读写 |
-| 事件 `presets/change` | 预设目录增删改通知 |
-
-```ts
-export const inject = ['presets']
-
-export function apply(ctx: Context) {
-  const all = ctx.presets.list()
-  ctx.logger.info('loaded %d presets', all.length)
-}
-```
+- [`ctx.slots`](./slots)　客户端插槽，`@chatluna/ui-client/client`

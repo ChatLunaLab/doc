@@ -1,83 +1,65 @@
-# 常见问题（FAQ）
+# 常见问题 {#frequently-asked-questions}
 
-本页汇总安装、运行环境、平台接入、数据备份与远程访问中的常见问题。
+## 使用 ChatLuna 需要安装 Koishi 吗？ {#koishi}
 
-## 运行环境
+ChatLuna v2 可以独立运行。它基于 Cordis 4，内置了管理模型和插件的[控制台](/manual/usage/webui)，也提供了可以直接和模型对话的[聊天窗口](/manual/usage/chat)。
 
-### 必须使用命令行安装吗？
+如果你已经在 Koishi 里安装了 ChatLuna，使用的就是 v1。这个版本的使用说明可以在 [v1 文档](https://v1.chatluna.chat)中找到。
 
-不需要。个人电脑优先推荐使用[桌面客户端（Full 版）](/manual/starter/desktop)，内置 Node.js 26 与完整运行模板，安装后打开即可免密自动进入初始化向导。服务器环境推荐使用 [Docker 部署](/manual/starter/docker)，有原生多实例运维或插件开发需求时再选择[命令行（CLI）](/manual/starter/cli)或[从源码运行](/manual/starter/source)。启动后绝大多数日常配置都在控制台界面中完成。
+## 原来的房间能带到 v2 吗？ {#v1-rooms}
 
-当前处于封闭内测阶段，获取桌面端安装包、内测仓库与私有镜像权限请填写[内测报名问卷](https://wj.qq.com/s2/28498345/j60d/)。
+不能。v1 的房间、成员、绑定关系和历史对话都保留在旧实例里。你可以导出聊天记录供日后阅读，也可以把写过的对话和伪装预设转换为 v2 的 Markdown 预设。具体步骤见[从 v1 迁移](/manual/ops/migration)。
 
-### 运行需要什么版本的 Node.js？
+## 我需要会写代码吗？ {#getting-started}
 
-- **命令行（CLI）与从源码运行**：需要 **Node.js 24** 及以上版本（推荐 **Node.js 26 LTS**）。
-- **桌面客户端**：**Full 版**已内置 Node.js 26 与 Yarn `4.18.1`，无需在系统安装任何 Node.js；**Lite 版**支持复用本机 Node.js（`>= 24`），未检测到时也可在启动页一键下载便携版 Node.js 26 LTS（优先使用国内 `npmmirror` 镜像，失败自动回退官方源）。
-- **Docker**：容器镜像内已包含 Node.js 26 运行环境，宿主机只需安装 Docker Engine / Docker Desktop。
+不需要。安装[桌面客户端](/manual/starter/desktop)后，跟着[快速上手](/manual/quickstart)中的向导选择模型，就可以开始聊天了。接入聊天平台、编辑人设和安装插件都可以在控制台中完成。
 
-### v2 和 v1 的关系
+ChatLuna v2 目前处于内测阶段。你可以通过[内测申请](https://wj.qq.com/s2/28498345/j60d/)获取相应的下载权限。
 
-ChatLuna v2 是基于 Cordis 4 的独立应用程序（Agent Harness），不再作为 Koishi 插件运行，也不再使用 v1 的 Profile 配置方式（v2 使用模块化扩展包）。v1 作为 Koishi 插件仍保持维护。
+## 需要自己安装 Node.js 吗？ {#node-js}
 
-你不能在旧的 Koishi 实例里通过更新插件直接覆盖升级到 v2；如需将原有预设、记忆和配置迁入 v2，请参考[从 v1 迁移](/manual/ops/migration)。
+桌面客户端的 Full 版和 Docker 镜像都自带 Node.js。Lite 版可以使用你电脑上已有的 Node.js，也可以在启动时下载。
 
-## 平台和架构
+如果你打算通过[命令行](/manual/starter/cli)或[源码](/manual/starter/source)运行 ChatLuna，请安装 Node.js 24 或更高版本。我们推荐使用 Node.js 26 LTS。
 
-### 支持哪些聊天平台？
+## 一定要购买模型的 API 服务吗？ {#local-models}
 
-通过适配器接入，一个实例可同时运行多个平台和多个账号：官方 QQ、OneBot（v11）、飞书、钉钉、微信、Discord、Telegram、KOOK，以及开箱即用的内置 WebChat（`/chat`）。配置方法见[聊天平台](/manual/usage/adapters)与[常用场景](/manual/ops/scenarios)。
+你可以在自己的电脑上运行模型。例如，如果你已经用 Ollama 下载了一个模型，就可以在 ChatLuna 中添加一个[自定义提供商](/manual/usage/models#local-models)，通过 Ollama 的 OpenAI 兼容接口使用它。
 
-### 支持哪些模型？一定要商业 API Key 吗？
+如果你使用的是在线服务，模型调用的费用和额度由相应的提供商决定。你可以在[用量统计](/manual/usage/usage)中查看各个模型的调用情况。
 
-模型统一通过 `provider:model` 寻址，内置及扩展提供商覆盖 OpenAI、Anthropic、Google Gemini、DeepSeek 等主流服务，也可在向导或控制台通过「自定义提供商」接入任意 OpenAI 兼容网关。
+## 可以同时接入几个聊天平台吗？ {#platforms}
 
-不需要一定购买商业 API Key：如果你在本机或局域网运行 Ollama、vLLM、LM Studio 等兼容接口服务，填入对应地址即可直接使用。详见[模型](/manual/usage/models)。
+可以。同一个实例可以同时连接 QQ、飞书、钉钉、微信 ClawBot、Discord、Telegram 等平台，也可以在一个平台上连接多个机器人。打开「配置 → [聊天平台](/manual/usage/adapters)」，点击「显示更多」就能看到可连接的平台。
 
-### 和终端里的单用户 Agent（如 Claude Code）有什么区别？
+如果你想让 QQ 和飞书上的两个账号共用一个身份，可以在私聊中用 `/link` [关联账号](/manual/usage/adapters#跨平台统一身份)。
 
-Claude Code 这类终端 Agent 面向单人本机命令行；ChatLuna v2 面向多用户、多群聊的即时通讯场景：
+## 群里的人会看到我和机器人的私聊吗？ {#conversations}
 
-- 会话按平台、群聊与用户边界隔离调度，同一个机器人可在不同群应用完全不同的模型、人设与回复策略。
-- 输出按目标平台的格式限制自动渲染为文本、图片或富媒体。
-- 工具调用、文件读写与命令执行经过多层身份权限（0–5 级）和人工审批控制。
+默认情况下，群聊和私聊各有自己的对话记录。不过，机器人还可能通过[长期记忆](/manual/usage/memory#scopes)记住你的称呼，或通过[会话引用](/manual/usage/sessions)查阅其他对话。
 
-## 数据安全
+要控制机器人在群里能读到哪些内容，可以为这个群单独设置[记忆的可见范围](/manual/usage/memory#scopes)和[工具权限](/manual/usage/tools#per-chat)。
 
-### 实例数据和配置保存在哪里？如何备份？
+## 关掉电脑后，机器人还能回复吗？ {#always-online}
 
-- **桌面客户端与 CLI**：根目录统一为 `~/.chatluna/`（Windows 为 `%USERPROFILE%\.chatluna\`，可通过环境变量 `CHATLUNA_HOME` 自定义），默认实例位于 `~/.chatluna/instances/default/`。
-- **实例内部数据**：配置文件为实例目录下的 `chatluna.yml` 与 `.env`；数据库、长期记忆、预设、临时文件及轨迹日志位于实例目录下的 `data/`（包括 `data/chatluna.db` 与 `data/chatluna/`）。
-- **Docker 部署**：全部持久化在容器挂载的 `/data` 卷中。
+这取决于 ChatLuna 运行在哪里。用桌面客户端运行本地实例时，可以勾选 `Close to Tray`，让机器人在关掉窗口后继续工作。电脑休眠或关机后，本地实例也就无法处理新消息了。
 
-备份或迁移前，请先完全停止实例（桌面端通过托盘点击 `Quit ChatLuna`），再完整复制 `~/.chatluna/` 或实例目录。
+如果 ChatLuna 运行在常开的服务器或 NAS 上，你可以随时关闭连接它的浏览器或[桌面客户端](/manual/starter/desktop#remote-instance)。用手机管理同一个实例时，可以通过[局域网](/manual/ops/scenarios#remote-access)或[自己的域名](/manual/ops/deployment)访问控制台。
 
-### 如何从手机或其他电脑远程访问控制台？
+## 换电脑时怎么保留聊天记录？ {#backups}
 
-控制台默认仅监听本机 `127.0.0.1:5028`。如需远程访问：
+停止本地实例，复制整个实例目录。默认的 SQLite 数据库在 `data/chatluna.db`，预设和附件等文件在旁边的 `data/chatluna/` 目录里。使用 Docker 时可以直接复制数据卷的内容。详见[实例备份](/manual/ops/backup)。
 
-1. 先设置强访问令牌（`CHATLUNA_TOKEN` 或在控制台「设置 → 访问密钥」中更换）。
-2. 如反向代理位于同机，保持 `127.0.0.1:5028` 即可；如需跨机转发或局域网/VPN 直连，在 `chatluna.yml` 中将 `chatluna-http-server` 的 `host` 改为 `0.0.0.0`（Docker 容器内已默认通过 `CHATLUNA_HOST=0.0.0.0` 监听）。
-3. 在前方配置支持 HTTPS 与 WebSocket 且关闭响应缓冲的反向代理（Nginx / Caddy），或使用 Tailscale / WireGuard / SSH 隧道。
+## 忘了控制台的访问令牌怎么办？ {#password}
 
-::: info 说明
-ChatLuna v2 已移除早期的 `allowRemote` 配置项，网络监听范围直接由 `chatluna-http-server` 的 `host` 控制，访问鉴权由访问令牌负责。
-:::
+如果你已经绑定了所有者，且机器人在线，可以在登录页选择「聊天验证码」，用机器人私聊发来的验证码登录。
 
-详细配置示例见[远程访问控制台](/manual/ops/scenarios#remote-access)与[公网部署](/manual/ops/deployment)。
+要重置自动生成的口令，请点击「忘记口令？」并按提示操作。如果你在配置或环境变量中指定了口令，请[修改对应的设置](/manual/usage/webui#access-token)并重启实例。
 
-### 忘记 WebUI 访问令牌怎么办？
+## 可以让 ChatLuna 自己查找问题吗？ {#getting-help}
 
-- **通过聊天验证码登录**：如果你已经绑定了聊天平台的所有者账号，可在登录页切换到「聊天验证码」，选择在线机器人向你私聊发送一次性验证码（5 分钟内有效，输错 5 次失效）。
-- **重置口令**：在登录页点击「忘记口令？」查看提示，具体步骤为：停止 ChatLuna → 删除数据目录（默认为 `data/chatluna`，如设置了 `CHATLUNA_DATA` 则在对应目录）中的令牌文件 → 重新启动后在启动日志中查看新生成的口令。如果口令由环境变量 `CHATLUNA_TOKEN` 或 `@chatluna/server` 配置项固定，直接修改对应配置并重启即可。
+可以。用[所有者账号](/manual/usage/adapters#binding-an-owner)告诉机器人，问题出现在什么地方、什么时候发生。例如，在聊天窗口里问它：
 
-### 开发和问题反馈
+> 刚才我在 QQ 的天文社群里 @ 了你两次，都没收到回复。帮我看看是什么原因。
 
-- 故障排查与提交 Bug 前，可先运行 `chatluna report` 生成脱敏诊断报告。
-- 源码与 Issue 见 GitHub 仓库 [ChatLunaLab/v2](https://github.com/ChatLunaLab/v2)，插件开发见[开发指南](/guide/)，日常交流可加入[讨论群](/about/contact)。
-
-## 下一步
-
-- [常用场景](/manual/ops/scenarios)：QQ / 飞书 / Discord 接入、拟人角色、个人助手与公网部署示例。
-- [排错](/manual/ops/troubleshooting)：连接失败、流式卡顿与启动异常的排查顺序。
-- [从 v1 迁移](/manual/ops/migration)：从 Koishi v1 插件迁移配置、预设与数据。
+借助内置的 `chatluna` [技能](/manual/usage/skills)，模型可以检查平台连接、场景规则和最近的日志。你也可以带着版本、安装方式和复现步骤来[讨论群](./contact)提问。

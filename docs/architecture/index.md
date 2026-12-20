@@ -1,102 +1,53 @@
-# 架构总览
+# 架构总览 {#architecture}
 
-ChatLuna v2 是运行在 Cordis 4 上的 Agent Harness 框架，通过 Satori 生态与内置网页工作台接入各类聊天场景。实例由 `cordis.yml` 引导启动，由 `chatluna.yml` 装配插件树，所有模块在单进程内共享同一个 HTTP 服务（默认 `127.0.0.1:5028`）。
+ChatLuna v2 是基于 Cordis 4 的智能体运行框架。Satori 将平台消息转换为统一的事件对象，Koishi 提供中间件和指令系统。ChatLuna 负责将消息路由到会话，执行 Agent 回合，并将回复投递到来源平台。
 
-## 系统分层
+## 系统结构 {#structure}
+
+每个实例在独立的 Node.js 进程中加载插件。插件通过 [Cordis 上下文](./context)访问服务和管理资源。网页聊天和即时通信平台共用同一套消息处理逻辑。
 
 ```mermaid
-flowchart TB
-    subgraph Entry["入口与托管"]
-        Desktop["桌面客户端 (Electron + Cordis)"]
-        CLI["启动器 (chatluna CLI + Supervisor)"]
-        WebUI["WebUI / HTTP / SSE (5028)"]
-    end
-
-    subgraph Ingress["消息与路由"]
-        Adapter["平台适配器 (@chatluna/platform)"]
-        Chat["ctx.chat (去重 · 激活 · 合并 · 审核 · 投递)"]
-        Routing["ctx.routing (分层命名空间解析)"]
-        Adapter --> Chat <--> Routing
-    end
-
-    subgraph Kernel["会话与推理"]
-        Conv["ctx.conversations (会话索引 · 活跃 LRU)"]
-        Session["ctx.sessions (append-only 日志 · blobs)"]
-        Agent["ctx.agents (Turn 循环 · 4 类引擎)"]
-        Prompt["ctx.prompt / ctx.presets (分区 · 压缩)"]
-        AI["ctx.ai (7 模态 · 路由组 · 降级)"]
-        Chat --> Conv --> Agent
-        Agent <--> Prompt
-        Agent <--> AI
-        Agent --> Session
-    end
-
-    subgraph Governance["能力与观测"]
-        Perm["ctx.permissions (0–5 级 · 审批)"]
-        Caps["能力插件 (tools · skills · mcp · memory · subagents · computer · schedule)"]
-        Observe["存储与观测 (Minato DB · ctx.trace · 用量账本)"]
-        Agent <--> Perm <--> Caps
-        Agent -.-> Observe
-    end
-
-    Desktop -.->|"UDS / Named Pipe"| CLI
-    CLI --> WebUI
-    Chat --> WebUI
+flowchart TD
+  P[平台适配器] <--> C[聊天服务 ctx.chat]
+  W[网页聊天] <--> C
+  C --> R[路由服务 ctx.routing]
+  C <-->|批量输入 / 回复| A[LoopAgent]
+  A <--> H[会话日志 Session]
+  A <--> M[模型服务 ctx.ai]
+  A <--> T[工具服务 ctx.tools]
 ```
 
-| 层次 | 核心服务 | 职责边界 |
-| :--- | :--- | :--- |
-| 引导托管 | `launcher`、`chatluna_config` | 清单装配、Supervisor 监管、安全模式与热重载 |
-| 消息路由 | `chat`、`routing`、`chatluna_adapters` | 平台接入、激活判定、连发合并、规则解析与渲染投递 |
-| 会话引擎 | `conversations`、`sessions`、`agents`、`engines` | 追加式日志、会话指针、Agent 执行循环与四类引擎 |
-| 上下文推理 | `prompt`、`presets`、`compaction`、`ai` | 提示词分区与前缀缓存、历史压缩、多模态模型调度 |
-| 能力治理 | `tools`、`permissions`、`mcp`、`skills`、`memory`、`computer`、`subagents`、`schedule` | 工具发现与过滤、权限审批、外部环境与长程任务 |
-| 存储观测 | `database`、`chatluna_storage`、`trace`、`usage`、`chatluna_server`、`chatluna_webui` | SQLite WAL / PostgreSQL、外置大对象、因果轨迹与双面控制台 |
+## 执行流程 {#execution}
 
-## 核心设计原则
+一次平台事件对应一个 Satori `Session`。多条消息可以合并为一次输入批次，进入同一个 Agent 回合。下图展示一次包含工具调用的回合。
 
-1. **日志是唯一事实源**：`ctx.sessions` 采用只追加不改写的设计，压缩 `cut` 与状态 `mark` 均以条目形式记录，支持不重跑模型与工具的本地请求重建。
-2. **前缀缓存优先**：提示词严格隔离稳定的 `system` 前缀与动态 `context`，并通过 `immutableWindow` 冻结与缓存生命周期学习，避免无关变更击穿供应商前缀缓存。
-3. **能力与鉴权解耦**：工具、MCP、技能与子代理只声明动作名、目标与风险，所有调用在执行前统一经 `ctx.permissions` 裁决。
-4. **插件树与单端口共生**：业务能力以 Cordis 插件装配，内置扩展包通过 `bundle-*` 分组组织；WebUI、REST API、Durable SSE 与 `/cordis` 控制台共用端口 `5028`。
+```mermaid
+sequenceDiagram
+  participant C as 聊天服务
+  participant A as Agent
+  participant M as 模型
+  participant T as 工具服务
+  C->>A: receiveAll(inputs)
+  A->>M: 提示词、消息和工具声明
+  M-->>A: tool-call
+  A->>T: 提交工具调用
+  T-->>A: 工具结果
+  A->>M: 追加调用记录及结果
+  M-->>A: 回复内容
+  A-->>C: 投递回复
+```
 
-## 专题导航
+1. **接收消息**　`ctx.chat` 接收平台事件，读取 `ctx.routing` 解析出的[场景规则](./routing)，决定[是否唤醒](./activation)及[如何合并输入](./queue)。
+2. **打开会话**　`ctx.conversations` 根据[会话键](./conversations)找到当前日志。`ctx.agents` 复用已有 Agent，或打开日志并挂载[执行引擎](./engine)。
+3. **执行回合**　[Agent 循环](./agent-loop)按步骤组装[提示词](./prompts)、历史和工具声明，调用 [`ctx.ai`](./models)。本例中，第一步产生[工具调用](./tools)，通过[权限检查](./permissions)后执行。第二步的模型请求包含此次调用及其结果。
+4. **发送回复**　聊天服务将生成的内容转换成[平台消息](./delivery)，按平台能力发送、拆分或编辑。
 
-<div class="doc-card-grid">
-  <a class="doc-card" href="./boot">
-    <p class="doc-card-title">启动引导</p>
-    <p class="doc-card-desc">Supervisor 监管、两级 YAML 清单、Koishi 兼容层、扩展包装配与安全模式。</p>
-  </a>
-  <a class="doc-card" href="./chat-pipeline">
-    <p class="doc-card-title">消息管线</p>
-    <p class="doc-card-desc">平台适配器、分层路由命名空间、激活与观察、连发合并及渲染投递。</p>
-  </a>
-  <a class="doc-card" href="./engine">
-    <p class="doc-card-title">会话引擎</p>
-    <p class="doc-card-desc">追加式会话日志、会话指针 LRU、Agent Turn 循环、四类引擎与角色四阶段流水线。</p>
-  </a>
-  <a class="doc-card" href="./prompts">
-    <p class="doc-card-title">提示词</p>
-    <p class="doc-card-desc">提示词分区、变量可变性与 epoch 冻结、统一上下文压缩及预设格式。</p>
-  </a>
-  <a class="doc-card" href="./models">
-    <p class="doc-card-title">模型运行时</p>
-    <p class="doc-card-desc">七种模态、地址与角色寻址、AI SDK 与复合驱动、路由组熔断与可靠性管线。</p>
-  </a>
-  <a class="doc-card" href="./tools">
-    <p class="doc-card-title">能力体系</p>
-    <p class="doc-card-desc">Tool Search、MCP、技能、混合记忆、子代理、执行工作区、定时与后台任务。</p>
-  </a>
-  <a class="doc-card" href="./permissions">
-    <p class="doc-card-title">权限系统</p>
-    <p class="doc-card-desc">0–5 权限等级、权限模式、规则优先级、跨端交互审批、静默审查与审计日志。</p>
-  </a>
-  <a class="doc-card" href="./storage">
-    <p class="doc-card-title">观测存储</p>
-    <p class="doc-card-desc">Minato 数据库、blobs 与去重临时文件、因果轨迹与用量账本、单端口 WebUI 打包。</p>
-  </a>
-  <a class="doc-card" href="./desktop">
-    <p class="doc-card-title">桌面客户端</p>
-    <p class="doc-card-desc">Electron Cordis 主进程、窗口隔离池、Node 26 解析、UDS 免密桥接与模板同步。</p>
-  </a>
-</div>
+## 源码结构 {#source}
+
+`packages/` 包含内核服务、协议和内置应用。`plugins/` 包含可选插件和扩展包。两者按功能分目录。例如，`packages/compaction/core` 定义压缩接口，`plugins/compaction/compaction-auto` 实现自动触发策略。
+
+- [启动器](./boot)负责创建和监管实例进程。[桌面客户端](./desktop)复用同一个启动器，通过 [HTTP 和事件流](./server)连接实例。
+- [子代理](./subagents)、[后台任务](./background)和[定时任务](./tasks)分别管理委派执行、异步结果和后续唤醒。
+- [会话存储](./storage)提供[请求重建](./reconstruction)所需的数据。[轨迹](./traces)记录每次执行的调用关系、耗时和用量。
+
+主调用路径见[ChatService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/service.ts)、[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/dispatch.ts)、[LoopAgent](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/agent.ts)和[AIService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/service.ts)。

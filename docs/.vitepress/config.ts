@@ -922,7 +922,16 @@ function nav(): DefaultTheme.NavItem[] {
         { text: "API 参考", link: "/api/" },
       ],
     },
-    { text: "赞助", link: "/about/sponsor", activeMatch: "^/about/sponsor" },
+    {
+      text: "更多",
+      activeMatch: "^/about/",
+      items: [
+        { text: "常见问题", link: "/about/faq" },
+        { text: "参与讨论", link: "/about/contact" },
+        { text: "赞助者", link: "/about/sponsor" },
+        { text: "关于 ChatLuna", link: "/about/about" },
+      ],
+    },
     { text: "V1", link: "https://v1.chatluna.chat" },
   ];
 }
@@ -931,44 +940,70 @@ function sidebarManual(): DefaultTheme.SidebarItem[] {
   return [
     { text: "起步", collapsed: false, items: [
       { text: "介绍", link: "/manual/introduction" },
+      { text: "快速上手", link: "/manual/quickstart" },
+    ] },
+    { text: "安装", collapsed: false, items: [
       { text: "安装方式", link: "/manual/starter/" },
       { text: "桌面端（推荐）", link: "/manual/starter/desktop" },
       { text: "Docker 部署", link: "/manual/starter/docker" },
       { text: "命令行（CLI）", link: "/manual/starter/cli" },
       { text: "源码构建", link: "/manual/starter/source" },
-      { text: "快速上手", link: "/manual/quickstart" },
     ] },
     { text: "基础配置", collapsed: false, items: [
       { text: "控制台", link: "/manual/usage/webui" },
+      { text: "聊天", link: "/manual/usage/chat" },
       { text: "模型", link: "/manual/usage/models" },
       { text: "聊天平台", link: "/manual/usage/adapters" },
     ] },
+    { text: "角色", collapsed: false, items: [
+      { text: "预设", link: "/manual/usage/presets" },
+      { text: "伪装", link: "/manual/usage/characters" },
+      { text: "印象", link: "/manual/usage/impressions" },
+      { text: "表达方式", link: "/manual/usage/expressions" },
+    ] },
     { text: "对话控制", collapsed: false, items: [
-      { text: "角色", link: "/manual/usage/characters" },
       { text: "群聊", link: "/manual/usage/groupchat" },
       { text: "场景规则", link: "/manual/usage/rules" },
     ] },
     { text: "能力扩展", collapsed: false, items: [
       { text: "长期记忆", link: "/manual/usage/memory" },
+      { text: "上下文压缩", link: "/manual/usage/compaction" },
+      { text: "会话引用", link: "/manual/usage/sessions" },
       { text: "工具", link: "/manual/usage/tools" },
+      { text: "联网搜索", link: "/manual/usage/search" },
+      { text: "多媒体", link: "/manual/usage/media" },
       { text: "技能", link: "/manual/usage/skills" },
       { text: "MCP", link: "/manual/usage/mcp" },
       { text: "工作区", link: "/manual/usage/machines" },
+      { text: "编码", link: "/manual/usage/coding" },
       { text: "子代理", link: "/manual/usage/subagents" },
       { text: "定时任务", link: "/manual/usage/automation" },
+      { text: "后台任务", link: "/manual/usage/background" },
     ] },
     { text: "管理", collapsed: false, items: [
       { text: "权限", link: "/manual/usage/permissions" },
+      { text: "审批", link: "/manual/usage/approvals" },
+      { text: "消息审核", link: "/manual/usage/moderation" },
       { text: "插件市场", link: "/manual/usage/plugins" },
+      { text: "插件设置", link: "/manual/usage/plugin-settings" },
+      { text: "创作模式", link: "/manual/usage/creator" },
       { text: "指令", link: "/manual/usage/commands" },
+      { text: "常用指令", link: "/manual/usage/command-reference" },
+    ] },
+    { text: "观测", collapsed: false, items: [
       { text: "轨迹", link: "/manual/usage/observability" },
+      { text: "上下文检查", link: "/manual/usage/context" },
+      { text: "用量统计", link: "/manual/usage/usage" },
+      { text: "日志", link: "/manual/usage/logs" },
+      { text: "数据管理", link: "/manual/usage/database" },
     ] },
     { text: "运维", collapsed: false, items: [
       { text: "常用场景", link: "/manual/ops/scenarios" },
+      { text: "开机自启", link: "/manual/ops/service" },
       { text: "公网部署", link: "/manual/ops/deployment" },
-      { text: "排错", link: "/manual/ops/troubleshooting" },
+      { text: "实例备份", link: "/manual/ops/backup" },
+      { text: "更新实例", link: "/manual/ops/updates" },
       { text: "从 v1 迁移", link: "/manual/ops/migration" },
-      { text: "常见问题", link: "/about/faq" },
     ] },
   ];
 }
@@ -980,6 +1015,8 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
       { text: "环境搭建", link: "/guide/develop/setup" },
       { text: "配置文件", link: "/guide/develop/config" },
       { text: "第一个插件", link: "/guide/develop/first-plugin" },
+      { text: "编写指令", link: "/guide/develop/commands" },
+      { text: "本地调试", link: "/guide/develop/debugging" },
       { text: "发布插件", link: "/guide/develop/publish" },
     ] },
     { text: "框架", collapsed: false, items: [
@@ -988,16 +1025,44 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
       { text: "事件系统", link: "/guide/plugin/events" },
       { text: "配置构型", link: "/guide/plugin/schema" },
     ] },
-    { text: "扩展", collapsed: false, items: [
-      { text: "工具开发", link: "/guide/extend/tools" },
-      { text: "提示词分区", link: "/guide/extend/prompts" },
+    { text: "对话开发", collapsed: false, items: [
+      { text: "消息处理", link: "/guide/extend/messages" },
       { text: "路由命名空间", link: "/guide/extend/routing" },
+      { text: "路由配置视图", link: "/guide/extend/routing-views" },
+      { text: "规则匹配", link: "/guide/extend/predicates" },
+      { text: "提示词分区", link: "/guide/extend/prompts" },
+      { text: "模板变量", link: "/guide/extend/variables" },
       { text: "执行引擎", link: "/guide/extend/engines" },
-      { text: "平台适配器", link: "/guide/extend/adapters" },
-      { text: "数据存储", link: "/guide/extend/storage" },
-      { text: "插件测试", link: "/guide/extend/testing" },
-      { text: "WebUI 扩展", link: "/guide/extend/webui" },
+      { text: "步骤控制", link: "/guide/extend/steps" },
+    ] },
+    { text: "工具", collapsed: false, items: [
+      { text: "工具开发", link: "/guide/extend/tools" },
+      { text: "工具权限", link: "/guide/extend/tool-permissions" },
+      { text: "工具返回值", link: "/guide/extend/tool-results" },
+    ] },
+    { text: "模型", collapsed: false, items: [
+      { text: "调用模型", link: "/guide/extend/models" },
       { text: "模型提供商", link: "/guide/extend/provider" },
+      { text: "提供商配方", link: "/guide/extend/recipes" },
+    ] },
+    { text: "聊天平台", collapsed: false, items: [
+      { text: "平台适配器", link: "/guide/extend/adapters" },
+      { text: "平台能力", link: "/guide/extend/platform-features" },
+    ] },
+    { text: "存储", collapsed: false, items: [
+      { text: "数据存储", link: "/guide/extend/storage" },
+      { text: "临时文件", link: "/guide/extend/files" },
+      { text: "向量检索", link: "/guide/extend/vector" },
+    ] },
+    { text: "控制台", collapsed: false, items: [
+      { text: "WebUI 扩展", link: "/guide/extend/webui" },
+      { text: "共享状态", link: "/guide/extend/webui-data" },
+      { text: "扩展插槽", link: "/guide/extend/slots" },
+      { text: "自定义会话表单", link: "/guide/extend/routing-webui" },
+    ] },
+    { text: "测试", collapsed: false, items: [
+      { text: "插件测试", link: "/guide/extend/testing" },
+      { text: "模型调用测试", link: "/guide/extend/model-testing" },
     ] },
   ];
 }
@@ -1005,32 +1070,161 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
 function sidebarArchitecture(): DefaultTheme.SidebarItem[] {
   return [
     { text: "架构总览", link: "/architecture/" },
-    { text: "核心架构", collapsed: false, items: [
-      { text: "启动引导", link: "/architecture/boot" },
-      { text: "消息管线", link: "/architecture/chat-pipeline" },
-      { text: "会话引擎", link: "/architecture/engine" },
-      { text: "提示词", link: "/architecture/prompts" },
-      { text: "模型运行时", link: "/architecture/models" },
+    { text: "实例运行时", collapsed: false, items: [
+      { text: "实例启动", link: "/architecture/boot" },
+      { text: "服务作用域", link: "/architecture/context" },
+      { text: "配置变更", link: "/architecture/configuration" },
+      { text: "进程监管", link: "/architecture/supervisor" },
     ] },
-    { text: "子系统", collapsed: false, items: [
-      { text: "能力体系", link: "/architecture/tools" },
-      { text: "权限系统", link: "/architecture/permissions" },
-      { text: "观测存储", link: "/architecture/storage" },
+    { text: "消息管线", collapsed: false, items: [
+      { text: "入站处理", link: "/architecture/chat-pipeline" },
+      { text: "路由解析", link: "/architecture/routing" },
+      { text: "唤醒判定", link: "/architecture/activation" },
+      { text: "输入调度", link: "/architecture/queue" },
+      { text: "消息投递", link: "/architecture/delivery" },
+    ] },
+    { text: "会话内核", collapsed: false, items: [
+      { text: "会话管理", link: "/architecture/conversations" },
+      { text: "会话日志", link: "/architecture/session" },
+      { text: "执行引擎", link: "/architecture/engine" },
+      { text: "Agent 循环", link: "/architecture/agent-loop" },
+      { text: "伪装引擎", link: "/architecture/character" },
+      { text: "持久化存储", link: "/architecture/storage" },
+    ] },
+    { text: "上下文管理", collapsed: false, items: [
+      { text: "提示词组装", link: "/architecture/prompts" },
+      { text: "上下文压缩", link: "/architecture/compaction" },
+      { text: "长期记忆", link: "/architecture/memory" },
+    ] },
+    { text: "模型运行时", collapsed: false, items: [
+      { text: "模型绑定", link: "/architecture/models" },
+      { text: "流式响应", link: "/architecture/streaming" },
+      { text: "故障处理", link: "/architecture/reliability" },
+    ] },
+    { text: "工具运行时", collapsed: false, items: [
+      { text: "工具执行", link: "/architecture/tools" },
+      { text: "权限判定", link: "/architecture/permissions" },
+      { text: "审批流程", link: "/architecture/approvals" },
+      { text: "外部能力接入", link: "/architecture/extensions" },
+      { text: "执行环境", link: "/architecture/computer" },
+    ] },
+    { text: "任务调度", collapsed: false, items: [
+      { text: "子代理", link: "/architecture/subagents" },
+      { text: "后台任务", link: "/architecture/background" },
+      { text: "定时调度", link: "/architecture/tasks" },
+    ] },
+    { text: "可观测性", collapsed: false, items: [
+      { text: "模型请求重建", link: "/architecture/reconstruction" },
+      { text: "调用追踪", link: "/architecture/traces" },
+    ] },
+    { text: "应用层", collapsed: false, items: [
+      { text: "HTTP 服务", link: "/architecture/server" },
+      { text: "WebUI 状态同步", link: "/architecture/webui" },
       { text: "桌面客户端", link: "/architecture/desktop" },
+      { text: "本地实例管理", link: "/architecture/desktop-runtime" },
     ] },
   ];
 }
 
 function sidebarApi(): DefaultTheme.SidebarItem[] {
   return [
-    { text: "总览", link: "/api/" },
-    { text: "核心服务", link: "/api/core-services" },
-    { text: "扩展服务", link: "/api/extension-services" },
-    { text: "Cordis 基础", link: "/api/cordis" },
-    { text: "命令行", link: "/api/cli" },
-    { text: "配置项", link: "/api/configuration" },
-    { text: "HTTP API", link: "/api/http" },
-    { text: "术语表", link: "/api/glossary" },
+    { text: "API 参考", link: "/api/" },
+    { text: "插件基础", items: [
+      { text: "ChatLuna 插件", link: "/api/cordis" },
+      { text: "配置构型", link: "/api/schema" },
+      { text: "指令注册", link: "/api/commands" },
+      { text: "事件分发", link: "/api/events" },
+      { text: "ChatLuna 事件", link: "/api/chatluna-events" },
+    ] },
+    { text: "调用服务", items: [
+      { text: "ChatLuna 服务", link: "/api/chatluna" },
+      { text: "聊天服务", link: "/api/chat" },
+      { text: "会话服务", link: "/api/conversations" },
+      { text: "会话运行时", link: "/api/conversation-runtime" },
+      { text: "工具服务", link: "/api/tools" },
+      { text: "权限服务", link: "/api/permissions" },
+    ] },
+    { text: "消息处理", items: [
+      { text: "平台适配器", link: "/api/adapters" },
+      { text: "平台事件对象", link: "/api/platform-session" },
+      { text: "消息路由", link: "/api/routing" },
+      { text: "消息观察器", link: "/api/observer" },
+      { text: "消息转换器", link: "/api/transform" },
+      { text: "模型消息", link: "/api/message" },
+    ] },
+    { text: "会话管理", items: [
+      { text: "会话存储服务", link: "/api/sessions" },
+      { text: "会话日志", link: "/api/session" },
+      { text: "执行引擎", link: "/api/engines" },
+      { text: "代理服务", link: "/api/agents" },
+      { text: "代理实例", link: "/api/agent" },
+      { text: "子代理", link: "/api/subagents" },
+    ] },
+    { text: "大语言模型", items: [
+      { text: "模型运行时", link: "/api/ai" },
+      { text: "模型选择", link: "/api/model-selection" },
+      { text: "提供商配方", link: "/api/providers" },
+      { text: "预设服务", link: "/api/presets" },
+      { text: "提示词渲染", link: "/api/prompt" },
+      { text: "上下文压缩", link: "/api/compaction" },
+      { text: "长期记忆", link: "/api/memory" },
+    ] },
+    { text: "扩展服务", items: [
+      { text: "工具扩展", collapsed: true, items: [
+        { text: "技能服务", link: "/api/skills" },
+        { text: "MCP 客户端", link: "/api/mcp" },
+        { text: "执行环境", link: "/api/computer" },
+        { text: "联网搜索", link: "/api/search" },
+      ] },
+      { text: "任务调度", collapsed: true, items: [
+        { text: "定时任务", link: "/api/schedule" },
+        { text: "后台任务", link: "/api/background" },
+      ] },
+      { text: "数据存储", collapsed: true, items: [
+        { text: "数据库服务", link: "/api/database" },
+        { text: "临时文件", link: "/api/files" },
+        { text: "向量检索", link: "/api/vector" },
+      ] },
+      { text: "控制台", collapsed: true, items: [
+        { text: "控制台服务", link: "/api/webui" },
+        { text: "客户端插槽", link: "/api/slots" },
+        { text: "交互服务", link: "/api/interaction" },
+        { text: "调用追踪", link: "/api/trace" },
+      ] },
+    ] },
+    { text: "事件参考", items: [
+      { text: "聊天事件", link: "/api/chat-events" },
+      { text: "代理事件", link: "/api/agent-events" },
+      { text: "运行时事件", link: "/api/runtime-events" },
+      { text: "扩展插件事件", link: "/api/plugin-events" },
+    ] },
+    { text: "实例管理", items: [
+      { text: "插件配置", link: "/api/config" },
+      { text: "认证服务", link: "/api/server" },
+      { text: "HTTP 接口", collapsed: true, items: [
+        { text: "请求认证", link: "/api/http" },
+        { text: "会话接口", link: "/api/http-sessions" },
+        { text: "消息接口", link: "/api/http-messages" },
+        { text: "事件流", link: "/api/http-streams" },
+        { text: "模型接口", link: "/api/http-models" },
+        { text: "插件接口", link: "/api/http-plugins" },
+      ] },
+      { text: "命令行", collapsed: true, items: [
+        { text: "启动器命令", link: "/api/cli" },
+        { text: "插件管理命令", link: "/api/cli-plugins" },
+        { text: "维护命令", link: "/api/cli-maintenance" },
+      ] },
+      { text: "实例配置", collapsed: true, items: [
+        { text: "实例清单", link: "/api/configuration" },
+        { text: "配置默认值", link: "/api/defaults" },
+        { text: "环境变量", link: "/api/environment" },
+      ] },
+    ] },
+    { text: "索引", items: [
+      { text: "服务索引", link: "/api/core-services" },
+      { text: "扩展点索引", link: "/api/extension-services" },
+      { text: "术语表", link: "/api/glossary" },
+    ] },
   ];
 }
 

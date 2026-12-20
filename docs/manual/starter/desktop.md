@@ -1,125 +1,100 @@
-# 桌面客户端
+# 桌面客户端 {#desktop}
 
-ChatLuna 桌面客户端把本地实例托管、系统托盘常驻与控制台界面整合在一个原生应用中，适合在个人电脑上直接使用，也支持连接已部署在远程服务器上的 ChatLuna 实例。
+使用桌面客户端时，你只需要像平常一样打开 ChatLuna。客户端会在本机启动一个 ChatLuna 实例，并自动登录它的控制台。已经在服务器上部署了 ChatLuna？你也可以直接[连接到远程实例](#remote-instance)。
 
-::: warning 内测获取方式
-公测后各平台安装包将发布至 GitHub Releases。当前封闭内测期间，请通过[内测报名问卷](https://wj.qq.com/s2/28498345/j60d/)获取内测安装包下载地址。
+## 选择安装包 {#choosing-a-package}
+
+目前，macOS、Windows 和 Linux 的安装包都通过[封闭内测](https://wj.qq.com/s2/28498345/j60d/)提供。打开下载页时，你会看到有些平台同时提供了 Full 和 Lite 两个版本。该选哪一个呢？
+
+ChatLuna 需要 Node.js 来运行本地实例。**Full** 版已经包含了 Node.js 26 和完整的运行模板，第一次启动时即使离线也能完成安装。大多数情况下，我们推荐下载这个版本。
+
+如果你的电脑上已经安装了 Node.js 24 或更高版本，可以下载体积较小的 **Lite** 版。两个版本提供的桌面功能是一样的。对于只连接远程实例的用户，使用 Lite 版就足够了。
+
+:::tip 下载页上只有 Lite 版？
+目前，搭载 Intel 处理器的 Mac 和 Windows on Arm 设备只提供 Lite 版。首次启动时，如果 ChatLuna 没有找到合适的 Node.js，点击 `Download Node 26 LTS` 就可以让它自动下载。你也可以点击 `Select Node Binary`，手动选择已安装的 Node.js 可执行文件。
 :::
 
-## 选择安装包
+## 安装 {#installation}
 
-桌面客户端提供 **Full** 与 **Lite** 两种构建变体，核心功能一致，区别在于是否内置 Node.js 运行环境。
+### macOS {#macos}
 
-| 版本 | 内置内容 | 运行环境要求 | 提供架构 |
-| :--- | :--- | :--- | :--- |
-| **Full（推荐）** | 内置 Node.js 26 LTS（`26.14.0`）、Yarn `4.18.1` 与完整运行模板 | 无需预先安装任何开发环境，支持离线首次启动 | macOS（`arm64`）、Windows（`x64`）、Linux（`x64`） |
-| **Lite** | 仅含客户端外壳与模板，体积更小 | 复用本机 Node.js（`>= 24`）；未检测到时可在启动页在线下载便携版 Node.js 26 LTS，或直接连接远程实例 | macOS（`arm64` / `x64`）、Windows（`x64` / `arm64`）、Linux（`x64`） |
+在苹果菜单中打开「关于本机」。如果你看到的是 Apple 芯片，请下载 `arm64` 版本。如果是 Intel 处理器，请下载 `x64` 版本。
 
-Lite 版在启动页下载便携版 Node.js 26 LTS 时，会优先从国内镜像（`npmmirror`）拉取并校验 SHA-256，若不可达则自动回退至 `nodejs.org` 官方源；你也可以点击 `Select Node Binary` 手动指定本机已安装的 Node 可执行文件。
+双击打开 `.dmg` 文件，将 ChatLuna 拖到「应用程序」文件夹中，然后从这里打开它。
 
-### 各平台安装包格式
+### Windows {#windows}
 
-| 系统 | 架构 | 安装包格式 |
-| :--- | :--- | :--- |
-| macOS | Apple Silicon（`arm64`）/ Intel（`x64`，仅 Lite） | `.dmg`、`.zip` |
-| Windows | `x64` / `arm64`（仅 Lite） | `.exe`（NSIS 安装程序）、`.zip` |
-| Linux | `x64` | `.deb`、`.AppImage` |
+大多数 Windows 电脑使用 `x64` 版本。使用 Windows on Arm 时，请选择 `arm64` 版本。双击下载好的 `.exe` 文件，按照提示安装，然后从开始菜单打开 ChatLuna。
 
-## 安装步骤
+:::details 首次打开时遇到系统提示？
+内测版尚未签名。确认安装包来自内测下载页后，在 macOS 上可以打开「系统设置 → 隐私与安全性」，找到 ChatLuna 并点击「仍要打开」。如果 Windows 显示「Windows 已保护你的电脑」，点击「更多信息」即可看到「仍要运行」选项。
+:::
 
-- **macOS**：双击打开 `.dmg`，将 `ChatLuna` 拖入「应用程序」文件夹后打开。
-- **Windows**：运行 `.exe` 安装程序，可自定义安装目录，完成后从桌面或开始菜单启动。
-- **Linux**：按发行版选择 `.deb` 或 `.AppImage`（部分发行版运行 AppImage 需先安装 `libfuse2`）：
+### Linux {#linux}
+
+目前我们提供 `x64` 的 Debian 软件包和 AppImage。在下载目录中，按你选择的格式运行相应的命令。
 
 ::: code-group
 
-```sh [Linux (.deb)]
-sudo dpkg -i ChatLuna-*.deb
+```sh [Debian / Ubuntu]
+sudo apt install ./ChatLuna-*.deb
 ```
 
-```sh [Linux (.AppImage)]
+```sh [AppImage]
 chmod +x ChatLuna-*.AppImage
 ./ChatLuna-*.AppImage
 ```
 
 :::
 
-::: details 首次启动遇到系统安全提示
-内测预览版尚未进行商业代码签名，首次打开可能触发系统拦截：
+安装 `.deb` 包后，从应用程序菜单打开 ChatLuna 即可。如果运行 AppImage 时提示找不到 `libfuse.so.2`，请先安装发行版提供的 FUSE 2 兼容库。
 
-- **macOS（Gatekeeper）**：打开「系统设置 → 隐私与安全性」，点击底部的「仍要打开」；或在终端执行以下命令移除隔离属性：
+## 第一次启动 {#first-launch}
 
-```sh
-xattr -cr /Applications/ChatLuna.app
+第一次打开 ChatLuna 时，客户端会创建一个名为 `default` 的本地实例。等它启动后，窗口中会出现初始化向导。跟着[快速上手](../quickstart)选好模型，就可以开始对话了。
+
+![ChatLuna 桌面客户端主窗口](/webui/desktop-window.png)
+
+如果希望关掉窗口后机器人继续运行，请在系统托盘菜单中勾选 `Close to Tray`。这样，关闭窗口时 ChatLuna 就会收起到系统托盘。勾选 `Launch at Login` 还可以让它在你登录系统时自动启动。
+
+你随时可以从托盘的 `Instances` 菜单切换实例、重启本地实例，或是用 `Open in Browser` 在浏览器里打开同一个控制台。
+
+## 连接到远程实例 {#remote-instance}
+
+假设你已经在家里的 NAS 上运行了 ChatLuna。要在笔记本上查看那里的对话记录，只需让桌面客户端连接到 NAS 上的实例。
+
+```mermaid
+flowchart TB
+    Desktop["桌面客户端"] -->|启动和管理| Local["本地实例<br/>个人电脑"]
+    Desktop -->|远程连接| Remote["远程实例<br/>服务器或 NAS"]
+    Browser["浏览器"] -->|访问控制台| Remote
 ```
 
-- **Windows（SmartScreen）**：在「Windows 已保护你的电脑」弹窗中点击「更多信息」→「仍要运行」。
-:::
+先确认你能在笔记本的浏览器里打开[远程控制台](../ops/scenarios#remote-access)。接着，在客户端启动页点击 `Connect Remote URL`，填入相同的地址并点击 `Connect`。如果你已经进入了本地实例，也可以在实例管理中添加远程地址。
 
-## 首次启动
+第一次连接时，请使用远程实例的访问令牌登录。
 
-桌面客户端首次启动时会自动完成以下步骤，整个过程无需命令行操作：
+连接后，机器人依然运行在 NAS 上。即使退出桌面客户端，你的机器人也会继续在线。
 
-1. 在 `~/.chatluna/instances/default` 创建并初始化默认本地实例。
-2. 复用与 CLI 相同的守护进程与锁文件机制启动服务，默认监听端口 `5028`（端口被占用时自动改用空闲端口）。
-3. 服务就绪后由客户端完成本地会话自动登录，**不会弹出访问令牌输入框**，直接进入 `/setup` [初始化向导](../quickstart)。
+## 桌面端设置 {#desktop-settings}
 
-![桌面客户端主窗口](/webui/desktop-window.png)
+在「设置 → 桌面端」中，你可以调整窗口的背景材质、设置背景图片，或是更改窗口和托盘的行为。例如，如果你经常在几个实例之间切换，可以调整后台缓存的实例视图数量。背景图片只保存在这台电脑上。
 
-如果本地环境缺少 Node.js（Lite 版）或你想直接连接远程服务器，启动页会显示以下快捷按钮：
+![桌面端的外观、窗口和托盘设置](/webui/desktop-settings.png)
 
-- `Download Node 26 LTS`：自动下载并校验便携版 Node.js 26 LTS 后启动实例。
-- `Select Node Binary`：手动选择本机已安装的 Node 可执行文件（`>= 24`）。
-- `Connect Remote URL`：直接添加远程服务器地址，不启动本地实例。
-
-## 桌面端专属功能
-
-### 系统托盘
-
-点击或右键系统托盘图标可快速操作运行中的实例：
-
-- **`Instances` 菜单**：查看已配置的本地与远程实例及运行状态，随时切换当前窗口显示的实例，或对本地实例执行 `Start` / `Stop` / `Restart` 与 `Open in Browser`。
-- **后台常驻与自启**：直接勾选 `Close to Tray`（关闭窗口时隐藏到托盘继续运行）和 `Launch at Login`（开机自动启动）。
-- **快捷入口**：通过 `Open ChatLuna Data Folder` 在文件管理器中直接打开 `~/.chatluna/`，通过 `Desktop Settings…` 跳转桌面设置，选择 `Quit ChatLuna` 彻底退出客户端与托管进程。
-
-### 连接远程服务器
-
-如果你已在云服务器、NAS 或 Docker 中部署了 ChatLuna，可以通过桌面客户端统一管理远程实例：
-
-1. 在启动页点击 `Connect Remote URL`（或在已有实例运行后通过实例管理添加远程地址）。
-2. 输入远程控制台地址（例如 `https://chatluna.example.com`）并点击 `Connect`。
-3. 在窗口中输入该远程实例的访问令牌登录。之后即可通过系统托盘的 `Instances` 菜单在本地与远程实例之间随时切换。
-
-### 外观定制
-
-在控制台点击「设置」，进入「桌面端」分组下的「外观与材质」与「窗口与托盘」页面（部分外观项也可在「通用 → 外观」中调整）：
-
-- **窗口背景材质**：支持「仅侧边栏（默认）」、「全窗口」和「禁用（纯色）」三种模式；开启「禁用半透明效果」可强制使用实色背景以提升文字对比度并降低图形开销。
-- **Windows 11 背景材质**：在 Windows 11 上可进一步选择 `Mica`、`Mica Alt` 或 `Acrylic`，并在启用全窗口材质或背景图时调节「主视图遮罩不透明度」。
-- **自定义背景图像**：点击「选择图像」加载本地图片（支持 PNG、JPG、WebP、GIF、AVIF，单张上限 `12 MB`），可调节「背景图像不透明度」、「背景图像模糊半径」和「背景缩放模式」（「填充裁剪（Cover）」、「完整适配（Contain）」、「拉伸填充（Fill）」）。所选图片仅保存在本机 `~/.chatluna/desktop-backgrounds/`，不会上传到服务器或跨设备同步。
-- **窗口与内存控制**：支持配置「关闭窗口时最小化至托盘」、「隐藏至托盘时释放渲染内存」、「开机自动启动」以及「后台实例视图缓存上限」（1 至 6 个实例）。
-
-![桌面端外观与托盘设置](/webui/desktop-settings.png)
-
-### 协议链接（Deep Link）
-
-桌面客户端会注册 `chatluna://` 自定义协议，允许从浏览器、快捷指令或外部脚本直接唤起窗口并打开指定实例的特定页面：
+:::details 从浏览器或快捷指令打开指定实例
+安装客户端后，可以通过 `chatluna://` 链接打开已添加的实例。将下面的 `<instanceId>` 替换为实例 ID。第一个链接打开实例，第二个直接打开聊天页面。
 
 ```text
 chatluna://open/<instanceId>
 chatluna://open/<instanceId>/chat
 ```
+:::
 
-出于安全考虑，协议链接仅响应已在客户端注册过的实例 ID，并自动忽略包含令牌、密钥或认证参数的查询串。
+## 更新客户端 {#updating}
 
-## 升级备份
+下载新版安装包并覆盖安装即可。下次启动时，客户端会更新本地实例的运行模板，保留你的 `chatluna.yml`、`.env`、`data/` 和自己安装的插件。
 
-- **升级方式**：下载新版安装包直接覆盖安装即可。下次启动时，客户端会自动检测内置运行模板是否有更新，并同步核心依赖与运行文件；你的 `chatluna.yml`、`.env`、`data/` 以及自行安装的插件均会被完整保留。如果升级过程中依赖安装失败，系统会自动回滚至升级前的状态。
-- **数据位置**：桌面客户端与 CLI 共用根目录 `~/.chatluna/`（Windows 为 `%USERPROFILE%\.chatluna\`，可通过环境变量 `CHATLUNA_HOME` 修改），默认实例位于 `~/.chatluna/instances/default/`。
-- **备份与迁移**：先在托盘点击 `Quit ChatLuna` 完全停止实例，再完整复制 `~/.chatluna/` 目录即可。
+## 备份本地实例 {#backup}
 
-## 下一步
-
-- [快速上手](../quickstart)：完成 4 步初始化向导并发送第一条消息。
-- [常用场景](/manual/ops/scenarios)：按步骤接入 QQ、飞书、Discord 或配置拟人角色与 MCP 助手。
-- [控制台](../usage/webui)：了解控制台各页面的布局与用途。
+先在托盘菜单中选择 `Open ChatLuna Data Folder` 打开数据目录，再选择 `Quit ChatLuna` 退出客户端。等本地实例停止后，复制整个目录即可。默认目录是 `~/.chatluna/`，在 Windows 上是 `%USERPROFILE%\.chatluna\`。远程实例的数据则需要在运行它的服务器上备份。

@@ -1,122 +1,78 @@
-# 平台适配器
+# 平台适配器 {#platform-adapters}
 
-扩展已有 Satori 聊天平台的能力，或编写新的适配器接入 ChatLuna 消息管线。
+:::info 参考
+ChatLuna 的平台适配器基于 Satori。关于机器人、平台连接和事件对象的完整接口，请参阅以下文档。
 
-## 接入方式选择
+- [Satori 适配器](https://satori.chat/zh-CN/sdk/adapter.html)
+- [Satori 机器人](https://satori.chat/zh-CN/sdk/bot.html)
+- [Satori 会话对象](https://satori.chat/zh-CN/sdk/session.html)
+:::
 
-ChatLuna 基于 Satori 协议收发消息。优先复用现有的 Satori / Koishi 适配器，只有在目标平台完全没有可用适配器时，才需要自行继承 `Bot`：
+平台适配器将平台消息转换成 `Session`，并将回复发回原来的频道。要为现有适配器补充语音格式或成员查询等功能，请参阅[平台能力](./platform-features)。
 
-1. **增强现有平台**：通过 `ctx.chat.platform(names, plugin)`、`satori/capabilities` 与 `satori/normalize-request` 补充平台特有的富消息解析与能力声明。
-2. **接入新平台**：实现 `@satorijs/core` 的 `Bot` / `Adapter`，并向 `ctx.chatluna_adapters.register()` 注册控制台配置描述符。
+## 一个本地机器人 {#local-bot}
 
-## 增强现有平台
+先把网络连接放到一边。下面的机器人从 `receive()` 接收私聊消息，把回复写到终端。
 
-参考内置平台插件（如 `@chatluna/telegram`）的模式，仅在目标平台上线时挂载增强逻辑：
-
-```ts
+```ts [src/index.ts]
+import { randomUUID } from 'node:crypto'
 import type { Context } from 'cordis'
-import type {} from '@chatluna/chat'
-import type {} from '@chatluna/satori'
+import { Bot, h, type Fragment } from '@satorijs/core'
+import { Schema, type InferOutput } from '@chatluna/schema'
 
-export const name = 'my-platform-extras'
-export const inject = ['chat'] as const
+const Config = Schema.object({
+  selfId: Schema.string().default('demo')
+})
 
-export function apply(ctx: Context) {
-  ctx.on('satori/capabilities', ({ target }, caps) => {
-    if (target.platform !== 'telegram') return
-    caps.voice = (el) =>
-      el.attrs['voice'] === true || el.attrs['voice'] === 'true' ? { format: 'ogg' } : undefined
-  })
+export default class LocalBot extends Bot<Context, InferOutput<typeof Config>> {
+  static override name = 'adapter-local'
+  static override inject = ['satori']
+  static Config = Config
 
-  ctx.chat.platform('telegram', (subCtx) => {
-    subCtx.logger.info('telegram platform extension mounted')
-  })
-}
-```
-
-## 自定义适配器
-
-自行对接新平台时，继承 `@satorijs/core` 的 `Bot` 并实现登录上线（`this.online()`）、会话分发（`this.dispatch(session)`）与消息发送（`sendMessage`）：
-
-```ts
-import type { Context } from 'cordis'
-import { Bot, type Fragment } from '@satorijs/core'
-import { Schema } from '@chatluna/schema'
-
-export interface MyAdapterConfig {
-  selfId: string
-  token: string
-}
-
-export class MyBot extends Bot<Context, MyAdapterConfig> {
-  static override name = 'adapter-myplatform'
-  static inject = ['satori'] as const
-
-  static Config = Schema.object({
-    selfId: Schema.string().required().label('机器人 ID'),
-    token: Schema.string().role('secret').required().label('访问令牌')
-  })
-
-  constructor(ctx: Context, config: MyAdapterConfig) {
-    super(ctx, config, 'myplatform')
-    this.user = { id: config.selfId, name: 'ChatLuna' }
+  constructor(ctx: Context, config: InferOutput<typeof Config>) {
+    super(ctx, config, 'local')
+    this.user = { id: config.selfId, name: 'Local' }
     this.online()
   }
 
-  override async sendMessage(channelId: string, content: Fragment): Promise<string[]> {
-    const messageId = await postToPlatform(this.config.token, channelId, content)
-    return [messageId]
+  receive(userId: string, text: string) {
+    const session = this.session({
+      type: 'message',
+      channel: { id: userId, type: 1 },
+      user: { id: userId },
+      message: { id: randomUUID(), elements: [h.text(text)] }
+    })
+    this.dispatch(session)
+  }
+
+  override async sendMessage(channelId: string, content: Fragment) {
+    const elements = h.normalize(content)
+    this.ctx.logger.info('%s: %s', channelId, elements.join(''))
+    return [randomUUID()]
   }
 }
-
-async function postToPlatform(_token: string, _channelId: string, _content: Fragment): Promise<string> {
-  return 'msg-1'
-}
 ```
 
-接收到外部平台推送的消息时，构造会话并交给管线处理：
+`super()` 的第三个参数决定了 `session.platform`。这里平台名是 `local`，机器人的账号 ID 是 `demo`。在这个例子中，机器人创建后就能收发消息，因此构造函数直接调用了 `online()`。实际适配器通常要等登录成功，取得账号资料后才能这样做。
+
+## 接收消息 {#receiving}
+
+在调试器中对这个机器人实例调用 `bot.receive('alice', '/hello')`，相当于 Alice 向它发送了一条私聊消息。`channel.type` 为 `1` 表示私聊。这里约定用对方的用户 ID 作为私聊频道 ID，所以回复会发往 `alice`。
+
+收到群消息时，发言者和频道就不能共用一个 ID 了。例如，同一位 Alice 在天文社发言时，事件中的这几项可以写成这样。
 
 ```ts
-const session = this.session({
-  type: 'message',
-  channel: { id: channelId, type: 0 },
-  user: { id: userId, name: userName },
-  message: { id: messageId, elements }
-})
-session.content = text
-this.dispatch(session)
+channel: { id: 'observations', type: 0 },
+guild: { id: 'astronomy', name: '天文社' },
+user: { id: 'alice', name: 'Alice' }
 ```
 
-## 注册控制台描述符
+在有子频道的平台上，`guild.id` 和 `channel.id` 可以不同。接入真实事件时还要沿用平台提供的消息 ID，这样引用、撤回和历史记录才能指向同一条消息。上例每次都生成新 ID，因为每次调用都代表一条新消息。
 
-为了让自定义适配器出现在控制台「聊天平台」的配置列表中，依赖 `chatluna_adapters` 服务并注册 `AdapterDescriptor`：
+## 发出回复 {#sending}
 
-```ts
-import type { Context } from 'cordis'
-import '@chatluna/platform'
+`h.normalize()` 将字符串、单个元素或消息片段整理成元素数组。终端用 `join('')` 就能看到内容。发送到实际平台时，要把文字、图片和提及等元素转换成平台的消息格式。
 
-export const inject = ['chatluna_adapters'] as const
+`sendMessage()` 返回已发送的消息 ID 数组。一条回复拆成三条消息时，应当按发送顺序返回三个 ID。平台拒绝发送时，让调用方收到失败原因，否则后续的编辑和撤回会尝试使用一个不存在的 ID。
 
-export function apply(ctx: Context) {
-  ctx.chatluna_adapters.register({
-    id: 'myplatform',
-    displayName: 'MyPlatform',
-    platform: 'myplatform',
-    packageName: 'chatluna-plugin-adapter-myplatform',
-    entryId: 'adapter-myplatform',
-    config: MyBot.Config
-  })
-}
-```
-
-## 注意事项
-
-- 所有平台密钥与令牌字段必须标记 `.role('secret')`，以便凭据服务脱敏和加密保存。
-- 平台能力声明（编辑、撤回、引用、语音等）必须与实际接口一致；不要用「撤回后重发」伪造编辑能力，否则会破坏流式输出与消息顺序。
-- 遇到高并发消息或断线重连，注意在适配器内部去重同一事件 ID，防止重复触发 `this.dispatch(session)`。
-
-## 下一步
-
-- [消息管线](/architecture/chat-pipeline)
-- [事件系统](../plugin/events)
-- [配置文件](../develop/config)
+ChatLuna 的网页聊天也实现了一个这样的机器人。可以对照 `packages/platform/web/src/index.ts` 中的 `sessionForConversation()` 和 `sendMessage()` 阅读。

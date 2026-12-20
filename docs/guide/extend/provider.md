@@ -1,93 +1,70 @@
-# 模型提供商
+# 模型提供商 {#model-providers}
 
-接入新的大语言模型或非对话模态后端，注册控制台配置配方与运行时 `Provider` 实例。
+在 [`titleOf()`](./models#a-request) 中传入 `'demo:title'` 时，ChatLuna 会查找名为 `demo` 的**提供商** (Provider)，再由它创建一个 ID 为 `title` 的对话模型。
 
-## 分层方式
+下面我们来实现这个提供商。如果你要接入的服务已经兼容 OpenAI 等现有协议，可以直接使用[提供商配方](./recipes)。
 
-ChatLuna 把模型接入拆为两层：
+## 实现一个对话模型 {#implementing-chat}
 
-1. **控制台配方（`ProviderRecipe`）**：向 `ctx.chatluna_providers` 声明提供商名称、分类、支持模态、表单 Schema 与模型探测规则，供用户在 WebUI 中添加和配置实例。
-2. **运行时提供商（`Provider`）**：向 `ctx.ai` 提供具体的模态执行对象（`chat`、`embed`、`rerank`、`draw`、`speak`、`listen`、`decide`）。
+为了看清一次请求里有哪些事件，先让模型始终返回同一个标题。这个例子可以在本地运行，无需访问外部接口。
 
-如果新后端兼容 OpenAI / Anthropic / Gemini 协议，直接注册一个 `kind: 'aisdk'` 或 `'composite'` 的配方即可复用内置驱动，无需从零编写请求客户端。
-
-## 注册运行时提供商
-
-实现 `Provider` 接口并通过 `ctx.ai.provide(ProviderId(id), provider)` 挂载到模型运行时：
-
-```ts
+```ts [src/index.ts]
 import type { Context } from 'cordis'
-import { type ChatModel, type Provider, SPEC_VERSION } from '@chatluna/ai'
+import { SPEC_VERSION, type Provider } from '@chatluna/ai'
 import type {} from '@chatluna/ai-runtime'
-import { Schema } from '@chatluna/schema'
-import { ModelId, ProviderId } from '@chatluna/symbol'
+import { ProviderId } from '@chatluna/symbol'
 
-export const name = 'my-provider'
-export const inject = ['ai'] as const
+const id = ProviderId('demo')
 
-export const Config = Schema.object({
-  id: Schema.string().default('my-provider').label('提供商标识'),
-  apiKey: Schema.string().role('secret').required().label('API Key')
-})
-
-export function apply(ctx: Context, config: { id: string; apiKey: string }) {
-  const providerId = ProviderId(config.id)
-  const provider: Provider = {
-    id: providerId,
-    chat: (modelId: ModelId): ChatModel => ({
+export const provider: Provider = {
+  id,
+  chat(modelId) {
+    return {
       spec: SPEC_VERSION,
       modality: 'chat',
-      provider: providerId,
+      provider: id,
       id: modelId,
-      caps: () => ({ tools: true, streaming: true, inputModalities: ['text'] }),
-      async *stream(_call) {
-        yield { type: 'text-delta', text: 'hello from custom provider' }
-        yield { type: 'finish', reason: 'stop' }
+      caps: () => ({ streaming: true, tools: false }),
+      async *stream() {
+        const text = '周六观星活动'
+        yield { type: 'start', warnings: [] }
+        yield { type: 'block-start', index: 0, kind: 'text' }
+        yield { type: 'text', index: 0, delta: text }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
       }
-    })
+    }
   }
-
-  ctx.ai.provide(providerId, provider)
 }
-```
 
-## 注册控制台配方
-
-需要让提供商出现在 WebUI「提供商」添加列表时，注入 `chatluna_providers` 并调用 `ctx.chatluna_providers.register()`：
-
-```ts
-import type { Context } from 'cordis'
-import '@chatluna/provider-registry'
-import { Schema } from '@chatluna/schema'
-
-export const inject = ['chatluna_providers'] as const
+export const inject = ['ai']
 
 export function apply(ctx: Context) {
-  ctx.chatluna_providers.register({
-    id: 'my-relay',
-    displayName: 'My Relay',
-    category: 'relay',
-    modalities: ['chat', 'embed'],
-    packageName: '@ai-sdk/openai-compatible',
-    kind: 'aisdk',
-    baseURL: 'https://api.example.com/v1',
-    discovery: 'openai',
-    config: Schema.object({
-      baseURL: Schema.string().default('https://api.example.com/v1'),
-      apiKey: Schema.string().role('secret').required()
-    })
-  })
+  ctx.ai.provide(id, provider)
 }
 ```
 
-## 注意事项
+在[标题指令](./models#in-a-command)中，把 `@small` 临时换成 `demo:title`。无论输入哪一段通知，结果都是「周六观星活动」。这里的 `title` 经由 `chat(modelId)` 传入，运行时已经把它解析成了 `ModelId`。
 
-- 创建 `Provider` 时应在工厂函数内部捕获当前配置快照，避免模型工厂方法在后续运行时读取被外部修改的可变对象。
-- `caps()` 返回的模型能力（如 `tools`、`streaming`、`inputModalities`）用于调度器决定是否启用工具调用或触发协议降级，未知能力请如实返回而非伪造 `true`。
-- 禁止把裸字符串直接当成 `ProviderId` 或 `ModelId` 传入，始终使用 `@chatluna/symbol` 提供的构造函数包装。
+`ctx.ai.provide()` 会占用这个提供商 ID。两个插件不能同时用同一个 ID 注册提供商。插件卸载后，相应的注册会一起移除。
 
-## 下一步
+## 流事件 {#stream-events}
 
-- [模型运行时架构](/architecture/models)
-- [插件测试](./testing)
-- [配置文件](../develop/config)
+`stream()` 是一个异步生成器。这里我们只发出了一次 `text`，也可以把它换成两次。
+
+```ts
+yield { type: 'text', index: 0, delta: '周六' }
+yield { type: 'text', index: 0, delta: '观星活动' }
+```
+
+注意两次事件的 `index` 都是 `0`。它标识的是内容块，和这一块分几次到达无关。`block-end` 中仍要给出完整的「周六观星活动」。如果接下来还有另一个内容块，给它分配新的索引。
+
+模型请求调用工具时，使用 `tool-call` 内容块，参数逐段到达时可以发出 `tool-input`，并用同一个 `toolCallId` 关联。以工具请求结束的输出使用 `{ kind: 'tool-calls' }`。上游提供用量时，还可以通过 `usage` 事件报告输入、输出和缓存用量。
+
+## 接入实际的服务 {#connecting-a-service}
+
+将示例中的 `stream()` 换成 `stream(call)`，根据上游协议转换请求和响应。你可以先只支持文本消息，在 `caps()` 中明确写出已知的限制。比如 `tools: false` 告诉运行时该模型不能调用工具，而省略 `tools` 表示能力未知。
+
+如果服务只提供一次性响应，设置 `streaming: false`，取得完整文字后仍然可以按上面的顺序产生内容块。接入其他模态时，按需要提供 `embed`、`rerank`、`draw`、`speak`、`listen` 或 `decide` 工厂。每一个工厂都使用对应模态的输入和输出类型。
+
+上面的例子可以直接通过地址调用。让用户在控制台里添加实例、填写密钥和选择模型，还需要[注册一份配方](./recipes)。

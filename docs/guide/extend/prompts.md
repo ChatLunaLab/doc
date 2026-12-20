@@ -1,90 +1,84 @@
-# 提示词分区
+# 提示词分区 {#prompt-zones}
 
-通过 `ctx.prompt` 向 `system`、`context` 与 `input` 三个分区注入区块、动态变量与环境字段。
+下面两行文字都可以放进提示词中。
 
-## 分区模型
+```text
+回答活动时间时，请注明时区。
+当前群聊：天文社
+```
 
-ChatLuna 把单次请求的提示词严格拆分为三个区域，以保护系统提示词前缀缓存并控制上下文顺序：
+第一行适用于所有对话，第二行则要等收到消息后才能确定。我们可以把固定的指令放在 `system` 分区，把随会话变化的群名放在 `context` 分区。这样，当群名改变时，支持前缀缓存的模型提供商仍有机会复用前面的系统指令。
 
-| 分区 | 职责 | 排序范围（`order`） |
-| --- | --- | --- |
-| `system` | 身份、安全约束、预设人设与工具指引 | `-300` 到 `299` |
-| `context` | 对话状态、检索结果等动态上下文快照 | `1000` 到 `1099` |
-| `input` | 包裹当前用户的输入消息（每层最多一个） | — |
+## 添加区块 {#blocks}
 
-## 区块装配
+每一段可以独立注册的内容称为一个**区块**。在插件中声明对 `prompt` 服务的依赖，然后调用 `ctx.prompt.block()`。
 
-调用 `ctx.prompt.block()` 注册提示词区块。同一分区的区块按 `order` 从小到大排序（`order` 相同时按 `id` 字典序排列），默认按字面量处理；只有设置 `template: true` 时才解析模板变量：
-
-```ts
+```ts [src/index.ts]
 import type { Context } from 'cordis'
+import type {} from '@chatluna/prompt'
 
-export const name = 'workspace-prompt'
-export const inject = ['prompt'] as const
+export const name = 'club-prompt'
+export const inject = ['prompt']
 
 export function apply(ctx: Context) {
   ctx.prompt.block({
-    id: 'workspace:rules',
+    id: 'club:times',
     zone: 'system',
     order: 210,
-    content: 'Always verify file paths before editing.'
+    content: '回答活动时间时，请注明时区。'
   })
 
   ctx.prompt.block({
-    id: 'workspace:clock',
+    id: 'club:channel',
     zone: 'context',
     order: 1020,
-    template: true,
-    content: '当前模型：{model}，当前用户：{user_label}'
+    content: ({ env }) => env.guildName ? '当前群聊：' + env.guildName : ''
   })
 }
 ```
 
-- 在全局上下文调用 `ctx.prompt.block()` 对所有会话生效；在引擎等代理作用域内调用则仅对该 Agent 生效，且同 `id` 会覆盖全局区块。
-- 系统区块的 `order` 必须在 `-300` 到 `299` 之间，超出范围会在注册时直接抛出错误。
+注意这两个区块的 `content`。第一个直接接受一段文字，第二个接受一个函数。每次组装提示词时，ChatLuna 都会调用这个函数，并传入当时的渲染环境 `env`。私聊中没有群名，函数返回空字符串，这个区块就会被略过。
 
-## 模板变量
+## 区块的顺序 {#ordering}
 
-使用 `ctx.prompt.variable(declaration, provider)` 注册模板变量。`provider` 接收 `{ env, args, zone }` 并返回字符串或可序列化值：
+同一分区中的区块先按 `order` 从小到大排列，数值相同时再按 `id` 排序。`order` 默认为 `0`。普通系统指令的顺序必须在 `-300` 到 `299` 之间。内置插件把 `100` 到 `199` 留给工具说明，`200` 到 `249` 用来描述能力。上例中的 `210` 就落在后一段里。
 
-```ts
-ctx.prompt.variable(
-  {
-    name: 'user_label',
-    description: '当前发言用户展示名',
-    mutable: true,
-    zones: ['context', 'input']
-  },
-  ({ env }) => env.userName ?? '匿名用户'
-)
-```
+上下文区块常用 `1000` 到 `1099` 之间的值。这里的数字只决定上下文内部的顺序。把 `order` 改成负数也不会使它变成系统指令。
 
-如果声明中包含 `args` 数组，变量将以函数调用形式 `{fn(arg)}` 暴露，且可与同名无参值变量共存。
+在一个作用域内，区块的 `id` 应当唯一。要让上面的要求只在某个引擎中生效，可以把 `block()` 调用移到[引擎的 apply](./engines#agent-scope) 中。当前代理的同名区块会覆盖全局区块。
 
-::: warning 缓存与分区约束
-- **禁止可变变量进入系统区**：`mutable: true` 的变量若出现在 `system` 分区，渲染时直接抛出 `MutableVariableError`，避免破坏模型提示词缓存。
-- **禁止跨分区引用**：在未包含于 `zones` 列表的分区内引用变量，会抛出 `VariableZoneError`。
+:::details 完全接管系统提示词
+给系统区块设置 `complete: true` 后，组装时只会采用这一段系统指令。其他系统区块中的人设和工具说明也会被排除。两个同时生效的完整区块会导致组装失败。给现有提示词补充一句话时，使用普通区块即可。
 :::
 
-## 渲染环境
+## 包装用户输入 {#input}
 
-需要向 `env` 补充自定义上下文供变量提供者读取时，通过 `ctx.prompt.environment()` 注册贡献者：
+要在用户发来的每一段原文前加上翻译要求，可以用 `input` 分区。
 
 ```ts
-ctx.prompt.environment((env) => ({
-  extra: { ...env.extra, workspaceMode: 'readonly' }
-}))
+ctx.prompt.block({
+  id: 'translate:input',
+  zone: 'input',
+  content: '请翻译下列原文，保留段落结构：\n{prompt}'
+})
 ```
 
-多个贡献者按注册顺序合并补丁；单个贡献者抛出异常时仅记录警告，不会阻断整个环境构建。
+`{prompt}` 标出原始消息的位置。ChatLuna 会分别渲染它前后的文字，再把它们放到原消息的两端。即使消息里有图片，图片也会保留下来。
 
-## 注意事项
+输入模板必须是字符串，写一次 `{prompt}` 即可。同一层只能注册一个输入区块。组装时依次查找这次请求附带的区块、代理上的区块和全局区块，找到第一个输入模板就停止查找。
 
-- 尽量只把不随每轮对话变化的文本放进 `system` 区；会频繁变动的实时状态（例如时间、临时状态表、检索片段）请放入 `context` 区。
-- `complete: true` 会让该 `system` 区块独占系统提示词；同一有效层同时出现两个 `complete` 区块会导致渲染失败。
+## 查看组装结果 {#preview}
 
-## 下一步
+调试时可以在异步函数里传入一份环境，看看两个区块分别出现在哪里。
 
-- [工具开发](./tools)
-- [提示词架构](/architecture/prompts)
-- [执行引擎](./engines)
+```ts
+const prompt = await ctx.prompt.render({
+  env: { now: Date.now(), guildName: '天文社' }
+})
+
+console.log(prompt.sectionNames)
+console.log(prompt.contexts.find(item => item.name === 'club:channel'))
+// { name: 'club:channel', order: 1020, text: '当前群聊：天文社' }
+```
+
+在[轨迹](/manual/usage/observability#system-prompt)里可以查看实际发给模型的系统提示词。要在预设中引用群名，可以将它[注册为模板变量](./variables)。

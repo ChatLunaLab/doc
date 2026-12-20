@@ -1,21 +1,31 @@
-# 启动引导
+# 实例启动 {#boot}
 
-ChatLuna v2 采用「外层监管器 + 两级清单 + Cordis 4 插件树」的启动架构。无论通过命令行、Docker 容器还是桌面客户端拉起，本地实例都经过同一套迁移检查、目录互斥锁、健康探测与崩溃恢复流水线。
+启动器负责解析实例目录和监管进程。子进程加载 Cordis 插件树，启动 HTTP 服务并接收平台事件。命令行和桌面客户端共用这一启动流程。
 
-## 两级清单装配
+## 实例锁 {#starting-an-instance}
 
-之所以将启动清单拆分为 `cordis.yml` 与 `chatluna.yml`，是为了把**引导期预加载**与**业务插件树热配置**彻底隔离：
+包含配置、依赖和数据的工作目录称为**实例**。启动本地实例时，命令行和[桌面客户端](./desktop)都调用 `startSupervisedInstance()`。
 
-| 清单文件 | 职责 | 管理方式 |
-| :--- | :--- | :--- |
-| `cordis.yml` | 引导 `@cordisjs/plugin-cli` 与 `@cordisjs/plugin-cli-cordis`，配置 `prelude` 并指向 `./chatluna.yml` | 由启动器维护，不添加业务插件 |
-| `chatluna.yml` | 按分组组织全部业务插件、扩展包（`bundle-*`）与单端口 HTTP 服务 | 由 `ctx.chatluna_config` 原子读写 |
+```mermaid
+flowchart TD
+  CLI[命令行] --> L[启动器]
+  D[桌面主进程] --> L
+  L --> S[取得实例锁，启动监管器]
+  S --> W[Node.js 子进程]
+  W --> C[cordis.yml]
+  C --> M[chatluna.yml]
+  M --> T[Cordis 插件树]
+```
 
-```yaml [cordis.yml 核心结构]
-- id: cli
-  name: '@cordisjs/plugin-cli'
-  config:
-    name: chatluna
+启动器在实例目录取得 `.chatluna.lock`，锁内记录进程号、启动方式和获取时间。锁的持有进程仍在运行时，第二次启动返回 `busy` 及持有者信息。持有进程已经退出时，启动器可回收失效的锁。
+
+常规启动在创建子进程前调用 `launcher.prepare()` 执行目录迁移。迁移失败且回滚成功时，启动器沿用原目录，在下一次启动时重试迁移。回滚也失败时，启动器释放锁并终止启动。此时[子进程监管器](./supervisor)尚未接管。
+
+## 两级清单 {#manifests}
+
+`cordis.yml` 定义加载器及其预加载顺序。默认模板中的 `cli-cordis` 条目如下。
+
+```yaml{4,7} [cordis.yml]
 - id: cli-cordis
   name: '@cordisjs/plugin-cli-cordis'
   config:
@@ -31,58 +41,43 @@ ChatLuna v2 采用「外层监管器 + 两级清单 + Cordis 4 插件树」的�
       - name: '@chatluna/runtime-dynamic/local'
 ```
 
-- **关闭加载器 `daemon`**：进程保活交由外层 Supervisor 统一负责，避免两层守护策略相互冲突。
-- **`prelude` 执行顺序**：先加载日志与 `.env`（使配置中的环境变量插值在装配前就绪），再挂入 Koishi 兼容层与凭据解密边界，最后启用本地动态模块加载。
-- **单端口共生**：`runtime` 分组中的 `chatluna-http-server`（`@cordisjs/plugin-server`，默认 `127.0.0.1:5028`）承载整个实例的 WebUI、REST API、Durable SSE 与挂在 `/cordis` 的官方 Cordis 控制台，不再对分组隔离 `server`；是否接受远程连接完全由 `host` 决定。
+`path` 指向真正要加载的应用配置。`prelude` 中的插件则要更早运行。举例来说，读取某个提供商的配置时，加载器就需要能够解析环境变量和[凭据引用](./configuration#credentials)。如果等提供商加载完再安装这些钩子就太晚了。
 
-## Supervisor 状态流
+这里关闭了 Cordis 自带的守护功能。子进程退出后，由持有实例锁的[监管器](./supervisor)决定是否重新启动。
 
-CLI 与桌面端共同调用 `packages/cli/launcher` 中的监管逻辑，并通过实例根目录的 `.chatluna.lock` 锁防止多个宿主进程同时启动同一实例。
+## 插件树 {#entries}
 
-```mermaid
-stateDiagram-v2
-    [*] --> prepare: 校验锁并执行包布局迁移与 patchbay 同步
-    prepare --> starting: 拉起独立 Node Worker (注入 IPC 通道)
-    starting --> running: 60 秒内收到 Worker IPC ready
-    starting --> backoff: 启动异常或健康窗口超时
-    running --> backoff: 进程崩溃或心跳断开
-    backoff --> starting: 指数退避重试 (1s 起步，上限 30s，默认 3 次)
-    backoff --> recovering: 重试预算耗尽
-    recovering --> starting: 回滚至最近一次健康配置快照 (config-snapshots)
-    recovering --> safe: 无可用快照或恢复后仍失败
-    safe: 安全模式 (写入 safe-mode.yml，仅加载诊断与适配器)
+`chatluna.yml` 定义应用插件树。以下是 `base` 分组中的数据库服务和 SQLite 驱动。
+
+```yaml [chatluna.yml]
+- id: base
+  name: '@cordisjs/plugin-group'
+  group: true
+  config:
+    - id: database
+      name: '@cordisjs/plugin-database'
+    - id: database-driver
+      name: '@cordisjs/plugin-database-sqlite'
+      config:
+        path: ./data/chatluna.db
 ```
 
-- **为什么用快照回退而不直接崩溃退出**：用户在控制台误改配置或安装冲突插件后，往往无法再打开 WebUI 修复；Supervisor 在重启预算耗尽后自动先将当前配置备份至 `*-before-recover`，再还原最近一份标记 `good: true` 的 `chatluna.yml` 快照。
-- **安全模式（Safe Mode）**：快照仍不可用时，Supervisor 生成仅包含 `@chatluna/runtime-daemon/safe-mode`、诊断模块与原平台适配器的 `safe-mode.yml`，让管理员仍能登录 WebUI 或通过私聊禁用问题插件。
-- **开发模式例外**：`chatluna dev` 直接通过 `oxc-node` 与 Vite HMR 运行源码，刻意关闭恢复与安全模式，避免吞掉真实的编译与启动错误。
+`name` 用于加载模块，`id` 用于找到树上的这个**条目** (Entry)。同一个适配器包可以有两个条目，分别登录不同的机器人账号。要停用其中一个账号，控制台需要知道具体的条目 ID。
 
-## Koishi 兼容层
+分组的 `config` 是子条目数组。扩展包也以分组加载，`bundle` 字段记录所属包名。例如 `bundle-compaction` 包含摘要实现、自动触发和缓存统计三个独立条目，停用自动触发后仍可手动发起压缩。
 
-ChatLuna v2 未分叉 Cordis，而是在 `@chatluna/runtime-koishi`（搭配 `@chatluna/patchbay`）中桥接 Satori / Koishi 生态：
+条目在树中的顺序还不足以判断哪个插件先开始工作。上例中的数据库服务和 SQLite 驱动各自有自己的生命周期。只有当插件声明的必需服务都可用时，Cordis 才会执行它的 `apply`。有关这一过程，参见[服务注入](/guide/plugin/service)。
 
-| 机制 | 解决的问题 |
-| :--- | :--- |
-| **串行化插件导入** | 拦截 `EntryTree.prototype.import`，把并行分组的模块加载排队串行执行，规避 Node.js 中 CJS 插件 `require()` 与 ESM `import()` 并发触发的 `ERR_REQUIRE_ESM_RACE_CONDITION` |
-| **Cordis 3 成员映射** | 为旧版 Koishi 插件补齐被 Cordis 4 移除的 `baseDir`、`using`（映射为 `inject`）、`lifecycle`（映射为 `events`）、`accept`/`decline` 与 `alias` |
-| **包名迁移提示** | 当已更名或合并的旧包缺失时，自动结合迁移表给出明确修复提示，而非抛出晦涩的模块未找到错误 |
-| **补丁同步器（Patchbay）** | 在每次安装依赖前自动对齐 overrides 与源码补丁（例如为 `@cordisjs/plugin-database-sqlite` 默认启用 WAL 与 `synchronous=FULL`） |
+## Koishi 兼容层 {#koishi-兼容层}
 
-## 扩展包模型
+Koishi 插件可以通过 `package.json` 或模块导出的 `inject` 声明服务依赖。
 
-| 维度 | 设计边界 |
-| :--- | :--- |
-| **内核（`packages/`）** | 标记 `chatluna.builtin: true`，提供核心服务与抽象接缝，不反向依赖任何 `plugins/` |
-| **扩展（`plugins/`）** | 可选能力插件与官方扩展包（`plugins/bundle/bundle-*`），默认预装 14 个核心包，`bundle-coding` 等按需加装 |
-| **依赖反转** | 下层包需要上层或叶子插件能力时，不引入 `*Like` 鸭子接口，而是在下层服务暴露基于 `ctx.effect()` 的注册钩子 |
+`@chatluna/runtime-koishi` 在预加载阶段安装模块解析钩子，并包装加载器的 `EntryTree.import`。识别出 Koishi 插件后，`wrapKoishiPlugin()` 会合并两处声明，把必需服务交给 Cordis。通常它还会补上 `koishi` 依赖，已经显式依赖 `koishi` 或 `satori` 的插件除外。可选服务只在可用时提供给插件。
 
-## 热重载边界
+例如，一个声明了必需服务 `database` 和可选服务 `server` 的 Koishi 指令插件，可以在数据库可用后开始注册指令。用到旧式服务器接口时，兼容层还会把相应调用转交给 Cordis 的服务器服务。
 
-- **配置热生效**：通过控制台或 `chatluna_config` 事务修改 `chatluna.yml` 时，配置服务以 SHA-256 `revision` 乐观锁写入，仅重建或更新受影响的插件 Fiber。
-- **外部文件监听**：`@chatluna/runtime-watcher` 监听工作区 `chatluna.yml` 的外部编辑（同时抑制自身写入回声）并触发树同步；但修改 `package.json` 依赖或原生二进制模块后，必须重启 Worker 进程刷新 Node.js 模块缓存。
+:::details 模块导入的串行化
+不同分组可以并行加载。如果一个 CommonJS 插件用 `require()` 读取一个正由 `import()` 加载的 ES 模块，Node.js 可能报告 `ERR_REQUIRE_ESM_RACE_CONDITION`，还会在进程中缓存这次失败。兼容层把相关的模块导入串行化。插件运行后的消息处理仍然可以并发进行。
+:::
 
-## 相关页面
-
-- [观测存储](./storage)：了解配置快照、SQLite WAL 与单端口 WebUI 的持久化细节。
-- [命令行参考](/api/cli)：查看 `start`、`update`、`repair` 与 `dev` 的完整参数。
-- [配置项参考](/api/configuration)：查看 `cordis.yml`、`chatluna.yml` 与环境变量说明。
+可以从启动器的[实例启动函数](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/cli/launcher/src/supervisor/run.ts)开始读，再对照[引导清单](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/cli/launcher/resources/cordis.yml)、[应用清单](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/cli/launcher/resources/chatluna.yml)和[Koishi 插件包装器](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/runtime/koishi/src/wrap.ts)。

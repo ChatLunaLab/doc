@@ -1,60 +1,74 @@
-# 从源码运行
+# 从源码构建 {#building-from-source}
 
-从源码运行适合插件开发、框架核心调试、参与贡献，以及在无预构建产物环境（如 `arm64` 容器）中自行构建。
+如果你打算修改 ChatLuna 的内核、内置插件或桌面客户端，最方便的方式是直接在源码仓库中开发。这样，修改一个插件后，就可以在同一个项目里运行 ChatLuna 来试用它。
 
-::: warning 内测仓库访问
-当前主仓库 `ChatLunaLab/v2` 处于内测阶段，克隆前需确保 GitHub 账号已获得访问权限。如需参与内测，请先填写[内测报名问卷](https://wj.qq.com/s2/28498345/j60d/)。
-:::
+如果你只是想编写自己的插件，也可以在[现有的实例中开发插件](/guide/develop/setup#实例外挂插件)。
 
-## 环境要求
+## 克隆仓库 {#clone}
 
-- **Node.js 24** 及以上版本（推荐 **Node.js 26 LTS**）
-- **Yarn 4**（仓库已固定 `yarn@4.18.1`，直接运行 `yarn` 即可，请勿启用 Corepack）
-- **Git**
-
-## 构建运行
+内测期间，访问 [ChatLunaLab/v2](https://github.com/ChatLunaLab/v2) 需要先[申请仓库权限](https://wj.qq.com/s2/28498345/j60d/)。确保你已经安装了 Git，然后在准备存放源码的目录中运行以下命令。
 
 ```sh
 git clone https://github.com/ChatLunaLab/v2.git chatluna
 cd chatluna
+```
+
+这里我们将仓库克隆到了 `chatluna` 目录中。接下来的命令都在这个目录下执行。
+
+## 安装依赖并构建 {#build}
+
+请确保你已经安装了 [Node.js](https://nodejs.org/) 24 或更高版本，并且可以在终端中运行 `yarn`。仓库中已经包含了项目使用的 Yarn 4.18.1。
+
+```sh
 yarn install
 yarn build
+```
+
+第一次执行 `yarn install` 时，安装脚本会将 `chatluna.template.yml` 复制为 `chatluna.yml`。如果你已经有了自己的配置，安装脚本就会跳过这一步。
+
+ChatLuna 的内核、插件和控制台分布在不同的包中。`yarn build` 会构建这些包，包括启动器本身。因此，即使你打算使用开发模式，也需要先完成一次构建。
+
+## 启动 ChatLuna {#start}
+
+现在就可以用 `yarn start` 启动刚刚构建好的 ChatLuna 了。
+
+```sh
 yarn start
 ```
 
-各命令作用如下：
+启动后，在浏览器中打开终端里显示的地址，默认为 `http://127.0.0.1:5028`。如果你没有设置 `CHATLUNA_TOKEN`，首次启动时终端还会显示自动生成的访问令牌。用它登录后，就可以跟着[快速上手](../quickstart)完成初始配置。
 
-- `yarn install`：安装工作区依赖；如果仓库根目录尚未存在 `chatluna.yml`，安装脚本会自动从 `chatluna.template.yml` 复制生成一份初始配置。
-- `yarn build`：构建全部核心包、内置插件与 WebUI 前端产物，首次启动前必须执行。
-- `yarn start`：以生产构建方式启动默认实例，默认监听 `127.0.0.1:5028`。
+### 开发模式 {#development}
 
-未设置 `CHATLUNA_TOKEN` 时，首次启动日志会打印一次性随机访问令牌。在浏览器打开 `http://127.0.0.1:5028` 登录即可进入 [初始化向导](../quickstart)。
+修改插件时，每次保存文件后都要重新构建再启动会很麻烦。开发模式提供了热重载，可以帮我们省去这一步。
 
-## 开发模式
+先按 `Ctrl+C` 停止刚才启动的实例，再根据你要修改的部分，选择下面的一条命令运行。
 
-```sh
-# 服务端与 WebUI 开发模式（启用模块热重载，不开启崩溃恢复）
+::: code-group
+
+```sh [服务端和 WebUI]
 yarn dev
-
-# 桌面客户端开发模式（连接当前工作区源码，支持热重载）
-yarn desktop:dev
-
-# 桌面客户端生产模式启动（需先执行 yarn build）
-yarn desktop:start
 ```
 
-## 检查命令
+```sh [桌面客户端]
+yarn desktop:dev
+```
 
-提交代码或确认改动没有破坏跨包边界前，请在仓库根目录运行完整检查：
+:::
+
+比如，运行 `yarn dev` 后，修改并保存一个已加载的插件，开发服务器就会重新加载它。为了让你直接看到启动错误，开发模式会关闭自动恢复和安全模式。
+
+如果想在桌面客户端里试用构建后的版本，运行 `yarn desktop:start` 即可。
+
+## 检查改动 {#checking-your-changes}
+
+准备提交改动时，在仓库根目录运行以下检查。如果改动涉及包之间的依赖或导出，请在运行单元测试前重新执行 `yarn build`。
 
 ```sh
-yarn lint && yarn lint:repo && yarn typecheck && yarn test:unit
+yarn lint
+yarn lint:repo
+yarn typecheck
+yarn test:unit
 ```
 
-如果修改了跨包导出接口或包依赖，请先重新执行 `yarn build` 再运行测试。仓库代码规范与设计记录见仓库内的 `AGENTS.md` 与 `.agents/notes/`。
-
-## 下一步
-
-- [快速上手](../quickstart)：启动后完成 4 步初始化向导。
-- [开发起步：环境搭建](/guide/develop/setup)：了解插件开发、本地链接与单元测试方法。
-- [系统架构](/architecture/)：了解 Cordis 服务树、消息链路与扩展点设计。
+关于各个包的职责以及它们之间的关系，请参考[系统架构](/architecture/)。仓库根目录下的 `AGENTS.md` 和 `.agents/notes/` 中还记录了项目的开发约定和设计决策。

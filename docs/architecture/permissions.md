@@ -1,82 +1,63 @@
-# 权限系统
+# 权限判定 {#permissions}
 
-权限系统解决的核心问题是：**某位请求者在当前聊天场景下，是否有权对特定目标执行带有一定风险的动作？** `ctx.permissions`（`@chatluna/permission`）将身份、模式、规则与审批解耦为独立裁决层，所有工具、MCP、技能、机器命令与定时任务共用同一套安全边界。
+`ctx.permissions` 根据主体 (`subject`)、动作名 (`name`) 和目标 (`target`) 判定一次操作。`evaluate()` 返回 `allow`、`ask` 或 `deny`。`authorize()` 还会处理审批和记录结果。工具通过 `authorizeTool()` 加入会话身份与执行策略的检查。
 
-## 裁决输入
+## 执行主体 {#principal}
 
-每次调用 `authorize` 或 `evaluate` 时，请求方并不只传入一个用户 ID，而是构造完整的上下文主体（`Subject`）与动作描述：
+[输入调度](./queue)允许多个发送者的消息合并到同一回合。工具授权以触发执行的消息为依据，每个步骤开始时还要合并新增输入的身份信息。
 
-| 字段 | 语义 |
-| :--- | :--- |
-| `subject` | 请求主体：`platform`、`selfId`、`isDirect`、`guild`、`channel`、`user`、`route` 与调用方预认证 `authority` |
-| `name` | 动作标识，支持层级通配（如 `fs:read`、`fs:write`、`exec:git`、`skill:secrets`） |
-| `target` | 结构化目标参数（如 `{ path, cwd }`），用于精细规则匹配与持久授权 |
-| `parts` | 复合动作拆分项（例如一条 Shell 命令中的多个子命令），必须**全部子项通过**才放行 |
-| `risk` | 调用方按实时参数评估的动态风险标记：`review`、`dangerous` 或 `critical` |
+`buildTurnPrincipal()` 从输入中提取身份，区分提供上下文的观察消息和真正触发执行的消息。身份键由 `platform`、`selfId`、`user` 和 `route` 组成。只有能够确定单一主体时，才可以直接沿用该主体的权限。
 
-## 权限等级
+同一批唤醒输入包含多个主体时，`mixed` 为 `true`，`subject` 置为 `undefined`。`buildStepPrincipal()` 在后续步骤中合并新增输入，已经成立的 `mixed` 标记保留到回合结束。授权逻辑不能直接采用最后一条消息的发送者身份。
 
-用户等级为 `0` 到 `5` 的整数，取「所有者列表、平台群身份映射（`@chatluna/permission-platform`）、角色继承与手动指定」四者中的最高值（被显式设为 `0` 级的受限用户除外）：
+## 等级的计算 {#levels}
 
-| 等级 | 来源与默认边界 |
-| :--- | :--- |
-| `5` | 实例所有者（Owner），通过 WebUI、`chatluna.bind` 或手动录入确认 |
-| `4` | 群主（`owner` 默认映射），也是权限变更默认的审批授权人等级 |
-| `3` | 群管理员（`admin` 默认映射），默认可使用 `fs:write`、`exec` 等读写执行动作 |
-| `2` | 常规非只读工具的默认准入基线 |
-| `1` | 群普通成员（`member` 默认映射），默认可使用 `fs:read`、`net:fetch`、`skill:read` |
-| `0` | 显式封禁或受限用户，即使命中宽松放行规则也不会被自动提权 |
+`PermissionStore.levelOf()` 从 `authority:5` 到 `authority:1` 依次检查，返回满足条件的最高等级。如果某一级存在适用的拒绝规则，就跳过该级。所有等级都不满足时返回 0。
 
-## 权限模式
+核心配置的基础等级默认为 2。显式规则、调用方提供的身份信息和权限检查器也能参与计算。例如启用 `permission-platform` 后，群主、管理员和普通成员的默认映射分别为 4、3、2。该插件只在群聊中工作，还会根据 `requireBotRole` 检查机器人的平台身份。实际等级须以本次计算结果为准。
 
-会话实际生效的权限模式由「路由规则、调用方覆盖、插件配置与用户等级默认」共同决定，合并时**永远取更严格者**：
-
-| 模式 | 读（`read`） | 写（`write`） | 执行（`exec`） | 对应等级默认 |
-| :--- | :--- | :--- | :--- | :--- |
-| `read-only` | 允许 | 拒绝 | `1` 级询问，其余拒绝 | `0 ~ 2` 级 |
-| `files`（默认） | 允许 | 允许（越界或带风险时询问） | 拒绝 | — |
-| `auto` | 询问 | 询问 | 询问（低风险先交静默审查器评估） | `3 ~ 4` 级 |
-| `allow` | 允许 | 允许 | 允许（`dangerous` / `critical` 仍询问） | `5` 级 |
-
-::: warning 防误配降格
-`allow` 模式仅对 `5` 级所有者真正生效。如果规则把低于 `5` 级的用户配成 `allow`，运行时会自动降格为 `auto`，防止配置疏漏造成无条件放行。
-:::
-
-## 决策优先级
+## 规则优先级 {#decision}
 
 ```mermaid
 flowchart TD
-    Req["动作请求 (subject · name · target · parts · risk)"] --> Split["拆分复合动作 parts 逐项评估"]
-    Split --> Match["收集匹配规则 (动作通配 · 主体 · 目标 · 有效期)"]
-    Match --> Critical{"risk == critical?"}
-    Critical -- "是" --> Level3{"level >= 3?"}
-    Level3 -- "否" --> Deny["拒绝 (NO_PERMISSION)"]
-    Level3 -- "是" --> Ask["强制人工审批 (忽略 allow 规则)"]
-    Critical -- "否" --> DenyRule{"命中 deny 规则?"}
-    DenyRule -- "是" --> Deny
-    DenyRule -- "否" --> AskAllow{"命中 ask / allow 规则?"}
-    AskAllow -- "ask" --> Ask
-    AskAllow -- "allow" --> Allow["放行"]
-    AskAllow -- "未命中规则" --> Fallback["按模式与 risk (review / dangerous) 判定"]
-    Fallback -- "auto 低风险" --> Reviewer["静默审查器 (@decide 模型)"]
-    Reviewer -- "置信度足够" --> Allow
-    Reviewer -- "存疑或低置信" --> Ask
-    Ask --> Waiter["ctx.chatluna_interaction 跨端审批"]
-    Waiter --> Audit["写入 chatluna_permission_log 审计记录"]
-    Allow --> Audit
-    Deny --> Audit
+  P[解析执行主体及等级] --> A[按 parts 展开动作]
+  A --> R{逐项匹配规则}
+  R -->|命中| V[采用规则结果]
+  R -->|未命中| B[检查默认等级和继承]
+  V --> C[合并子项结果]
+  B --> C
+  C -->|任一拒绝| D[拒绝]
+  C -->|其余情况| K[检查风险和强制确认]
+  K --> D
+  K --> Q[审批]
+  K --> E[允许]
 ```
 
-规则裁决严格遵循 **`deny > ask > allow`** 顺序，且显式规则优先于模式回退。`critical` 级别动作（如敏感密钥或破坏性操作）不仅要求 `level >= 3`，而且始终忽略持久化的 `allow` 规则，必须由人工确认。
+一个工具可以把复合操作拆成多个 `parts`。每一项都有自己的动作和目标。比如一次文件操作可以分别描述源文件的读取和目标文件的写入。
 
-## 跨端审批审计
+```js
+[
+  { action: 'fs:read', target: { path: 'draft.txt' } },
+  { action: 'fs:write', target: { path: 'final.txt' } }
+]
+```
 
-- **交互等待器（`ctx.chatluna_interaction`）**：判定为需要审批时，系统生成结构化请求（含动作、目标、请求者与所需授权等级），由 IM 端（`@chatluna/permission-im` / `@chatluna/interaction-text`）与 WebUI（`@chatluna/interaction-web`）同时推送给具备足够等级的在线审批人（默认等待超时 `askTimeout: 180` 秒）。
-- **审批粒度**：审批人可选择 `once`（本次）、`turn`（本轮）、`session`（本会话）、`day`（24 小时）、`always`（永久）、`reject`（拒绝本次）或 `never`（永久拒绝）。`always` 与 `never` 会作为持久规则按精确目标写回数据库。
-- **静默审查（Reviewer）**：在 `auto` 模式下，低风险操作在打扰人类前先由 `@decide` 模型结合动作参数与近期调用记录做预审，仅在置信度充足时静默放行，减少日常打断。
-- **无人值守与审计**：子代理不继承父会话的提权；定时任务等无人值守场景下审批超时一律 fail-closed（按拒绝处理）。每次裁决最终都会写入 `chatluna_permission_log` 表（记录 `decidedBy` 与 `answeredBy`），支持控制台追溯。
+每一项单独匹配规则。普通规则按拒绝、询问、允许的优先次序处理。已有的审批结果可以回答相应的询问，明确拒绝仍然优先。带 `only` 的规则还会限制适用范围外的主体。
 
-## 相关页面
+没有匹配规则时，检查动作定义的默认等级和可继承的权限。管理员显式覆盖默认等级后，使用覆盖值。合并各项结果时，任意一项拒绝就拒绝整个操作。其余情况只要有一项需要询问，就进入审批。所有项都通过后才允许执行。
 
-- [能力体系](./tools)：了解工具、MCP 与执行机器如何声明权限动作与风险等级。
-- [扩展服务](/api/extension-services)：查看 `ctx.permissions` 的接口与事件。
+### 风险等级 {#risk}
+
+常规判定中的 `withRisk()` 保留拒绝结果。一般风险标记可以把缺少显式规则的默认放行改为审查。`critical` 操作要求至少 3 级，并且即使已有允许规则，仍要求人工确认。显式请求 `ask` 或匹配强制确认列表也会把可执行的操作转为询问。
+
+## 会话的工具权限模式 {#modes}
+
+`ToolAuthorization` 根据发起位置选择策略。没有指定模式时，私聊使用 `lenient`，群聊使用 `strict`。
+
+- `strict` 根据当前请求的主体和规则进行检查。需要确定身份或追加授权时，按相应情形处理。
+- `lenient` 允许在符合条件的同一路由内短时复用已确认的操作者。该窗口默认 5 分钟，关键操作和需要特定用户身份的调用还有各自的限制。
+- `bypass` 有独立的判定分支。它仍检查显式拒绝和受限主体，不能把它等同于给每位参与者赋予 5 级权限。
+
+审批人的资格、授权期限和超时处理见[审批流程](./approvals)。
+
+源码见[回合主体](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/principal.ts)、[等级与规则存储](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/store.ts)、[判定逻辑](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/decisions.ts)及[工具授权](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/tool-auth.ts)。

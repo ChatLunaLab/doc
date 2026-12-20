@@ -1,76 +1,104 @@
-# 配置文件
+# 配置文件 {#configuration-files}
 
-理解实例清单 `chatluna.yml` 的插件树结构，以及插件配置项与敏感凭据的声明方式。
+[项目模板](./setup)使用两个 YAML 文件。`cordis.yml` 指定启动参数，`chatluna.yml` 声明实例要加载的插件及其配置。
 
-## 插件树清单
+打开 `cordis.yml`，找到 `@cordisjs/plugin-cli-cordis` 这一项。下面省略了和当前示例无关的设置。
 
-ChatLuna v2 使用 YAML 清单文件描述运行时的插件树，默认入口为实例根目录下的 `chatluna.yml`（也支持 `cordis.yml` 及 `@cordisjs/plugin-include` 组合清单）。它是控制台与 `chatluna` CLI 唯一直接修改的配置文件。
+```yaml{4} [cordis.yml]
+- id: cli-cordis
+  name: '@cordisjs/plugin-cli-cordis'
+  config:
+    path: ./chatluna.yml
+```
 
-清单由分组（`@cordisjs/plugin-group`）与插件条目组成，以下为精简后的最小片段：
+启动器会先读取 `cordis.yml`。这里的 `path` 指向插件树所在的文件，所以添加插件、调整分组或修改插件配置时，我们通常只需要改 **`chatluna.yml`**。
 
-```yaml
+## 插件条目 {#plugin-entries}
+
+在 `chatluna.yml` 中搜索 `id: koishi`，你会看到类似下面的内容。
+
+```yaml [chatluna.yml]
+- id: koishi
+  name: koishi
+  config:
+    prefix:
+      - /
+```
+
+`name` 指定要加载的模块。这里加载的 `koishi` 提供了指令等功能。`config` 中的 `prefix` 配置了指令前缀，这就是为什么我们在聊天时会输入 `/help`。
+
+这个例子里 `id` 和 `name` 碰巧相同。如果我们把 `id` 改成 `my-commands`，加载的仍然是 `koishi`。**`id` 标识树中的一条记录，`name` 标识要加载的模块**。同一个包可以有多个实例，每个实例有自己的 `id` 和 `config`。
+
+## 插件树 {#plugin-tree}
+
+再搜索一下 `id: extensions`。把刚才的条目和这个分组放在一起看，文件的大致结构就清楚了。
+
+```yaml [chatluna.yml]
+- id: runtime
+  name: '@cordisjs/plugin-group'
+  group: true
+  label: 运行时
+  config:
+    - id: koishi
+      name: koishi
+      config:
+        prefix: ['/']
+    # 其他运行时插件……
+
 - id: extensions
   name: '@cordisjs/plugin-group'
   group: true
   label: 扩展
   config:
-    - id: my-plugin
-      name: 'chatluna-plugin-my-plugin'
-      disabled: false
+    # 其他扩展……
+    - id: hello
+      name: chatluna-plugin-hello
       config:
-        prefix: '!'
-        retries: 3
+        greeting: 早上好
 ```
 
-| 字段 | 说明 |
-| --- | --- |
-| `id` | 插件树中的唯一条目 ID |
-| `name` | npm 包名或本地模块路径 |
-| `label` | 控制台插件列表中显示的名称 |
-| `disabled` | 设为 `true` 时保留配置但不加载该条目 |
-| `group` | 设为 `true` 时表示一个插件分组 |
-| `config` | 传递给插件 `apply(ctx, config)` 的配置对象，或分组内的子条目数组 |
+分组本身也是插件。它的 `config` 是一组子条目，其中还可以包含其他分组。`label` 是你在控制台里看到的分组名称。停用一个分组时，组内的插件也会一起停用。
 
-::: warning 相对路径基准
-配置文件中的相对路径（例如 `./data/chatluna.db`）始终相对于当前清单文件所在目录（`ctx.baseUrl`）解析，而非启动命令时的工作目录。
-:::
-
-## 插件配置声明
-
-插件导出的 `Config` 必须使用 `@chatluna/schema`（底层为 Cordis `Schema`）构造，禁止引入 `zod`。框架在挂载插件前会校验传入配置并填充默认值，再把结果交给 `apply(ctx, config)`：
+上面的 `hello` 是我们[下一节](./first-plugin)要创建的插件，现在先不用把它写进文件。加载这个条目时，Cordis 会把 `config` 中的内容交给插件。
 
 ```ts
-import type { Context } from 'cordis'
-import { type InferOutput, Schema } from '@chatluna/schema'
-
-export const name = 'my-plugin'
-
-export const Config = Schema.object({
-  prefix: Schema.string().default('!').description('指令前缀'),
-  retries: Schema.natural().default(3).description('失败重试次数')
-})
-
-export type Config = InferOutput<typeof Config>
-
 export function apply(ctx: Context, config: Config) {
-  ctx.logger.info('loaded with prefix %s', config.prefix)
+  ctx.logger.info(config.greeting) // 早上好
 }
 ```
 
-## 敏感凭据
+插件可以通过[配置构型](../plugin/schema)为 `greeting` 指定默认值。加载器负责处理分组、`id` 和 `label` 等信息，传给插件的 `config` 只包含插件自己的设置。
 
-API Key、访问令牌等敏感字段不得以明文写入 `chatluna.yml` 或日志中，请遵循以下做法：
+### 暂时停用插件 {#disabling-a-plugin}
 
-1. 在 `Schema` 字段上追加 `.role('secret')` 标记，持久化时系统会自动通过 `@chatluna/runtime-credentials` 改写为 `$credential` 引用并在界面中脱敏。
-2. 需要从环境变量覆盖根目录或端口等基础参数时，使用框架约定的环境变量（如 `CHATLUNA_DATA`、`CHATLUNA_HOST`、`CHATLUNA_PORT`、`CHATLUNA_TOKEN`），不要在插件业务代码中绕过 `Config` 私自读取任意全局环境变量。
+要保留问候语，暂时关闭指令，可以在 `hello` 条目上添加 `disabled: true`。注意它和 `config` 的缩进相同。
 
-## 注意事项
+```yaml{3}
+- id: hello
+  name: chatluna-plugin-hello
+  disabled: true
+  config:
+    greeting: 早上好
+```
 
-- `@chatluna/runtime-config` 默认开启清单热监听（`hotReload: true`），外部编辑 `chatluna.yml` 后会经由串行队列热刷新插件树。
-- 场景规则（按群聊、机器人或用户覆写配置）统一存放在 `@chatluna/routing` 规则表中，不要把业务规则写进插件自己的 `Config` 里重复维护。
+在控制台点击「停用」也能达到同样的效果。关于文件修改后哪些内容会重新加载，请参阅[本地调试](./debugging#reloading)。
 
-## 下一步
+## 文件路径 {#file-paths}
 
-- [配置构型](../plugin/schema)
-- [配置项参考](/api/configuration)
-- [第一个插件](./first-plugin)
+插件拿到 `'./notes'` 这样的字符串时，Node.js 的文件 API 默认会从进程的工作目录开始查找。如果你从另一个目录启动实例，这个位置就可能变了。
+
+可以用 `@chatluna/utils` 提供的 `resolveDataPath()` 解析路径。下面假设插件允许用户指定一个存放笔记的目录。
+
+```ts
+import { resolveDataPath } from '@chatluna/utils'
+
+const directory = resolveDataPath(ctx, config.directory, 'notes')
+```
+
+如果填写了 `./notes`，它会根据 `ctx.baseUrl` 解析相对路径。在上面的项目中，结果是 `my-bot/notes/`。留空时，它会把最后一个参数拼到实例的[数据目录](/api/configuration)下，默认是 `my-bot/data/chatluna/notes/`。绝对路径则直接使用。
+
+## 凭据 {#credentials}
+
+在控制台保存过密钥后，你可能会在文件中看到一个 `$credential` 引用。它指向实例凭据库中的一条记录。加载插件时，凭据服务会在校验配置之前解析这个引用，插件拿到的是实际的值。
+
+如果你的插件也需要用户填写密钥，请在[构型中标记这个字段](../plugin/schema#secrets)，通过控制台填写。自己把明文写进 YAML 时，文件里仍然会留下明文。

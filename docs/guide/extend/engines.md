@@ -1,103 +1,83 @@
-# 执行引擎
+# 执行引擎 {#engines}
 
-将提示词、工具集合、停止条件与每步钩子打包为独立的对话引擎，供用户在场景规则中按会话切换。
+一个**执行引擎** (Engine) 决定了会话使用哪类[预设](/manual/usage/presets)、模型可以调用哪些工具，以及什么时候结束一轮对话。
 
-## 定义引擎
+我们来写一个校对引擎。默认情况下，它只返回校对后的文字。用户也可以打开「解释修改原因」，让模型逐条说明改了什么。
 
-使用 `@chatluna/engine` 的 `defineEngine()` 包装 `Engine` 规约，返回值本身就是一个标准 Cordis 插件，在清单或代码中加载后会自动注册到 `ctx.engines`：
+## 定义引擎 {#defining-an-engine}
 
-```ts
-import { type InferOutput, Schema } from '@chatluna/schema'
-import { defineEngine, type Engine } from '@chatluna/engine'
+`@chatluna/engine` 提供的 `defineEngine()` 会返回一个可以直接加载的 Cordis 插件。
 
-const FocusConfig = Schema.object({
-  maxSteps: Schema.natural().default(6).label('最大步数'),
-  instruction: Schema.string().default('保持回答精简。').label('补充指令')
-}).role('strict')
+```ts [src/index.ts]
+import { defineEngine } from '@chatluna/engine'
+import { Schema } from '@chatluna/schema'
+import type {} from '@chatluna/prompt'
 
-type FocusConfig = InferOutput<typeof FocusConfig>
-
-export const focusEngineSpec: Engine<FocusConfig> = {
-  id: 'focus',
-  label: { zh: '专注', en: 'Focus' },
-  description: '限制单轮步数并附带固定指令的轻量引擎。',
-  config: FocusConfig,
-  routing: {
-    'chat.merge': { set: { busy: 'merge', store: 'turn' } }
-  },
+export default defineEngine({
+  id: 'proofread',
+  label: { zh: '校对', en: 'Proofreading' },
+  presets: { accept: ['chat'] },
+  config: Schema.object({
+    explain: Schema.boolean().default(false).label('解释修改原因')
+  }),
   apply(ctx, config) {
     ctx.prompt.block({
-      id: 'focus:instruction',
+      id: 'proofread:instructions',
       zone: 'system',
-      order: 120,
-      content: config.instruction
+      order: 210,
+      content: config.explain
+        ? '先给出校对结果，再逐条解释改动。'
+        : '只返回校对后的文字，保留原文语气。'
     })
-    ctx.agents.stopWhen(({ step }) => step >= config.maxSteps)
   }
-}
-
-export const focusEngine = defineEngine(focusEngineSpec)
-
-export const name = focusEngine.name
-export const inject = focusEngine.inject
-export const Config = focusEngine.Config
-export const apply = focusEngine
-export default focusEngine
+})
 ```
 
-## 代理作用域
+加载后，打开「配置 → 对话设置」，为一个测试会话选择「校对」引擎和对话预设。先保留默认值，再打开「解释修改原因」，分别新建对话，发送同一句有错别字的话。可以在[轨迹](/manual/usage/observability#system-prompt)中比较两次请求使用的系统提示词。
 
-`Engine.apply(ctx, config)` 运行在**当前会话 Agent 的专属子上下文**中：
+`id` 是场景规则引用的引擎标识，`label` 是界面中的显示名。`presets.accept` 中的 `chat` 是允许使用的预设类型。需要检查预设里的具体内容时，还可以提供 `presets.check(record)`，返回一段说明来拒绝不兼容的预设。
 
-- 调用 `ctx.prompt.block()`、`ctx.tools.define()`、`ctx.tools.filter()`、`ctx.agents.prepareStep()` 与 `ctx.agents.stopWhen()` 时，所有注册项仅对该 Agent 生效。
-- 切换预设、卸载插件或销毁会话时，该子 Fiber 自动释放。
-- 引擎的 `config` 在会话挂载引擎时结合场景规则解析，因此带有 `.role('strict')` 时请确保只声明属于该引擎自身的字段。
+## 引擎作用域 {#agent-scope}
 
-## 扩展现有引擎
+这里的 `apply` 和[第一个插件](../develop/first-plugin)中的 `apply` 有一点不同。插件加载时，`defineEngine()` 生成的入口向 `ctx.engines` 注册了引擎。直到某个会话选用校对引擎，示例中的 `apply` 才会在相应的代理 (Agent) 上下文中执行。
 
-如果不需要新建整套引擎，只是为已有引擎（如 `agent` 或 `character`）追加独立配置段与挂载逻辑，调用 `ctx.engines.extend(engineId, extension)`：
+在这里调用 `ctx.prompt.block()`、`ctx.tools.define()` 或 `ctx.agents.prepareStep()`，注册的内容就只属于这个代理。你可以在另一个群里继续使用原来的对话引擎。卸载引擎时，这些注册也会随作用域一起清理。
 
-```ts
+如果要观察这个过程，可以在一个独立的插件中监听 `chatluna/engine-mount` 和 `chatluna/engine-unmount`。同一个代理可能连续处理多个回合。想在每个回合开始时执行一段逻辑，可以监听 `chatluna/engine-turn`。
+
+## 扩展已有引擎 {#extending-an-engine}
+
+有时我们只想给已有的引擎加一个选项。例如，给默认的对话引擎 `agent` 加一个「回答尽量简短」的开关。
+
+```ts [src/index.ts]
 import type { Context } from 'cordis'
-import { Schema } from '@chatluna/schema'
-import '@chatluna/engine'
+import type {} from '@chatluna/engine'
+import type {} from '@chatluna/prompt'
+import { Schema, type InferOutput } from '@chatluna/schema'
 
-export const name = 'focus-addon'
-export const inject = ['engines'] as const
+const Brief = Schema.object({
+  enabled: Schema.boolean().default(false).label('回答尽量简短')
+})
+
+export const inject = ['engines']
 
 export function apply(ctx: Context) {
-  ctx.engines.extend('agent', {
-    id: 'myAddon',
-    config: Schema.object({
-      tag: Schema.string().default('v1').label('标记')
-    }),
+  ctx.engines.extend<InferOutput<typeof Brief>>('agent', {
+    id: 'brief',
+    config: Brief,
     apply(scope, section) {
+      if (!section.enabled) return
       scope.prompt.block({
-        id: 'addon:tag',
-        zone: 'context',
-        order: 1050,
-        content: `addon=${section.tag}`
+        id: 'brief:instruction',
+        zone: 'system',
+        order: 211,
+        content: '通常用一两句话回答。'
       })
     }
   })
 }
 ```
 
-扩展的 `config` 会自动合并进 `ctx.engines.configOf(engineId)` 并在控制台对应引擎的配置表单中显示。
+`brief` 是这个扩展在引擎配置中的键。`section` 只包含 `brief` 下面的值。如果还需要读取整个引擎的配置，可以使用回调的第三个参数。同一引擎下的扩展不能重名。
 
-## 状态事件
-
-- `ctx.engines.state(cid)`：获取指定会话通道的 `ChannelState`（`get` / `set` / `delete`），状态变更时触发 `chatluna/engine-state` 事件。
-- `chatluna/engine-mount` 与 `chatluna/engine-unmount`：引擎挂载或卸载时触发，携带 `{ agent, engine, ctx, config }`。
-- `chatluna/engine-turn`：每回合开始前并行触发，可读取当前 `turn` 与 `input`。
-
-## 注意事项
-
-- `Engine.id` 在全局必须唯一（除非传入 `{ replace: true }` 显式替换）。
-- 若引擎仅接受特定类型的预设，请配置 `presets: { accept, check, default }`，框架会在回合开始前校验并拒绝不兼容的预设。
-
-## 下一步
-
-- [会话引擎架构](/architecture/engine)
-- [提示词分区](./prompts)
-- [路由命名空间](./routing)
+要让校对引擎查过词典就直接给出答案，可以[限制每一步可用的工具](./steps)。

@@ -1,106 +1,75 @@
-# 工具开发
+# 工具开发 {#writing-tools}
 
-向模型注册可调用工具，定义强类型参数、权限判定、运行特征与可见性过滤。
+**工具** (Tool) 是模型可以调用的函数。插件声明工具的用途和参数，并提供执行函数。模型根据描述选择工具、生成参数，ChatLuna 负责校验参数并执行调用。
 
-## 定义工具
+例如，下面的插件将一个查词函数注册为 `lookup_word`。用户可以直接询问词义，无需输入特定的[指令](../develop/commands)。
 
-使用 `@chatluna/tool` 的 `defineTool` 构造工具定义，并通过 `ctx.tools.define()` 注册到上下文。参数校验统一使用 `Schema.args()`，名称必须匹配 `^[a-zA-Z0-9_-]{1,64}$`：
+## 一个查词工具 {#a-dictionary-tool}
 
-```ts
+在[插件](../develop/first-plugin#creating-a-plugin)中添加 `@chatluna/schema` 和 `@chatluna/tool` 作为运行时依赖。为了便于演示，我们先把两个词条直接写在代码里。
+
+```ts [src/index.ts]
 import type { Context } from 'cordis'
 import { Schema } from '@chatluna/schema'
 import { defineTool } from '@chatluna/tool'
 
-export const name = 'weather-tool'
-export const inject = ['tools'] as const
+const dictionary = new Map([
+  ['朔', '月球和太阳的地心视黄经相同的时刻。'],
+  ['望', '月球和太阳的地心视黄经相差 180° 的时刻。']
+])
+
+export const lookup = defineTool({
+  name: 'lookup_word',
+  description: 'Look up a Chinese astronomy term in the club dictionary.',
+  args: Schema.args({
+    word: Schema.string().min(1).description('One term, e.g. 朔')
+  }),
+  traits: { effect: 'read', parallel: true },
+  run({ word }) {
+    return { word, meaning: dictionary.get(word) ?? null }
+  }
+})
+
+export const inject = ['tools']
 
 export function apply(ctx: Context) {
-  ctx.tools.define(
-    defineTool({
-      name: 'get_weather',
-      description: 'Get current weather for a city.',
-      locales: {
-        zh: {
-          description: '查询指定城市的当前天气',
-          args: { city: '城市名称' }
-        }
-      },
-      args: Schema.args({
-        city: Schema.string().description('City name')
-      }),
-      traits: { effect: 'read', parallel: true },
-      async run({ city }) {
-        return { city, weather: 'Sunny 26°C' }
-      }
-    })
-  )
+  ctx.tools.define(lookup)
 }
 ```
 
-- `description` 与 `args` 描述面向模型，建议使用英文；中文界面展示文本写在 `locales.zh` 中。
-- `ctx.tools.define()` 返回 `Disposable` 并自动绑定到当前 Fiber，插件卸载时自动移除工具。
+`defineTool()` 返回工具的定义。插件加载时，`ctx.tools.define(lookup)` 将这个定义注册到工具服务。现在我们既可以让模型来调用它，也可以在[测试](./testing)中直接传入参数。
 
-## 权限策略
+加载插件后，打开「能力 → [工具](/manual/usage/tools)」，搜索 `lookup_word`。选一个支持工具调用的模型，试着问它「请用社团词典查一下『朔』」。在聊天窗口中展开工具调用，你应该能看到类似下面的参数。
 
-未显式指定 `permission` 时，工具默认映射为 `tool:<name>`（`effect: 'read'` 默认从信任等级 1 允许，写入或执行类从等级 2 起）。需要按参数细化权限目标时，提供 `permission` 函数：
+```json
+{ "word": "朔" }
+```
+
+`run()` 收到的是已经通过校验的参数。它的返回值会成为模型下一步回答的依据。这里用 `null` 表示词典没有收录这个词，调用本身仍然成功。
+
+## 描述参数 {#arguments}
+
+工具名需要在同一作用域内唯一，可以包含英文字母、数字、下划线和短横线，长度为 1 到 64 个字符。模型通过 `description` 了解何时使用它，通过 `args` 了解要提供什么。
+
+`Schema.args()` 默认要求提供每一个字段，并拒绝未声明的键。比如，模型传来 `{ "term": "朔" }` 时，工具会在进入 `run()` 之前就返回参数错误。要添加可选参数，可以使用 [`optional()` 或 `default()`](../plugin/schema#tool-arguments)。
+
+### 给控制台添加中文说明 {#locales}
+
+如果想在中文控制台里显示「查询天文术语」，可以给定义加上 `locales`。下面只列出了新增的部分。
 
 ```ts
-defineTool({
-  name: 'deploy_service',
-  description: 'Deploy a service to an environment.',
-  args: Schema.args({ env: Schema.enum(['staging', 'prod']) }),
-  traits: { effect: 'exec' },
-  permission: ({ env }) => ({
-    name: 'deploy:run',
-    target: { env },
-    risk: env === 'prod' ? 'high' : 'low'
-  }),
-  async run({ env }) {
-    return { status: 'triggered', env }
+locales: {
+  zh: {
+    description: '查询天文术语',
+    args: { word: '要查询的词语' }
   }
-})
+}
 ```
 
-如果需要在执行前按动态条件要求人工审批或拦截调用，监听 `chatluna/tool-before` 并操作 `call.review(reason)`、`call.ask(reason)` 或 `call.deny(reason)`：
+模型仍然会读到原来的工具描述和参数说明。对于嵌套参数，可以用 `items.content` 这样的字段路径提供翻译。
 
-```ts
-ctx.on('chatluna/tool-before', ({ call }) => {
-  if (call.tool.name === 'deploy_service') {
-    call.review('生产部署前需要确认')
-  }
-})
-```
+## 注册作用域 {#scope}
 
-## 运行特征
+在普通插件的 `apply` 里注册时，各个会话都可以按自己的设置使用它。如果词典只供[校对引擎](./engines)使用，请把 `ctx.tools.define(lookup)` 移到引擎的 `apply` 中，使用引擎传入的上下文。引擎卸载时，会一并移除这个工具。
 
-`traits` 字段控制并发、超时与工具加载模式：
-
-| 字段 | 默认值 | 说明 |
-| --- | --- | --- |
-| `effect` | — | 副作用分类：`'read' \| 'write' \| 'exec' \| 'owner'`，用于权限与文件历史扫描 |
-| `parallel` | `false` | 是否允许与其他工具在同一轮并行执行 |
-| `timeout` | `180000` | 同步等待毫秒上限（启用 `@chatluna/background` 时超时会转入后台任务） |
-| `background` | `true` | 设为 `false` 时超时直接中止，不转入后台任务 |
-| `modes` | 全部模式 | 限制工具在 `'native' \| 'search' \| 'code'` 哪些模式下向模型提供 |
-
-## 可见性过滤
-
-使用 `ctx.tools.filter()` 或 `ctx.tools.available()` 在当前作用域收窄可用工具，例如按会话或模型能力动态隐藏不兼容的工具：
-
-```ts
-ctx.tools.available({
-  tools: ['get_weather'],
-  when: (_owner, caps) => (caps?.tools ? undefined : '当前模型不支持工具调用')
-})
-```
-
-## 注意事项
-
-- 工具参数禁止直接用普通 `Schema.object()` 跳过必填标记；请使用 `Schema.args()`，使模型看到的 JSON Schema 与运行时校验保持一致。
-- 如需自定义控制台或轨迹页的展示视图，可补充 `render.call` 与 `render.result` 钩子。
-
-## 下一步
-
-- [提示词分区](./prompts)
-- [能力体系](/architecture/tools)
-- [权限系统](/architecture/permissions)
+模型可以使用哪些工具，以及调用时是否需要确认，取决于[工具权限](./tool-permissions)和当前会话的设置。

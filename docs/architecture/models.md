@@ -1,73 +1,63 @@
-# 模型运行时
+# 模型绑定 {#models}
 
-模型运行时分为三层：纯数据结构契约（`@chatluna/ai`）、核心调度服务 `ctx.ai`（`@chatluna/ai-runtime`）以及便捷动词面板 `ctx.chatluna`（`@chatluna/ai-runtime/ops`）。这种分层把「驱动实现」「协议守卫」「重试降级策略」与「业务调用」解耦，使任何插件都能透明复用同一套可靠性管线。
+`@chatluna/ai` 定义模型、请求、内容块和结束原因等类型。`@chatluna/ai-runtime` 提供 `ctx.ai` 服务，负责解析地址、创建模型实例、执行拦截器和校验响应。具体协议由提供商实现。
+
+## 模型地址 {#addresses}
 
 ```mermaid
-flowchart TB
-    Caller["Agent 循环 / ctx.chatluna 动词"] --> Bind["resolve() + Model.bind() 锁定代次"]
-    Bind --> Before["before 拦截器 (ai-degradations)"]
-    Before --> Around["around 拦截器 (ai-retry · ai-cache · ai-budget)"]
-    Around --> Guard["协议守卫 (firstTimeout=90s · idleTimeout=60s · 终态唯一)"]
-    Guard --> Drivers["驱动实现 (aisdk · composite · group)"]
-    Drivers --> After["after 拦截器 (用量归一化 · Trace 记录)"]
+flowchart TD
+  A[模型地址] --> B{地址形式}
+  B -->|角色| C[调用角色解析器]
+  B -->|完整地址| D[按首个冒号拆分]
+  B -->|裸名称| E{已注册别名}
+  C --> A
+  E -->|是| A
+  E -->|否| F{仅有一个提供商}
+  F -->|是| G[选择模型工厂]
+  F -->|否| X[解析失败]
+  D -->|已注册| G
+  G --> H[单次绑定 Bound]
 ```
 
-## 七种模态
+`ctx.ai.chat(address)` 创建可复用的模型对象。`bind()` 解析角色或别名，确定提供商和模型 ID，再调用对应模态的工厂。地址解析器维护已访问地址的集合，重复访问同一地址时立即终止解析。
 
-| 模态 | 适用场景 | 常用入口 |
-| :--- | :--- | :--- |
-| `chat` | 多轮文本/多模态交互与原生工具调用 | Agent 循环、`ctx.chatluna.ask` / `chat` / `extract` |
-| `embed` | 文本向量表示计算 | `ctx.chatluna.embed` |
-| `rerank` | 检索文档相关性重排 | `ctx.chatluna.rerank` |
-| `draw` | 图像生成 | `ctx.chatluna.draw` |
-| `speak` | 语音合成（TTS） | `ctx.chatluna.speak` |
-| `listen` | 语音识别（STT） | `ctx.chatluna.listen` |
-| `decide` | 结构化布尔或选项裁决（独立契约，不等同于普通对话） | `ctx.chatluna.decide` / `decideOne` / `judge` |
+```ts
+const model = ctx.ai.chat('@small')
+const bound = await model.bind()
+console.log(bound.resolved.provider, bound.resolved.id)
 
-## 寻址方式
+const local = await ctx.ai.chat('ollama:qwen3:8b').bind()
+console.log(local.resolved.id) // qwen3:8b
+```
 
-调用方通过三类地址指向模型，`Model.bind({ signal, scope })` 在发起请求的一刻才解析出当前注册表代次（`ctx.ai.generation`）并锁定驱动句柄，确保执行期间的后台配置更新不会撕裂在途请求：
+`resolveAddress()` 根据地址的形式反复解析，直到取得提供商和模型 ID。
 
-- **精确地址（`provider:model`）**：直接指定已登记的提供商实例名与模型 ID。
-- **角色别名（`@role`）**：如 `@chat`、`@small`、`@medium`、`@large`、`@decide`，支持链式映射与循环引用检测。未配置的辅助角色不会在安装后自动就绪，需在控制台绑定。
-- **路由组（`group:<id>`）**：指向 `@chatluna/ai-group` 托管的多模型路由组。
+- **角色**以 `@` 开头。`@small` 可以指向另一个角色，也可以直接指向模型。解析器记录访问过的地址，发现环时抛出协议错误。角色链中最外层显式指定的推理强度和超时分别优先。
+- **完整地址**按第一个冒号拆分。`ollama:qwen3:8b` 中的 `ollama` 是提供商 ID，后面的 `qwen3:8b` 整体交给提供商。
+- **裸名称**先查注册的别名。如果没有对应别名，只有在恰好注册了一个提供商时才可以省略提供商 ID。
 
-::: tip 单次动词不等于 Agent
-`ctx.chatluna.ask` 或 `chat` 返回可 `await` 或流式读取的 `Run` 对象，不会自动驱动多步工具循环，也不继承会话路由或权限主体；多步自主推理需通过 `ctx.agents` 发起。
-:::
+`group:writer` 也遵循完整地址的规则。`group` 本身是一个提供商，具体由哪个成员执行请求，要等到[路由组调度](./reliability#groups)时才能确定。
 
-## 提供商驱动
+## 绑定生命周期 {#binding}
 
-| 驱动方案 | 所属包 | 核心机制与适用场景 |
-| :--- | :--- | :--- |
-| **AI SDK 驱动** | `@chatluna/provider-aisdk` | 基于 Vercel AI SDK 生态，按需安装对应厂商包，适合单一标准协议端点 |
-| **复合驱动** | `@chatluna/provider-composite` | 在同一登记名下聚合多个子协议端点（`chat`、`responses`、`anthropic`、`gemini`、`decide`），支持按模型名覆写参数及手工模型列表 |
+`bind()` 取得模型实现和能力信息，并关联本次调用的 `owner`、超时和取消信号等选项。返回的 `Bound` 只能使用一次。`call()` 在进入实际调用前就会设置 `used`，再次调用会抛出 `ProtocolError`。
 
-配置中的 `$credential` 引用由 `@chatluna/runtime-credentials` 在加载边界解密注入。对于手工维护模型清单的复合提供商，安装阶段会跳过模型探测，需通过测试请求验证连通性与协议匹配度。
+当用户更换角色对应的模型时，后续绑定会重新解析角色。已经取得的绑定仍代表取得它时选定的模型。完整的发送和读取代码见[调用模型](/guide/extend/models)。
 
-## 路由组熔断
+## 模型模态 {#modalities}
 
-`@chatluna/ai-group` 注册虚拟提供商 `group`，把多个实际模型聚合为一个高可用逻辑地址：
+同一个提供商可以为不同模态提供不同的模型工厂。`chat` 返回[异步内容流](./streaming)，`embed` 和 `rerank` 分别生成向量和重排结果，`draw`、`speak`、`listen` 处理图像生成、语音合成和识别，`decide` 返回判断结果。调用者先指定模态，运行时再查找相应工厂。
 
-- **调度策略**：支持 `order`（按优先级顺序故障转移）、`weight`（按权重分配）、`balanced`（结合最小在途并发与平滑首字延迟）与 `manual`（优先指定成员）。开启 `sticky` 后，同一会话尽量固定使用同一成员以维持供应商前缀缓存。
-- **同名自动成组**：启用 `found: true` 时，自动把多个提供商下同名的模型聚合成组。
-- **熔断器（`MemberHealthRegistry`）**：成员连续失败达到阈值（默认 `threshold: 3`）即进入冷却；首次冷却 `60` 秒（`cooldown`），连续触发时指数翻倍直至 `600` 秒（`maxCooldown`），期间自动跳过该成员，冷却期满自动恢复试探。
+提供商可通过 `caps()` 声明能力。比如 `tools: false` 表示明确不支持工具调用，省略这个字段则表示能力未知。这个差别会影响[工具筛选](./tools)和请求转换。
 
-## 可靠性管线
+## 拦截器 {#interceptors}
 
-插件通过 `ctx.ai.use()`、`ctx.ai.degrade()` 与事件钩子挂入统一管线：
+`ctx.ai.use()` 注册的拦截器按 `order` 和注册顺序执行。具有相同名称的局部注册可以覆盖全局注册。
 
-| 插件 | 阶段 | 职责 |
-| :--- | :--- | :--- |
-| `@chatluna/ai-fallback` | `ai/unavailable` | 目标模型所属提供商未安装或未启用时，回退至预设后备模型或发起方聊天模型 |
-| `@chatluna/ai-degradations` | `before` | 按目标模型声明的能力做结构化降级：图片转文本占位（`image-to-text`）、请求体字节预算裁剪（`image-budget`）、工具/系统消息文本降级、超窗预检 |
-| `@chatluna/ai-retry` | `around` | 对 `429`、5xx 与传输超时按指数退避与 `Retry-After` 自动重试（单次等待上限默认 `30` 秒） |
-| `@chatluna/ai-cache` | `around` | 对规范化请求摘要缓存完整且终态可缓存（`stop` / `tool-calls` / `max-tokens`）的响应流 |
-| `@chatluna/ai-budget` | `around` | 按 `microusd` 计价并在 Span 树共享预算池中扣减；超限时按 `abort` 阻断或 `warn` 告警 |
+1. `before` 读取冻结的调用快照，可以返回修改项，或直接给出结果。
+2. `around` 包装后续执行，通过 `next()` 取得结果。重试和完整响应缓存都在这一层实现。
+3. `after` 接收调用与结果快照。各个观察回调独立结算，其中一个失败会记入日志，其他回调仍有机会完成。
 
-协议守卫（`guardStream`）强制保证每条聊天流有且仅有一个终态 `finish` 分片；调用方必须检查 `finish.reason.kind`（区分 `stop`、`tool-calls`、`max-tokens`、`error`、`aborted`），并将 `firstTimeout`（默认 `90` 秒）与 `idleTimeout`（默认 `60` 秒）作为首包等待与流间空闲保护。
+提供商负责一次具体请求的协议转换。多个提供商之间如何切换、哪些错误允许再次请求，见[故障处理](./reliability)。
 
-## 相关页面
-
-- [提示词](./prompts)：了解 `cacheReadTokens` 如何驱动 `compaction-cache` 学习缓存有效期。
-- [核心服务](/api/core-services)：查看 `ctx.ai` 与 `ctx.chatluna` 接口参考。
+相关源码见[AIService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/service.ts)、[拦截器链](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/interceptor.ts)和[模型接口](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/core/src/model.ts)。

@@ -1,71 +1,68 @@
-# 消息管线
+# 入站处理 {#chat-pipeline}
 
-`ctx.chat`（`@chatluna/chat`）与 `ctx.routing`（`@chatluna/routing`）共同承担所有聊天消息的入站过滤、规则匹配、对话调度与出站投递。管线把平台消息与模型推理彻底隔离，使上游适配器只关心协议收发，下游 Agent 只处理规范化输入。
-
-## 管线全景
+`ctx.chat` 将 Satori 事件转换为 Agent 输入。接收路径依次涉及路由解析、去重、接收检查、唤醒判断和输入分发。来自同一会话的操作通过 `ChatChannel.run()` 串行执行。
 
 ```mermaid
 flowchart TD
-    In["平台适配器 (@chatluna/platform / WebChat)"] --> Dedupe["去重缓存 (LRU 4096 · 24 小时)"]
-    Dedupe --> Veto{"chat/before-receive 拦截?"}
-    Veto -- "返回 true" --> Drop["静默丢弃"]
-    Veto -- "放行 / 改写" --> Decide["激活判定 (rule / activity / judge)"]
-    Decide -- "ignore" --> Drop
-    Decide -- "observe" --> Observe["静默写入记录 (backfill / step)"]
-    Decide -- "wake" --> Merge["连发窗口合并 (immediate / settle)"]
-    Merge --> CensorIn["入站审核 (censor)"]
-    CensorIn --> Route["ctx.routing 分层规则解析"]
-    Route --> Conv["ctx.conversations 获取会话与 Agent"]
-    Conv --> Inbox["agent.receive(msg, next / now / quiet)"]
-    Inbox --> Render["chat/before-send 渲染与分段"]
-    Render --> CensorOut["出站审核 + markOwn 签名投递"]
+  S[Satori Session] --> K[计算入站键]
+  K --> D{频道内已有记录}
+  D -->|是| X[结束接收]
+  D -->|否| I[登记 in-flight]
+  I --> C[进入 channel.run]
+  C --> V[接收检查及规范化]
+  V -->|通过| Q[合并输入并判定唤醒]
+  V -->|拦截| X
+  Q -->|分发| A[Agent.receiveAll]
 ```
 
-## 平台适配器
+## 事件对象 {#platform-message}
 
-`ctx.chatluna_adapters`（`@chatluna/platform`）维护已安装的适配器目录、机器人账号实例与扫码登录流程（`AdapterLogins`）。具体平台接入通过遵循 Satori 协议的插件提供（如 `@chatluna/onebot`、`@chatluna/qq`、`@chatluna/discord`、`@chatluna/telegram`、`@chatluna/platform-web`）。
+[平台适配器](/guide/extend/adapters)将平台事件转换为 Satori `Session`。以下是一次群聊事件中参与路由和去重的主要字段。
 
-- **能力声明**：适配器通过 `features` 声明消息编辑（`message.update`）与撤回（`message.delete`）等能力，避免投递层对不支持的平台调用失败接口。
-- **防回环签名**：`ChatDeliver` 发送每条出站消息时调用 `markOwn` 记录指纹，确保机器人不会将自己发出的消息再次当作入站消息消费。
+```js
+const event = {
+  platform: 'qq',
+  selfId: 'bot-1',
+  channelId: 'group-1',
+  userId: 'alice',
+  messageId: '42',
+  content: '再简短一点。'
+}
+```
 
-## 分层路由
+每个 Satori `Session` 对应一次平台事件。`session.rules` 保存[路由解析结果](./routing)，`session.conversation.key` 标识目标会话。多个事件可以指向同一个会话。
 
-`ctx.routing` 采用按命名空间拆分的规则引擎，各子系统通过 `ctx.routing.define()` 注册自己的配置段（如 `chat.model`、`chat.engine`、`chat.activation`、`memory`、`permission`）。
+在 Koishi 中间件中，`ctx.chat.receive(session)` 会把消息交给队列。已经由指令处理的消息有单独的处理分支。比如 `/new` 可以直接切换会话，无需把字符串 `/new` 发给对话模型。
 
-每条入站消息构造出统一的匹配输入（含 `platform`、`selfId`、`isDirect`、`guildId`、`channelId`、`userId`、`routeId` 及消息状态），按以下原则求解：
+## 入站去重 {#deduplication}
 
-| 解析层级 | 合并行为 |
-| :--- | :--- |
-| **规则优先级** | 精确指向（用户 / 频道 / 群 / 机器人）优先于全局规则；同级按配置 `priority` 与顺序仲裁 |
-| **字段级合并** | 不同规则仅覆写其显式设置的字段，未提及字段沿用父级规则或引擎默认值 |
-| **引擎默认层** | 路由指定的 `chat.engine` 本身可附带一组命名空间默认值（如 `character` 引擎自带的激活与渲染策略） |
-| **身份缓存加速** | `RuleResolver` 将纯身份谓词规则的匹配结果缓存在 `stableMatches`（上限 1024），动态内容规则单独求值 |
+`inboundKey()` 将来源路由和平台消息 ID 组合为入站键。适配器重连后重发同一事件时，聊天服务按键去重。
 
-最终 `bindingOfSession` 提取出当前会话的模型、引擎、预设、工具策略及归属键（`conversationKey`：`shared`、`personal` 或带哈希的 `custom`，非默认通道追加 `:lane:<lane>`）。每个 Route 的收件箱设有背压上限（`maxPendingPerRoute` 默认 `64`），防止群聊洪峰拖垮进程。
+```ts
+// 省略类型声明
+function inboundKey(session) {
+  return seenKey(session.routeId, session.messageId || sha256(session.content ?? ''))
+}
+```
 
-## 激活、观察、连发合并
+平台分配了 ID 时，`42` 和 `43` 即使正文相同也对应不同的键。缺少 ID 时，服务使用正文摘要作为替代值，同一路由内的相同正文可能命中同一个键。
 
-收到消息并不意味着立即请求大模型，管线通过三项机制协同控制唤醒时机：
+`ChatChannel.seen` 记录键及其处理状态。异步处理前登记 `in-flight`，进入合并窗口后改为 `held`，写入完成后标为 `written`。重复事件即使在附件下载期间到达，也会命中正在处理的键。
 
-| 阶段 | 机制与设计目的 |
-| :--- | :--- |
-| **去重与 Veto** | 优先按 `session.messageId`（否则按路由键 + 内容哈希）去重 24 小时，**放在激活判定之前**，避免重放消息推进冷却计时器；随后串行触发 `chat/before-receive` 供插件拦截或改写 |
-| **激活判定** | `_runDeciders` 汇总 `rule`（私聊、@、引用、别名、随机）、`activity`（群聊频率与氛围冲动值 `urge`）与 `judge`（小模型 `@decide` 裁决）。若 `wake` 命中发言冷却 `msgCooldown`，**降级为 `observe`** 而非 `ignore`，防止产生记忆断层 |
-| **静默观察** | 当决策为 `observe` 且 `chat.observe.mode` 为 `quiet` 时，消息照常记录但不触发推理；下次真正唤醒时按 `backfill.limit`（默认 30，伪装引擎 40）回填上下文 |
-| **连发合并** | `immediate`（默认）首条即唤醒，生成途中新到的消息按 `midTurn` 并入后续步骤；`settle` 借助 `chat/before-receive` 暂缓投递，等待静默期（默认 `2500 ms`）或达到最大窗口（`15000 ms`）后合并为一轮输入 |
+:::details 重启后的去重状态恢复
+`seen` 的容量目标是 1024 个键。恢复频道时，`ChatChannels.seed()` 从当前日志读取最近的 `chat/seen`、`chat/delivered`、`agent/input-enqueued` 标记及尚未处理的输入。旧会话缺少这些标记时才需要读取消息正文。如果读取期间会话发生了切换，还要用新的会话 ID 重新查一次。可识别的历史范围受这些记录和缓存容量限制。
+:::
 
-## 渲染投递
+## 接收检查 {#admission}
 
-Agent 产出回复后，管线通过 `chat/before-send`（`waterfall` 模式）驱动 `RenderRegistry`：
+去重后，`ChatInbound` 检查引擎是否关闭、机器人是否允许发言，然后依次处理 `chat/before-receive` 和 `chat/normalize`。前一个事件可以阻止接收，或返回一段替换文字。后一个事件负责整理消息元素和引用内容。观察插件和实际投递输入的代码可以共用同一次规范化的结果。
 
-1. 展开插件注册的富元素渲染器（引用、@、图表、卡片或状态标签）。
-2. 执行文本切分、富媒体提取与隐藏标签剔除（如 `<think>`、`<silence>`）。
-3. 经过出站内容审核（`censor`）后按平台消息约束分段投递。
+接收检查通过后，队列根据[连发合并策略](./queue)确定批次，再对需要判定的输入执行[唤醒逻辑](./activation)。同一批次中已有明确呼叫时，后续输入可作为补充上下文。
 
-对于群聊撤回或编辑，插件 `@chatluna/recall` 监听 `message-deleted` 与 `message-updated` 事件：只追加静默纠正标记并清理尚未进入推理的收件箱条目，**不改写历史日志**，也不主动唤醒沉睡的 Agent。
+## 输入分发 {#dispatch}
 
-## 相关页面
+`ChatDispatch` 会为准备交给 Agent 的消息取得模型、附件、引用和发送者信息。`chat/before-open` 在打开会话前运行，`chat/before-input` 在输入已经构造好、即将提交时运行。需要调整输入的处理方式时，后者可以直接访问 `input.intent`。
 
-- [会话引擎](./engine)：消息进入 Agent 收件箱后的日志记录与多步循环。
-- [权限系统](./permissions)：路由主体如何参与权限等级与模式裁决。
-- [扩展服务](/api/extension-services)：查看 `ctx.chatluna_adapters` 等平台扩展接口。
+`agent.session` 负责读写[会话日志](./session)。它可以跨多次 Satori 事件复用。`agent.receiveAll()` 一次接收一批输入，实际回复由 [Agent 循环](./agent-loop)异步生成。
+
+沿着[中间件](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/plugins/runtime/wiring.ts)、[接收队列](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/plugins/queue/index.ts)和[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/dispatch.ts)可以找到这两种 `Session` 交接的位置。

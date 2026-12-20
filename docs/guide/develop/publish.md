@@ -1,98 +1,105 @@
-# 发布插件
+# 发布插件 {#publishing-a-plugin}
 
-配置合规的 `package.json` 元数据，完成构建并将 ChatLuna v2 插件发布到 npm。
+在自己的实例上使用 `hello` 时，Yarn 会把包名链接到本地的 `external/hello/`。其他人安装插件时，拿到的则是你发布到 npm 的文件。我们可以先在本地打一个包，看看其中包含了什么。
 
-## 包目录结构
+## 包名和版本 {#name-and-version}
 
-标准外挂插件包至少包含源码目录、编译输出目录与清单文件：
+打开 `external/hello/package.json`，检查 `name` 和 `version`。脚手架生成的初始版本是 `0.0.0`。第一次发布时，可以把它改为 `0.1.0`。以后再发布时，每次都需要使用一个新的版本号。
 
-```text
-chatluna-plugin-example/
-  package.json
-  tsconfig.json
-  README.md
-  src/
-    index.ts
-  lib/
-```
+`chatluna-plugin-hello` 是本指南使用的示例名。请为自己的插件选一个可用的包名。你也可以在自己的 npm 作用域下发布，例如 `@my-org/chatluna-plugin-hello`。如果修改了包名，请同时修改 `chatluna.yml` 中对应的 `name` 并重新运行 `yarn install`。
 
-如果使用了 `--webui` 脚手架选项，还会多出 `client/`、`tsconfig.client.json` 与前端构建产物目录 `dist/`。
+下面是包信息的一部分。`description` 用于介绍这个包，`cordis.description` 可以为插件提供不同语言的说明。
 
-## 清单配置
-
-参考 `chatluna new plugin` 生成的 `package.json` 模板，填写正确的导出路径、依赖声明与元数据：
-
-```json
+```json [package.json]
 {
-  "name": "chatluna-plugin-example",
+  "name": "@my-org/chatluna-plugin-hello",
   "version": "0.1.0",
-  "description": "Example plugin for ChatLuna v2",
-  "type": "module",
-  "license": "AGPL-3.0-only",
+  "description": "Adds a greeting command to ChatLuna",
   "keywords": ["chatluna-plugin"],
-  "main": "lib/index.js",
-  "types": "lib/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./lib/index.d.ts",
-      "default": "./lib/index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "files": ["lib", "README.md"],
-  "peerDependencies": {
-    "cordis": "^4.0.0-rc.12",
-    "chatluna": "^2.0.0-alpha.0"
-  },
   "cordis": {
     "description": {
-      "en": "Example plugin for ChatLuna v2",
-      "zh": "ChatLuna v2 示例插件"
+      "zh": "添加一条可以自定义问候语的指令。",
+      "en": "Adds a command with a configurable greeting."
     }
-  },
-  "chatluna": {
-    "icon": "puzzle"
   }
 }
 ```
 
-| 字段 | 要求 |
-| --- | --- |
-| `keywords` | 保留 `chatluna-plugin`（扩展包另加 `chatluna-bundle`），便于插件市场检索 |
-| `peerDependencies` | 必须将 `cordis`、`chatluna` 及消费的其他 `@chatluna/*` 插件放入 `peerDependencies`，不可打包进 `dependencies` |
-| `exports['./package.json']` | 必须显式导出，供运行时读取插件元信息 |
-| `cordis.description` | 分别提供中英文简述，用于在插件详情页展示 |
+### 声明兼容的版本 {#peer-dependencies}
 
-若插件属于只打包配置组合的扩展包（Bundle），可在 `package.json` 中将 `exports['.']` 设为 `null`，并在 `chatluna.bundle` 数组中列出成员包名。
+打开脚手架生成的 `peerDependencies`。这里的 `chatluna` 和 `cordis` 表示插件期望宿主提供哪些版本。请根据实际测试过的环境填写范围，尤其要留意内测版本号中的 `alpha` 和 `rc`。
 
-## 构建发布
+插件市场会结合 `chatluna` 这一项、包名或 `cordis` 元数据识别 ChatLuna 插件，并根据 `cordis` 的版本范围筛选兼容版本。请保留脚手架生成的声明。只添加一个 `chatluna-plugin` 关键词还不足以声明兼容性。
 
-1. 编译 TypeScript 产物（包含前端界面时同时打包 `dist/`）：
+如果你的插件运行时要调用另一个可安装插件提供的服务，请在 `peerDependencies` 中声明相应的包，并在插件入口[声明所需服务](../plugin/service#using-a-service)。前者供包管理器检查版本，后者决定什么时候可以运行插件。
 
-```sh
-yarn build
-```
+## 构建插件 {#building}
 
-2. 若发布了带 WebUI 的双面插件，确保 `files` 字段包含 `"client"` 与 `"dist"`。
-3. 执行发布命令：
+以[第一个插件](./first-plugin)为例，在项目根目录运行以下命令。
 
 ```sh
-npm publish --access public
+yarn tsc -p external/hello --emitDeclarationOnly false
 ```
 
-发布后，用户可在控制台「市场」页面搜索安装，或在实例目录执行：
+这个命令足以编译上面的单文件插件。拆分模块后，如果直接用 `tsc` 输出 Node.js 要加载的 ES 模块，请在相对导入中写出编译后的文件扩展名，例如 `import { greet } from './greet.js'`。
+
+如果项目包含 YAML 翻译文件或浏览器端代码，还需要使用对应的打包工具。在 ChatLuna 源码仓库里，`yarn build` 会依次生成类型声明、打包服务端代码并构建 [WebUI](../extend/webui)。
+
+## 检查发布包 {#inspect-package}
+
+接下来的命令都在**插件目录**里运行。
 
 ```sh
-chatluna add chatluna-plugin-example
+cd external/hello
+yarn pack --dry-run
 ```
 
-## 注意事项
+查看输出的文件列表。对于 `hello`，至少应该能找到下面这几个文件。
 
-- 入口文件 `src/index.ts` 只导出元数据（`name`、`inject`、`Config`、`apply`）和类型定义，不要在模块加载阶段执行副作用。
-- 发布前务必先本地执行 `chatluna link` 或集成测试验证产物路径与 `exports` 映射一致，避免仅在 `src/` 下可运行但安装 `lib/` 后找不到模块。
+```text
+package.json
+README.md
+lib/index.js
+lib/index.d.ts
+```
 
-## 下一步
+如果构建后在硬盘上能看到 `lib/index.js`，这里却找不到它，请检查 `files` 中是否包含 `lib`，再核对 [`exports` 中声明的入口](./debugging#entry-point)。脚手架还会导出 `./package.json`，便于其他程序读取包信息。
 
-- [生命周期](../plugin/lifecycle)
-- [WebUI 扩展](../extend/webui)
-- [命令行参考](/api/cli)
+用 `--webui` 创建的插件还会发布 `client/` 和 `dist/`。前者包含浏览器端源码，后者包含构建后的资源。可以在这个阶段检查有没有漏掉翻译文件、样式或图片。
+
+### 在本地试装 {#installing-locally}
+
+要试装即将发布的内容，可以在插件目录中运行以下命令，生成一个压缩包。
+
+```sh
+yarn pack --out hello.tgz
+```
+
+把 `hello.tgz` 复制到另一个测试项目的根目录，在那个目录中运行以下命令。`@file:` 前面要写上插件的完整包名。这里仍以脚手架生成的 `chatluna-plugin-hello` 为例。
+
+```sh
+yarn add chatluna-plugin-hello@file:./hello.tgz
+```
+
+用同一个包名[添加插件条目](./config#plugin-entries)，启动测试实例，再试一次 `/hello`。这样就能发现只在开发目录中存在的依赖或资源。
+
+## 发布到 npm {#publishing-to-npm}
+
+确认当前登录的 npm 账号有权发布这个包，回到 `external/hello/` 目录执行以下命令。
+
+```sh
+yarn npm whoami
+yarn npm publish --access public
+```
+
+发布成功后，其他人就能用完整的包名安装这个版本了。内测期间，如果插件使用了模板附带的 `@chatluna/*` 包，安装它的项目也需要能解析这些依赖。
+
+:::details 如果只想一起分发几个插件呢？
+可以用 `yarn chatluna new bundle` 创建一个扩展包。例如，在项目根目录中执行以下命令，把两个已有插件列为成员。
+
+```sh
+yarn chatluna new bundle greetings --dir . --members chatluna-plugin-hello,chatluna-plugin-goodbye
+```
+
+扩展包用 `package.json` 中的 `chatluna.bundle` 记录成员，并将 `cordis.exports["."]` 设为 `null`。它自身没有 `apply` 入口，也无需编译 `src/index.ts`。安装时，插件市场会把成员放在同一个分组中。详见[安装扩展包](/manual/usage/plugins#installing-a-pack)。
+:::

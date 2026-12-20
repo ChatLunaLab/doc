@@ -1,125 +1,61 @@
-# 扩展服务
+# 扩展点索引 {#extension-services}
 
-扩展服务负责外部工具、技能、MCP、工作区、子代理、权限审批、长期记忆、定时后台、观测轨迹以及平台适配器目录。按需在插件 `inject` 中声明即可注入。
+:::info 参考
+插件通过 Cordis 上下文注册扩展，使用事件参与执行过程。关于注册作用域和监听器的用法，请参阅以下文档。
 
-## 服务总览
+- [Cordis 上下文](https://cordis.dev/reference/cordis/cordis/context)
+- [Cordis 事件分发](https://cordis.dev/reference/cordis/cordis/events)
+:::
 
-| 上下文属性 | 所属包 | 核心职责 |
-| :--- | :--- | :--- |
-| `ctx.tools` | `@chatluna/tool` | 工具定义、五阶过滤、中间件与工具调用执行 |
-| `ctx.skills` | `@chatluna/skill` | 宿主/工作区技能目录、渐进式读取与环境变量 |
-| `ctx.mcp` | `@chatluna/mcp` | `stdio` / `http` MCP 服务器连接池与资源读取 |
-| `ctx.computer` | `@chatluna/computer` | `local` / `ssh` / `e2b` 执行后端与文件操作接口 |
-| `ctx.subagents` | `@chatluna/subagent` | 子代理 Profile 管理、会话派发与外部 CLI 后端 |
-| `ctx.permissions` | `@chatluna/permission` | `0–5` 等级计算、规则评估、审批与审计 |
-| `ctx.memory` | `@chatluna/memory` | 多后端长期记忆读写、混合检索、提取与整理 |
-| `ctx.schedule` | `@chatluna/schedule` | `at` / `every` / `cron` 定时任务与条件唤醒 |
-| `ctx.background` | `@chatluna/background` | 长运行后台任务句柄、输出缓冲与完成通知 |
-| `ctx.trace` | `@chatluna/trace` | 因果 Span 树记录与脱敏请求载荷持久化 |
-| `ctx.chatluna_adapters` | `@chatluna/platform` | 适配器目录、状态视图与扫码登录流 |
+注册方法用于提供实现，事件用于参与某个执行阶段。返回 `Disposable` 的接口可以提前注销。插件卸载时，绑定到该插件上下文的注册也会一并清理。
 
-## 工具、技能、MCP
+## 消息处理 {#chat}
 
-### `ctx.tools`（`@chatluna/tool`）
+- 过滤输入或替换文字　[`chat/before-receive`](./chat-events#chat-before-receive)
+- 注册唤醒判断器　[`ctx.chat.decider()`](./chat#decider)
+- 处理消息元素　[`ctx.transform.element()`](./transform#element)
+- 修改整条模型回复　[`chat/before-reply`](./chat-events#chat-before-reply)
+- 检查即将发送或编辑的片段　[`chat/before-send`](./chat-events#chat-before-send)
 
-- **关键方法**：`define(def)` 注册工具；`filter(layer, agent?)` 叠加可见性过滤；`available(rule)` 注册动态可用性；`use(middleware, opts?)` 挂载执行中间件。
-- **关键事件**：`chatluna/tool-before`、`chatluna/tool-after`、`chatluna/tool-authorize`、`chatluna/tool-change`。
+## 会话配置 {#routing}
 
-```ts
-import { Schema } from '@chatluna/schema'
+- 声明路由命名空间　[`ctx.routing.define()`](./routing#define)
+- 注册配置视图　[`ctx.routing.view()`](./routing#view)
+- 添加规则条件　[`ctx.routing.predicate()`](./routing#matches)
+- 定义日志标记　[`ctx.sessions.define()`](./sessions#define)
 
-export const inject = ['tools']
+## 代理执行 {#agent}
 
-export function apply(ctx: Context) {
-  ctx.tools.define({
-    name: 'ping_host',
-    description: '检查目标主机延迟。',
-    args: Schema.object({ host: Schema.string().required() }),
-    traits: { effect: 'read', parallel: true },
-    async run({ host }) {
-      return { content: [{ type: 'text', text: `ok: ${host}` }] }
-    },
-  })
-}
-```
+- 定义引擎或扩展已有引擎　[`ctx.engines.register()`](./engines#register)
+- 选择本步可用的工具　[`ctx.agents.prepareStep()`](./agents#prepare-step)
+- 指定停止条件　[`ctx.agents.stopWhen()`](./agents#stop-when)
+- 处理回合、步骤和请求　[代理事件](./agent-events)
+- 注册子代理后端　[`ctx.subagents.backend()`](./subagents#backend)
 
-### `ctx.skills`（`@chatluna/skill`）
+## 提示词 {#prompt}
 
-- **关键方法**：`addSource(source)` 挂载额外技能目录；`list()` / `get(name)` 查询技能；`readFile(name, path)` 读取技能文件；`disable()` / `enable()` / `setPreload()` 控制可见与预加载；`install()` / `update()` 管理市场技能。
-- **关键事件**：`chatluna/skill-change`、`chatluna/skill-check`（`bail` 校验钩子）。
+- 添加提示词区块　[`ctx.prompt.block()`](./prompt#block)
+- 声明模板变量　[`ctx.prompt.variable()`](./prompt#variable)
+- 提供预设加载器　[`ctx.presets.loader()`](./presets#kind)
+- 注册压缩步骤　[`ctx.compaction.use()`](./compaction#use)
 
-### `ctx.mcp`（`@chatluna/mcp`）
+## 模型调用 {#model}
 
-- **关键方法**：`registerServer(spec)` 注册服务器；`registerTransport(kind, handler)` 扩展传输；`listServers()` / `listTools(id)` / `callTool(id, name, args)` / `readResource(id, uri)` / `reconnect(id)`。
-- **关键事件**：`mcp/servers-change`、`chatluna/tool-change`。
+- 注册模型实现　[`ctx.ai.provide()`](./ai#provide)
+- 添加模型配方　[`ctx.chatluna_providers.register()`](./providers#register)
+- 拦截模型请求　[`ctx.ai.use()`](./ai#use)
+- 查看模型和工具调用事件　[运行时事件](./runtime-events)
 
-## 执行环境、子代理
+## 工具执行 {#tools}
 
-### `ctx.computer`（`@chatluna/computer`）
+- 注册工具　[`ctx.tools.define()`](./tools#define)
+- 注册权限检查函数　[`ctx.permissions.provide()`](./permissions#define)
+- 添加技能来源　[`ctx.skills.source()`](./skills#source)
+- 注册 MCP 服务器　[`ctx.mcp.registerServer()`](./mcp#register-server)
+- 订阅技能、记忆和任务变更　[扩展插件事件](./plugin-events)
 
-- **关键方法**：`kind(name, impl)` 注册机器后端（内置 `local` / `ssh` / `e2b`）；`machine(config)` 注册具名机器；`of(agent?)` 获取当前 Agent 绑定的机器实例执行 `read` / `write` / `exec`。
-- **关键事件**：`chatluna/computer-machines-change`、`chatluna/fs-change`。
+## 控制台 {#webui}
 
-### `ctx.subagents`（`@chatluna/subagent`）
-
-- **关键方法**：`profile(spec)` 注册预设子代理 Profile；`backend(impl)` 注册外部 CLI 后端（如 `claude`、`codex`、`opencode`、`pi`）；`run(options)` 启动子代理并返回可续接的 `SubagentRun`；`get(id)` / `listRuns()`。
-- **关键事件**：`chatluna/subagent-backends-change`、`chatluna/subagent-start`、`chatluna/subagent-stop`。
-
-## 权限、长期记忆
-
-### `ctx.permissions`（`@chatluna/permission`）
-
-- **关键方法**：`define(pattern, opts)` 定义权限项；`provide(pattern, check)` 自定义判定；`rule(input)` / `save(input)` 注册临时或持久规则；`levelOf(subject)` 查询等级；`evaluate(name, input)` / `authorize(name, input)` 执行裁决。
-- **关键事件**：`chatluna/permission-settle`（向交互等待器广播裁决结果）。
-
-```ts
-export const inject = ['permissions']
-
-export function apply(ctx: Context) {
-  ctx.permissions.define('plugin:deploy', {
-    description: '允许触发部署流程',
-    allow: 4,
-    ask: 3,
-  })
-}
-```
-
-### `ctx.memory`（`@chatluna/memory`）
-
-- **关键方法**：`backend(id, factory)` 注册存储后端；`create()` / `update()` / `archive()` / `merge()` 管理条目；`search(input)` 执行向量（`@chatluna/luna-vdb`）与 BM25 混合检索；`extract()` 与 `dream()` 手动触发提取或整理。
-- **关键事件**：`chatluna/before-memory-write`、`chatluna/memory-change`。
-
-## 定时、后台、观测、平台
-
-### `ctx.schedule`（`@chatluna/schedule`）
-
-- **关键方法**：`create(input, opts?)` / `set(input)` / `update(id, patch)` / `remove(id)` / `cancel(id)` / `list(filter?)` / `fire(id)`。
-- **关键事件**：`chatluna/schedule-fire`。
-
-### `ctx.background`（`@chatluna/background`）
-
-- **关键方法**：`start(input)` 创建后台作业并返回可写入日志与进度的 `BackgroundItem`；`get(id)` / `list()` / `consume(item)`；`item.wait({ timeout, signal })` 等待终态。
-- **关键事件**：`chatluna/background-settle`。
-
-### `ctx.trace`（`@chatluna/trace`）
-
-- **关键方法**：`span(ctx, input)` 基于当前上下文创建子 Span（无父 Span 时新建树）；`current(ctx)` 获取当前 Span；`savePayload()` / `getPayload()` 读写脱敏后的请求载荷。
-- **关键事件**：`chatluna/span-start`、`chatluna/span-end`。
-
-```ts
-export const inject = ['trace']
-
-export async function runWithTrace(ctx: Context) {
-  const span = ctx.trace.span(ctx, { name: 'custom:task' })
-  try {
-    return await span.run(() => doWork())
-  } finally {
-    span.end()
-  }
-}
-```
-
-### `ctx.chatluna_adapters`（`@chatluna/platform`）
-
-- **关键方法**：`register(descriptor)` 注册新平台适配器描述；`list()` / `states()` / `statuses()` 查询配置状态与在线机器人；`login`（`AdapterLogins`）管理扫码登录轮询流。
-- **关键事件**：随机器人启停与配置变更联动刷新 WebUI 状态视图。
+- 声明共享状态　[`ctx.chatluna_webui.state()`](./webui#state)
+- 注册服务端操作　[`ctx.chatluna_webui.action()`](./webui#action)
+- 注册页面和插槽组件　[`ctx.slots`](./slots)

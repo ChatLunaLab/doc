@@ -1,142 +1,118 @@
-# 认识 ChatLuna v2
+---
+footer: false
+---
 
-::: tip
-本页说明 ChatLuna v2 的定位、核心能力、消息处理过程，以及它与 Koishi 的关系。如需直接安装，请前往[选择安装方式](./starter/)。
+# 简介 {#introduction}
+
+> [!INFO] 你正在阅读的是 ChatLuna v2 的文档！
+>
+> - ChatLuna v2 目前处于 **2.0 Alpha** 阶段。想参与封闭内测？请填写[报名问卷](https://wj.qq.com/s2/28498345/j60d/)。
+> - 想从 v1 升级？v2 需要独立部署，无法在原有的 Koishi 实例中直接升级。请参考[迁移指南](./ops/migration)。
+
+## 什么是 ChatLuna？ {#what-is-chatluna}
+
+ChatLuna 是一个基于 Cordis 4 构建的聊天智能体框架 (Agent Harness)。它提供了管理会话、组织模型上下文和调用工具所需的运行环境，让你可以在 QQ、飞书、钉钉、微信、Discord 和 Telegram 等聊天平台上使用大语言模型。
+
+在 ChatLuna 中，聊天平台和模型的选择是相互独立的。你可以在多个平台上使用同一个模型，也可以让同一个机器人在不同的群里使用不同的模型。所有这些机器人账号、模型和对话设置都可以在一个 ChatLuna 实例中管理。
+
+ChatLuna 自带网页控制台 (WebUI)，同时提供 macOS、Windows 和 Linux 桌面客户端。你可以直接在其中与模型对话、管理插件，或是查看机器人的运行状况。
+
+:::tip 初次使用 ChatLuna？
+第一次启动时，初始化向导会引导你配置模型、选装扩展、接入聊天平台并绑定所有者。如果你只是想先试用一下，选好模型后就可以跳过平台设置，直接在内置的聊天窗口中开始对话。
 :::
 
-ChatLuna v2 是一套独立运行的聊天智能体系统（Agent Harness），把大模型、工具、长期记忆和角色人设接入 QQ、飞书、钉钉、微信、Discord、Telegram 等聊天平台，并提供桌面客户端与网页控制台统一管理。
+## 核心概念 {#core-concepts}
 
-底层运行在 Cordis 4 插件内核上，平台适配器、模型提供商、会话编排与工具全部以插件形式装配。一个实例可以同时运行多个机器人账号、多套人设预设和不同的模型提供商。
+### 角色设定 {#presets-and-characters}
 
-::: warning
-ChatLuna v2 目前处于 **2.0 Alpha（封闭内测）** 阶段。它是独立部署的应用程序，**不是** Koishi 中 v1 插件的直接升级包，不能覆盖原有 Koishi 实例。迁移说明见[从 v1 迁移](/manual/ops/migration)。
-:::
+我们通常会用一段系统提示词来描述机器人的身份、说话风格以及它应该遵循的规则。在 ChatLuna 中，你可以把这些内容和示例对话写在同一份 Markdown 文件里。我们称之为**预设** (Preset)。
 
-## 核心特性
+预设描述了一个角色是什么样的。有些特征却会随着对话的进行而变化，比如角色当前的心情、对某位群友的印象和好感度。这些状态由[角色引擎](./usage/characters)维护。你还可以为角色安排作息，让它根据最近的群聊内容判断何时参与讨论。
 
-### 客户端和控制台
+如果希望机器人在新的会话中也能记得之前的约定，可以启用[长期记忆](./usage/memory)。记忆可以属于某个角色、群聊或用户。这样，角色对一位用户的称呼偏好和整个群共同遵守的约定就可以分别保存，按需检索。
 
-内置网页控制台（WebUI），同时提供 macOS、Windows、Linux 原生桌面客户端。首次启动后按 4 步初始化向导完成模型配置、可选扩展安装、聊天平台接入与所有者绑定，即可开始对话。
+### 场景规则 {#routing}
 
-### 模块化组合能力
+假设一个机器人加入了十个群，其中只有一个群需要使用不同的预设。为此维护十份几乎一样的配置显然很麻烦。
 
-每项能力都是独立模块，按需启用并支持热重载：
+[场景规则](./usage/rules)允许我们先为所有对话指定一组默认值，再针对某个机器人账号、群聊或私聊单独设置其中的几项。在上面的例子中，我们只需为那个群指定一份预设。今后更换全局默认模型时，这个群也会跟着使用新模型。
 
-- **预设和角色（Preset / Character）**：配置系统提示词与人格设定，也可启用拟人角色引擎管理心情、好感度、作息与群聊观察。
-- **工具（Tool）**：提供文件读写、命令执行、联网搜索、网页读取等可执行能力。
-- **技能（Skill）**：将特定领域的规范与步骤写成文档，供模型按需加载。
-- **MCP（Model Context Protocol）**：接入本地或远程 MCP 服务，将外部工具统一纳入工具箱。
-- **子代理（Subagent）**：将独立或耗时的子任务派发给隔离会话，只将结论返回主对话。
-- **工作区（Machine）**：指定命令执行环境和可读写目录，支持本机、SSH 远程服务器和 E2B 云沙箱。
-- **权限（Permission）**：按用户等级与规则裁决工具调用，区分自动放行、人工审批与禁止。
-- **定时任务（Schedule / Background）**：管理定时提醒、周期巡检和后台长任务。
+除了模型和预设，你还可以用同样的方式设置回复条件、对话引擎以及模型可以使用的工具。
 
-### 可回放的决策轨迹
+### 能力扩展 {#tools-and-skills}
 
-每一轮对话组装的提示词、模型原始请求、工具调用参数和耗时都会追加记录在日志中。在控制台「轨迹」页面可以按时间轴回放任意一轮对话，回放过程只读取记录，不会重新调用模型或重复执行工具。
+**工具** (Tool) 让模型可以执行一个具体的操作，例如搜索网页、读取文件或运行命令。**技能** (Skill) 则把完成一项任务所需的知识和步骤写成文档，供模型在需要时加载。一份技能可以用到多个工具，同一个工具也可以用在不同的技能中。
 
-### 面向开发者的插件体系
+除了内置工具，你还可以通过[模型上下文协议 (MCP)](./usage/mcp) 接入本地或远程服务提供的工具。
 
-- **全栈 TypeScript**：服务、事件和配置构型均具备完整类型推导。
-- **可逆生命周期**：插件停用或重载时自动回收监听器、路由、定时器和工具注册。
-- **可扩展架构**：Agent 循环、模型运行时、提示词分区与工具加载均为解耦扩展点。
+对于文件和命令操作，[工作区](./usage/machines)决定了操作在哪台机器上执行，以及可以访问哪些目录。你可以使用本机、通过 SSH 连接的远程主机或 E2B 云沙箱。[权限规则](./usage/permissions)则根据用户的权限等级和具体操作，决定直接放行、请求审批或拒绝执行。
 
-## 消息如何流转
+### 任务调度 {#subagents-and-scheduled-tasks}
 
-ChatLuna 实例由清单文件 `chatluna.yml` 装配。一条消息从发出到收到回复，会依次经过适配器、路由引擎和 Agent 核心，最终写回原平台并留存轨迹：
+有些任务会产生大量中间结果。例如，让模型在一个代码仓库中查找某个函数的所有调用方，可能需要读取几十个文件，而接下来的讨论只用得上最后整理出的那几处调用。
+
+这时可以把检索工作交给一个[子代理](./usage/subagents) (Subagent)。它在独立的会话中完成任务，只把结果带回主对话。这样，读取过的文件内容就不会占用主对话的上下文窗口。
+
+如果任务需要在特定时间执行，或是每隔一段时间重复执行，可以将它设为[定时任务](./usage/automation)。耗时较长的任务也可以放到后台运行，完成后再通知你。
+
+## 轨迹回放 {#tracing}
+
+你在预设里写下的提示词只是模型实际收到的内容的一部分。当前会话的历史消息、检索到的记忆以及插件提供的工具定义，都会影响模型的回复。调试预设时，知道模型当时究竟看到了什么往往很有帮助。
+
+在控制台的[轨迹](./usage/observability)页面中，你可以展开任意一轮已记录的对话，查看发给模型的原始请求，追溯每段提示词的来源，或是检查一次工具调用的参数、返回值和耗时。回放只读取保存下来的记录，因此不会再次请求模型或执行工具。
+
+## 插件体系 {#plugin-system}
+
+ChatLuna 本身就是由一组 Cordis 插件构成的。平台适配器、模型提供商和对话引擎都以插件的形式加载。你可以在运行时启用、停用或重载单个插件。
+
+如果你熟悉 Cordis，编写 ChatLuna 插件时也可以沿用熟悉的开发方式。Cordis 负责服务注入、事件和插件的生命周期，Schemastery 负责声明和校验配置。使用 TypeScript 时，你可以直接获得服务、事件参数和配置项的类型提示。
+
+插件的生命周期是**可逆的**。例如，当你重载一个提供工具的插件时，Cordis 会先撤销旧插件注册的工具，再加载新版本。通过插件上下文注册的事件监听器、路由和定时器也会一并清理。
+
+ChatLuna 在此基础上开放了 [Agent 循环](/architecture/agent-loop)、[模型运行时](/architecture/models)、[提示词分区](/architecture/prompts)和[工具加载](/guide/extend/tools)等扩展点。内置插件和第三方插件使用的是同一套 API。
+
+## Koishi 兼容性 {#relationship-with-koishi}
+
+ChatLuna v1 作为插件运行在 Koishi 中。到了 v2，ChatLuna 直接基于官方的 Cordis 4 构建，拥有自己的插件树。那它又是如何继续使用 Koishi 生态中的适配器和插件的呢？
 
 ```mermaid
-flowchart LR
-    P["聊天平台 / 桌面端<br/>QQ · 飞书 · 钉钉 · 微信<br/>Discord · Telegram · WebChat"]
-    subgraph Core["ChatLuna 核心"]
-        direction LR
-        A["平台适配器"] --> R["场景规则与路由"]
-        R --> E["Agent / 角色引擎"]
-        E --> D["渲染与投递"]
-    end
-    subgraph Cap["模型与工具"]
-        M["模型运行时<br/>OpenAI · Anthropic · DeepSeek · 本地模型"]
-        T["工具 · 技能 · MCP · 记忆 · 子代理"]
-    end
-    Tr["轨迹与用量日志"]
+flowchart TB
+    Chat["IM 对话接入<br/>@chatluna/chat"]
+    CL["ChatLuna<br/>Agent Harness"]
+    Eco["Koishi / Satori<br/>适配器与插件生态"]
+    Compat["Koishi 兼容层<br/>@koishijs/core<br/>（v5 发布后替换）"]
+    Cordis["Cordis 4<br/>插件树 · 数据库 · Server"]
 
-    P --> A
-    E <--> M
-    E <--> T
-    D --> P
-    E -.-> Tr
+    Chat --> CL
+    Chat --> Eco
+    Eco --> Compat
+    CL --> Cordis
+    Compat --> Cordis
 ```
 
-1. **接收与路由**：适配器把各平台消息转为统一格式，路由引擎按全局、账号、群聊、私聊规则匹配对应的模型、预设与权限。
-2. **推理与调用**：引擎驱动模型推理，并在需要时调用工具、检索记忆、加载技能或派发子代理。
-3. **渲染与记录**：将回复整理为符合目标平台限制的文本、图片或富媒体发回原聊天窗口，同时记录本轮轨迹与 Token 消耗。
+图中左侧是 ChatLuna 提供的智能体运行环境，右侧是 Koishi 和 Satori 提供的即时通信 (IM) 能力。`@chatluna/chat` 将两者连接起来。目前，ChatLuna 通过[兼容层](/architecture/boot#koishi-兼容层)让 `@koishijs/core` 运行在 Cordis 4 上，因此两边的插件可以挂载在同一棵插件树中。
 
-::: details 与 Koishi v5 的关系
-Koishi 官方正在推进 [Koishi v5（迁移至 Cordis 内核）](https://forum.koishi.xyz/t/topic/7901)。ChatLuna v2 未分叉 Cordis，而是直接使用官方 Cordis 生态；Koishi v5 发布后，ChatLuna v2 将直接采用其作为 IM 层，两者运行在同一棵插件树中。
+Koishi 正在向 Cordis V4 迁移。待 [Koishi v5](https://forum.koishi.xyz/t/topic/7901) 发布后，ChatLuna 计划直接使用它作为即时通信层，替换图中的兼容层。
 
-在此之前，ChatLuna v2 通过兼容层让 `@koishijs/core` 运行在 Cordis 4 上，继续复用现有的 Satori / Koishi 平台适配器与部分插件生态。
+## 从哪里开始？ {#getting-started}
 
-<div class="koishi-venn" role="img" aria-label="ChatLuna 与 Koishi 在 Cordis 生态上的关系：左侧是 ChatLuna 的 Agent Harness 能力，右侧是 Koishi 生态，中间的 IM 对话能力把两者连在同一棵插件树上，底部是 Cordis 底座">
-<svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
-  <!-- 左块：ChatLuna -->
-  <rect x="40" y="64" width="236" height="220" rx="14" class="venn-left"/>
-  <text x="158" y="102" text-anchor="middle" class="venn-label">ChatLuna v2</text>
-  <text x="158" y="150" text-anchor="middle" class="venn-part">Agent Harness</text>
-  <text x="158" y="178" text-anchor="middle" class="venn-sub">Agent 循环 · 模型运行时</text>
-  <text x="158" y="202" text-anchor="middle" class="venn-sub">预设 · 角色 · 场景规则</text>
-  <text x="158" y="226" text-anchor="middle" class="venn-sub">工具 · 技能 · MCP · 子代理</text>
-  <!-- 右块：Koishi -->
-  <rect x="444" y="64" width="236" height="220" rx="14" class="venn-right"/>
-  <text x="562" y="102" text-anchor="middle" class="venn-label">Koishi</text>
-  <text x="562" y="150" text-anchor="middle" class="venn-part">Koishi 生态</text>
-  <text x="562" y="178" text-anchor="middle" class="venn-sub">插件市场 · 指令 · 中间件</text>
-  <text x="562" y="202" text-anchor="middle" class="venn-sub">平台适配 · 数据库</text>
-  <text x="562" y="226" text-anchor="middle" class="venn-sub">Satori 协议</text>
-  <!-- 中间桥：IM 对话 -->
-  <rect x="292" y="128" width="136" height="92" rx="14" class="venn-midbox"/>
-  <text x="360" y="166" text-anchor="middle" class="venn-mid">IM 对话</text>
-  <text x="360" y="192" text-anchor="middle" class="venn-sub">同一棵插件树</text>
-  <!-- Cordis 底座 -->
-  <rect x="40" y="300" width="640" height="48" rx="10" class="venn-base"/>
-  <text x="360" y="330" text-anchor="middle" class="venn-base-text">Cordis 生态（官方插件 · 服务 · 生命周期）</text>
-</svg>
-</div>
-:::
-
-<style>
-.koishi-venn { display: flex; justify-content: center; margin: 20px 0; }
-.koishi-venn svg { max-width: 720px; width: 100%; height: auto; }
-.venn-left { fill: rgb(69 70 94 / 10%); stroke: #45465e; stroke-width: 1.5; }
-.venn-right { fill: rgb(154 167 177 / 12%); stroke: #6b798e; stroke-width: 1.5; }
-.venn-midbox { fill: rgb(107 90 180 / 14%); stroke: #6b58b5; stroke-width: 1.5; }
-.venn-base { fill: rgb(107 121 142 / 8%); stroke: #9aa7b1; stroke-width: 1.5; stroke-dasharray: 5 4; }
-.venn-label { font-size: 17px; font-weight: 700; fill: var(--vp-c-text-1); }
-.venn-part { font-size: 14px; font-weight: 600; fill: var(--vp-c-text-1); }
-.venn-mid { font-size: 15px; font-weight: 700; fill: var(--vp-c-brand-1); }
-.venn-sub { font-size: 11.5px; fill: var(--vp-c-text-2); }
-.venn-base-text { font-size: 14px; font-weight: 600; fill: var(--vp-c-text-2); }
-.dark .venn-left { fill: rgb(154 167 177 / 10%); stroke: #9aa7b1; }
-.dark .venn-right { fill: rgb(69 70 94 / 30%); stroke: #6b798e; }
-.dark .venn-midbox { fill: rgb(107 90 180 / 22%); stroke: #8f7fd4; }
-</style>
-
-## 下一步
+如果你准备在个人电脑上使用 ChatLuna，我们推荐安装[桌面客户端](./starter/desktop)。如果你希望机器人全天在线，可以用 [Docker](./starter/docker) 将它部署到服务器上。
 
 <div class="doc-card-grid">
   <a class="doc-card" href="./starter/">
     <p class="doc-card-title">选择安装方式</p>
-    <p class="doc-card-desc">对比桌面客户端、Docker、命令行与源码运行，按使用环境选择部署方式。</p>
+    <p class="doc-card-desc">了解各种安装方式及其运行环境要求。</p>
   </a>
-  <a class="doc-card" href="./starter/desktop">
-    <p class="doc-card-title">桌面客户端</p>
-    <p class="doc-card-desc">个人电脑优先选择，内置运行环境，启动后免密自动进入向导。</p>
-  </a>
-  <a class="doc-card" href="./quickstart">
+  <a class="doc-card" href="./quickstart.html">
     <p class="doc-card-title">快速上手</p>
-    <p class="doc-card-desc">按 4 步初始化向导连接模型、接入聊天平台并发送第一条消息。</p>
+    <p class="doc-card-desc">配置模型，接入聊天平台并发送第一条消息。</p>
   </a>
-  <a class="doc-card" href="/manual/ops/scenarios">
+  <a class="doc-card" href="./ops/scenarios.html">
     <p class="doc-card-title">常用场景</p>
-    <p class="doc-card-desc">QQ / 飞书 / Discord 接入、拟人角色、MCP 助手与多群分流配置示例。</p>
+    <p class="doc-card-desc">参考角色、个人助手和多群配置的完整示例。</p>
+  </a>
+  <a class="doc-card" href="/architecture/">
+    <p class="doc-card-title">系统架构</p>
+    <p class="doc-card-desc">深入了解 ChatLuna 的核心服务及其设计。</p>
   </a>
 </div>

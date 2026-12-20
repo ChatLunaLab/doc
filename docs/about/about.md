@@ -1,3 +1,7 @@
+<script setup>
+import { data as contributors } from '../.vitepress/theme/data/contributors.data'
+</script>
+
 # 关于
 
 ## 这个项目是怎么来的？
@@ -20,8 +24,8 @@ Chat 与 Luna 相结合，寄托了我们的愿景：打造一个兼具智能与
 
 ## 团队里都有谁？
 
-目前 ChatLuna 主要由 [dingyi222666](https://github.com/dingyi222666) 一人独立维护。在项目的演进过程中，也有多位开发者提交了 Pull Request。
+ChatLuna 是由 [dingyi222666](https://github.com/dingyi222666) 作为项目的主要发起和维护者。在项目的迭代过程中，也有许多社区开发者通过 Pull Request 一起推动了它的成长（点击头像可前往对应的 GitHub 主页，也可直接[在 GitHub 查看主仓库贡献者](https://github.com/ChatLunaLab/chatluna/graphs/contributors)）。
 
-[查看贡献者](https://github.com/ChatLunaLab/chatluna/graphs/contributors)
+<sponsors :data="contributors" />
 
-我们衷心感谢每一位为本项目提供过帮助的开发者。
+我们衷心感谢每一位为本项目提供过任何帮助的开发者或用户。

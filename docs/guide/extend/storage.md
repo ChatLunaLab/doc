@@ -1,101 +1,92 @@
-# 数据存储
+# 数据存储 {#data-storage}
 
-根据数据类型选择对应的存储服务：结构化记录使用数据库，二进制附件使用文件存储，密钥使用凭据系统，相似度检索使用向量服务。
+[查词工具](./tools)里的两条释义保存在一个 `Map` 中。只要重新加载插件，词典就会回到最初的样子。现在我们要让社团成员自己补充词条，把修改过的内容保存到数据库中。
 
-## 数据库
+## 定义一张表 {#defining-a-table}
 
-在 `inject` 中声明 `model` 与 `database`，通过 `ctx.model.extend()` 注册表结构，并在 `@cordisjs/plugin-database` 上扩展 `Tables` 类型以获得完整类型检查：
+一个词有草稿和已发布两个版本。例如，编辑修改了草稿中的「朔」，读者仍然应该查到已经发布的释义。我们用 `edition` 和 `word` 一起确定一条记录。
 
-```ts
+```ts [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@cordisjs/plugin-database'
 
-export interface NoteRow {
-  id: string
-  channelId: string
-  content: string
-  createdAt: number
+interface Entry {
+  edition: string
+  word: string
+  meaning: string
+  updatedAt: number
 }
 
 declare module '@cordisjs/plugin-database' {
   interface Tables {
-    my_plugin_notes: NoteRow
+    club_dictionary: Entry
   }
 }
 
-export const name = 'my-notes-storage'
-export const inject = ['model', 'database'] as const
+export const inject = ['model', 'database']
 
 export function apply(ctx: Context) {
-  ctx.model.extend(
-    'my_plugin_notes',
-    {
-      id: 'string',
-      channelId: 'string',
-      content: 'text',
-      createdAt: 'integer'
-    },
-    {
-      primary: 'id',
-      indexes: [['channelId'], ['createdAt']]
-    }
-  )
-}
-```
-
-数据表在服务就绪后即可通过 `ctx.database.create`、`get`、`set` 与 `remove` 进行读写：
-
-```ts
-await ctx.database.create('my_plugin_notes', {
-  id: crypto.randomUUID(),
-  channelId: 'ch-1',
-  content: 'hello',
-  createdAt: Date.now()
-})
-const rows = await ctx.database.get('my_plugin_notes', { channelId: 'ch-1' })
-```
-
-- 表名必须带插件前缀，避免与核心表或第三方插件冲突。
-- 时间戳统一存毫秒整数（`integer`），需要按列过滤或排序的条件字段务必建索引。
-
-## 文件存储
-
-二进制图片、音频或导出文件不要塞进数据库，也不要在数据目录随意写裸文件，统一交给 `@chatluna/storage-files`：
-
-```ts
-import type { Context } from 'cordis'
-import type {} from '@chatluna/storage-files'
-
-export const inject = ['chatluna_storage'] as const
-
-export async function saveReport(ctx: Context, csvText: string) {
-  const file = await ctx.chatluna_storage.createTempFile(Buffer.from(csvText), 'report.csv', {
-    mimeType: 'text/csv',
-    expireHours: 24
+  ctx.model.extend('club_dictionary', {
+    edition: 'string',
+    word: 'string',
+    meaning: 'text',
+    updatedAt: 'integer'
+  }, {
+    primary: ['edition', 'word'],
+    indexes: [['updatedAt']]
   })
-  return file.url
 }
 ```
 
-`createTempFile()` 按内容 SHA 哈希自动去重，并由定时清理任务按过期时间回收。
+和[服务注入](../plugin/service)里的 `Context` 一样，`Tables` 通过模块增强获得表名和行类型。`ctx.model.extend()` 则在运行时声明字段、主键和索引。这里的 `model` 是数据库的模型服务。
 
-## 向量检索
+## 写入词条 {#upsert}
 
-需要注册自定义向量数据库后端时，依赖 `vector` 服务并在生命周期内注册 `VectorStore`：
+把下面的函数放在 `apply` 中，就可以在[修改词条的工具](./tool-permissions#permission-target)里调用它。工具也在这个插件中注册时，记得把 `tools` 加入 `inject`。
 
 ```ts
-ctx.vector.register(myVectorStore)
+async function saveEntry(edition: string, word: string, meaning: string) {
+  await ctx.database.upsert('club_dictionary', [
+    { edition, word, meaning, updatedAt: Date.now() }
+  ])
+}
 ```
 
-一个进程内仅允许挂载一个向量后端，重复注册会直接抛出错误；未注册后端时调用 `ctx.vector.upsert()` 或 `search()` 也会立即报错。
+第一次调用 `saveEntry('draft', '朔', '新月')` 时，数据库会创建一行记录。再用相同的版本和词语调用一次，就会更新已有记录。把 `draft` 换成 `published` 则会写入另一行。这也是上面使用复合主键的原因。
 
-## 注意事项
+`upsert()` 适合这种允许覆盖的写入。如果同名词条的出现应该被视为错误，使用 `create()` 更合适。
 
-- API Key 与令牌在插件 `Config` 中通过 `.role('secret')` 声明，由 `@chatluna/runtime-credentials` 托管，不要另建明文表存储。
-- 需要持久化按用户或会话维度的零散状态，如果已使用内置 `@chatluna/sessions` 或数据库，尽量避免在插件本地维护无上限的 JSON 缓存文件。
+## 查询 {#queries}
 
-## 下一步
+普通读者只能查到已经发布的词条。因此，查词工具可以把版本固定下来。
 
-- [观测存储架构](/architecture/storage)
-- [配置文件](../develop/config)
-- [核心服务](/api/core-services)
+```ts
+async function lookup(word: string) {
+  const [entry] = await ctx.database.get('club_dictionary', {
+    edition: 'published', word
+  })
+  return { word, meaning: entry?.meaning ?? null }
+}
+```
+
+`get()` 返回数组。即使主键保证最多只有一条匹配记录，也可能查不到。这里沿用了词典原来的返回格式，模型仍然能通过 `meaning` 判断有没有收录。
+
+如果想在控制台中列出最近修改的十条草稿，可以使用查询构造器。
+
+```ts
+const recent = await ctx.database
+  .select('club_dictionary', { edition: 'draft' })
+  .orderBy('updatedAt', 'desc')
+  .limit(10)
+  .execute()
+```
+
+在「数据 → [数据管理](/manual/usage/database)」中搜索 `club_dictionary`，就能看到两种版本各自保存的记录。
+
+## 删除 {#removing}
+
+```ts
+await ctx.database.remove('club_dictionary', { edition: 'draft', word: '朔' })
+```
+
+这里仍然要写上版本。只按 `word` 删除会同时移除已发布的释义。如果词典还要按群独立保存，请把群的标识也纳入主键和每一次查询条件。

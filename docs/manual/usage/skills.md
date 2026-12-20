@@ -1,64 +1,76 @@
-# 技能
+# 技能 {#skills}
 
-技能（Skill）是一组按标准格式编写的可复用操作指南（`SKILL.md`）及其配套脚本和参考资料。相比把大段操作规范硬塞进系统提示词，技能支持按需读取、目录热发现与工作区覆盖，让智能体只在需要时加载对应流程。
+如果你经常让机器人整理会议记录，可能每次都要交代一遍，先列出会议决定，再按负责人整理待办事项。我们可以把这些要求写进一个**技能** (Skill)，这样下次只要说「整理一下这份会议记录」就可以了。
 
-## 目录结构
+## 编写一个技能 {#writing-a-skill}
 
-一个技能就是一个文件夹，核心入口为包含 YAML frontmatter（`name`、`description` 及可选 `env` 声明）的 `SKILL.md`，旁边可附带 `references/` 文档与 `scripts/` 可执行脚本。
+启用 `@chatluna/bundle-skills` 后，打开「能力 → 技能」，点击「新建技能」。在「SKILL.md 内容」中填入以下内容：
 
-系统从两类目录发现技能并处理同名遮蔽：
-
-| 来源类型 | 默认路径 | 优先级与特点 |
-| :--- | :--- | :--- |
-| 宿主技能（`host`） | `data/chatluna/skills/` 及配置的 `hostDirs` | 全局共享（默认 rank 400），模型目录中以 `skill://<name>/` 展示；远端工作区通过 `skill_run` 按哈希上传缓存运行脚本 |
-| 工作区技能（`workspace`） | `<workspace>/.chatluna/skills/own/` 及 `workspaceDirs` | 归属当前工作区所在的智能体，始终留在执行机器本地，自动遮蔽同名宿主技能 |
-
-同名技能在同一来源层内以 `rank` 较高者生效，被遮蔽的条目仍可在管理界面查看。
-
-## 声明式环境变量
-
-在 `SKILL.md` 的 frontmatter 中可以通过 `env` 声明普通配置项、加密密钥、默认值与必填项：
-
-```yaml
+```md [SKILL.md]
 ---
-name: notion-sync
-description: 读取或同步 Notion 数据库条目。
-env:
-  NOTION_TOKEN: { description: Notion integration token, secret: true, required: true }
-  NOTION_DB: { description: Default database id, default: '' }
+name: meeting-notes
+description: 在用户要求整理会议记录时使用。
 ---
+
+先列出会议决定，再列出待办事项。
+每项待办注明负责人和截止日期，未提及的留空。
 ```
 
-- **密文保存与脱敏**：标有 `secret: true` 的变量在「技能 → 环境变量」填写后，使用共享 `SecretBox` 加密存入第一个宿主技能根的 `.skills-env.json`，WebUI 不回显明文；工具输出中若意外包含该密钥，系统会自动替换为 `[secret:NAME]`。
-- **按会话激活**：模型通过 `skill` 工具读取该技能正文后，这些变量会在当前根会话激活并注入后续脚本执行；若缺少必填变量，读取结果会提示管理员先在控制台填写，不会要求用户在聊天框发送密钥。
-- **权限控制**：读取技能正文与激活密钥分别检查「读取等级」（`skill:read:<name>`）与「密钥等级」（`skill:secrets:<name>`），也可在场景规则「能力 → 技能」按技能单独放行、禁用或关闭密钥注入。
+开头两个 `---` 之间的部分称为 *frontmatter*，使用 YAML 编写。`name` 是技能名，`description` 告诉模型**什么时候应该使用这个技能**。下面的 Markdown 正文则说明具体该怎么做。
 
-## 渐进加载
+点击「检查」。确认识别出的名称是 `meeting-notes` 后，点击「导入」。
 
-开启目录注入后，提示词仅附带可见技能的名称与简短说明列表（`available_skills`，首轮之后仅发送增量变化）；模型确认需要时再调用 `skill({ name, file })` 读取正文或 `references/` 参考文档。
+![检查 meeting-notes 技能时识别出的名称和描述](/webui/skills.png)
 
-对于高频使用的核心技能，可在场景规则或「技能 → 配置」中将其设为「默认加载全文」，省去按需读取步骤（附件和参考文件仍保持按需读取）。
+现在，给机器人发一段会议记录，请它帮你整理。在[工具调用](./chat#tool-calls)中展开 `skill`，就能看到模型读取了哪个技能。
 
-## 技能管理界面
+## 技能是怎样加载的？ {#loading-skills}
 
-进入「能力 → 技能」（`/skills`）可集中维护已安装技能并浏览在线市场：
+你可能已经注意到，我们在 `description` 里只写了使用场合。为什么还要单独写一段正文呢？
 
-![技能管理界面](/webui/skills.png)
+默认情况下，模型先看到的是一份技能目录，其中包含名称和描述。只有在它决定使用 `meeting-notes` 时，才会读取我们刚刚写下的两行要求。
 
-- **已安装**：按来源分组或按优先级排序，在右侧抽屉的「预览」「源码」「文件」「环境变量」「配置」「关于」标签页中直接编辑 `SKILL.md`、增删支持文件、配置加密环境变量或调整读取/密钥等级。
-- **新建与导入**：点击「新建技能」在线编写模板，或点击「导入技能」拖入 `SKILL.md`、整个技能文件夹、`.zip` 压缩包，以及输入 GitHub 仓库链接直接导入。
-- **技能市场**：切换到「市场」标签页搜索 `skills.sh` 收录的公开技能，支持一键安装与增量更新（更新时若检测到你本地修改过文件，会自动保留修改副本）。
+如果几乎每次对话都会用到某个技能，打开它的「配置」，将「正文加载方式」改为「默认加载全文」即可。技能附带的参考文件仍然按需读取。
 
-## 技能自进化
+### 附带参考文件 {#supporting-files}
 
-安装可选插件 `@chatluna/skill-forge` 后，智能体可以在对话中自行沉淀工作经验（通过 `chatluna` 工具调用 `skills.*` 函数）：
+假设会议纪要还有一份很长的格式样例。我们可以把它放到技能目录里，再在正文中写上「需要完整样例时，阅读 `references/example.md`」。
 
-- **工作区起草与校验**：通过 `skills.fork` 将宿主技能复制到工作区 `own/`，使用 `skills.edit` 编写或修改（强制「先读后改」校验），再运行 `skills.check` 执行格式与 `plugin.ts` 影子试跑校验。
-- **受控发布与回滚**：调用 `skills.publish` 发布回宿主目录前需要主人审批，覆盖同名宿主技能前会自动保留 `.history` 快照，支持通过 `skills.diff` 对比差异或 `skills.rollback` 回滚版本。
-- **自动提议（`@chatluna/skill-forge-auto`）**：开启后监听智能体步骤结果，当同类工具报错达到阈值（默认 `600` 秒内 `3` 次）或某技能被高频调用（默认 `10` 次）时，自动发出新技能草稿提议或直接草拟到 `own/` 目录等待人工审核。
+```text
+meeting-notes/
+├── SKILL.md
+└── references/
+    └── example.md
+```
 
-## 下一步
+在「技能」页点击「导入技能」，就可以导入整个文件夹。这里也可以上传单个 `SKILL.md`、ZIP 压缩包，或从 GitHub 导入。在「市场」中还可以搜索和安装 [skills.sh](https://skills.sh/) 收录的技能。
 
-- [工具](/manual/usage/tools)：了解技能中调用的 `bash`、`fs_*`、`run_code` 与 `tool_search` 机制。
-- [工作区](/manual/usage/machines)：配置本地、SSH、Docker 或 E2B 远端机器以运行工作区技能。
-- [权限](/manual/usage/permissions)：管理主人审批链与技能密钥访问等级。
+## 让 AI 帮你写技能 {#creating-skills-with-ai}
+
+启用 `@chatluna/skill-forge` 后，可以请机器人把刚刚完成的工作整理成技能：
+
+> 把刚才整理会议记录的步骤写成一个技能，先给我看看草稿。
+
+机器人可以在[工作区](./machines)里起草和检查技能。发布到宿主目录前，ChatLuna 会请求所有者确认。要修改已有技能，也可以先复制到工作区，比较修改前后的内容，再决定是否发布。
+
+可选的 `@chatluna/skill-forge-auto` 还可以在同类工具错误反复出现或某个技能频繁使用时，主动提议起草技能。
+
+## 限制技能的使用范围 {#scope}
+
+在「对话设置 → 能力 → 技能」中，可以为某个群或私聊禁用指定技能。技能里提到的[工具](./tools)仍然遵守这个会话的权限设置。
+
+手动管理文件时，放在 `data/chatluna/skills/` 下的技能可供多个工作区使用。只在某个项目中使用的技能，可以放到该工作区的 `.chatluna/skills/own/` 下。两处有同名技能时，优先使用工作区里的版本。
+
+### 环境变量 {#environment-variables}
+
+如果技能附带的脚本需要访问外部服务，可以在 `SKILL.md` 开头声明它需要的环境变量：
+
+```yaml
+env:
+  NOTES_TOKEN:
+    description: 会议记录服务的访问令牌
+    secret: true
+    required: true
+```
+
+在技能的「环境变量」中填写实际的值。标为 `secret` 的值会加密保存。模型读取技能正文后，获准使用的变量会传给当前会话后续运行的脚本。你也可以在「对话设置」中关闭「使用密钥」，同时保留读取技能说明的权限。
