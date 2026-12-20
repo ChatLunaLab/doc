@@ -10,7 +10,7 @@
 
 ## 在 Discord 或 Telegram 群里使用机器人 {#im-global}
 
-在「聊天平台」中选择 Discord 或 Telegram，填入创建机器人时拿到的 Token，点击「保存并连接」。如果机器人能收到私聊，却读不到群里的普通消息，还要看平台允许它接收哪些消息。
+在「聊天平台」中选择 Discord 或 Telegram，填入创建机器人时拿到的 Token，点击「保存」或「安装并连接」。如果机器人能收到私聊，却读不到群里的普通消息，还要看平台允许它接收哪些消息。
 
 - 在 **Discord** 中，检查机器人能否查看目标频道和发送消息。要读取没有提及机器人的普通消息，还需要在 [Developer Portal](https://discord.com/developers/applications) 的「Bot」中启用 `Message Content Intent`。
 - 在 **Telegram** 中，开启隐私模式的机器人只能收到部分群消息。如果希望它读到群友之间的讨论，可以在 [BotFather](https://t.me/BotFather) 中发送 `/setprivacy`，选中机器人，选择 `Disable`，再把它重新加入群聊。
