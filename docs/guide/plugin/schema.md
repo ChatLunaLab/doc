@@ -69,7 +69,7 @@ if (result.success) {
 }
 ```
 
-通常只有在读取外部数据或[编写测试](../extend/testing)时，才需要自己调用这些方法。进入 `apply` 时，Cordis 已经用导出的 `Config` 解析过配置了。
+读取外部数据时，可以用这些方法自行解析。进入 `apply` 时，Cordis 已经用导出的 `Config` 解析过配置了。
 
 ## 必填、可选和默认值 {#required-and-optional}
 

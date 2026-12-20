@@ -97,7 +97,7 @@ await ctx.routing.patch(rule.id, 'greetings', {
 }, { revision: rule.revision })
 ```
 
-在正常启动的实例中，路由服务会把规则写入配置。像[插件测试](./testing)那样单独挂载路由服务时，如果缺少配置服务或对应的加载器条目，修改只保存在内存中。
+路由服务会把规则写入实例配置。单独加载路由服务时，如果缺少配置服务或对应的加载器条目，修改只保存在内存中。
 
 ## 解析结果 {#explaining-a-match}
 

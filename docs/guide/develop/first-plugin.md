@@ -31,7 +31,7 @@ hello/
 终端里的 `created` 表示插件目录创建成功，`added to chatluna.yml` 表示找到了分组。如果你改过项目结构，只有第一行输出，请把上面的条目加到要使用的分组中。
 
 :::details 插件分组
-可以。创建时传入 `--group`，指定已有顶层分组的 `id` 或 `label`。省略时，脚手架查找 `id` 为 `extensions` 或 `label` 为「扩展」的分组。
+创建时可以传入 `--group`，指定已有顶层分组的 `id` 或 `label`。省略时，脚手架查找 `id` 为 `extensions` 或 `label` 为「扩展」的分组。
 
 如果准备发布到自己的 npm 作用域，创建时还可以加上 `--scope my-org`。这样，插件目录仍是 `external/hello/`，包名则是 `@my-org/chatluna-plugin-hello`。
 :::
@@ -61,12 +61,18 @@ export function apply(ctx: Context) {
 
 ### 声明依赖 {#dependencies}
 
-接下来会用到 `@chatluna/schema`。在 `external/hello/package.json` 中，用下面两项替换原来的 `dependencies` 和 `devDependencies`，保留其他字段。示例版本与当前内测模板配套，使用其他版本时，请以项目根目录 `package.json` 中的版本为准。
+打开 `external/hello/package.json`。脚手架已经在 `peerDependencies` 中声明了 `chatluna` 和 `cordis`，这两个包由运行插件的实例提供。保留脚手架生成的版本范围。
 
-```json [external/hello/package.json]
+接下来，我们需要用 `@chatluna/schema` 定义配置，并引入 `koishi` 的类型声明。修改后的依赖如下。
+
+```json{3,11} [external/hello/package.json]
 {
   "dependencies": {
     "@chatluna/schema": "2.0.0-alpha.0"
+  },
+  "peerDependencies": {
+    "chatluna": "^2.0.0-alpha.0",
+    "cordis": "^4.0.0-rc.12"
   },
   "devDependencies": {
     "cordis": "^4.0.0-rc.12",
@@ -76,7 +82,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-这里的 `koishi` 沿用了模板的包别名。插件只在类型声明中引用它，所以把它放在开发依赖里。`@chatluna/schema` 则会在运行时被导入。
+`@chatluna/schema` 会在运行时被导入，因此放在 `dependencies` 中。`koishi` 只用于类型检查，放在 `devDependencies` 中即可。它的包别名和 `@chatluna/schema` 的版本都可以在项目根目录的 `package.json` 中找到。
 
 ### 验证指令 {#try-it}
 

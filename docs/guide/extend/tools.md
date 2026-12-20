@@ -37,7 +37,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-`defineTool()` 返回工具的定义。插件加载时，`ctx.tools.define(lookup)` 将这个定义注册到工具服务。现在我们既可以让模型来调用它，也可以在[测试](./testing)中直接传入参数。
+`defineTool()` 返回工具的定义。插件加载时，`ctx.tools.define(lookup)` 将这个定义注册到工具服务。其他插件也可以通过 [`ctx.tools.execute()`](/api/tools#execute) 直接调用它。
 
 加载插件后，打开「能力 → [工具](/manual/usage/tools)」，搜索 `lookup_word`。选一个支持工具调用的模型，试着问它「请用社团词典查一下『朔』」。在聊天窗口中展开工具调用，你应该能看到类似下面的参数。
 
@@ -51,7 +51,7 @@ export function apply(ctx: Context) {
 
 工具名需要在同一作用域内唯一，可以包含英文字母、数字、下划线和短横线，长度为 1 到 64 个字符。模型通过 `description` 了解何时使用它，通过 `args` 了解要提供什么。
 
-`Schema.args()` 默认要求提供每一个字段，并拒绝未声明的键。比如，模型传来 `{ "term": "朔" }` 时，工具会在进入 `run()` 之前就返回参数错误。要添加可选参数，可以使用 [`optional()` 或 `default()`](../plugin/schema#tool-arguments)。
+`Schema.args()` 默认要求提供每一个字段，并拒绝未声明的键。比如，模型传来 `{ "term": "朔" }` 时，工具服务会在调用 `run()` 之前返回 `INVALID_ARGS`，因为这里需要的字段名是 `word`。要添加可选参数，可以使用 [`optional()` 或 `default()`](../plugin/schema#tool-arguments)。
 
 ### 给控制台添加中文说明 {#locales}
 

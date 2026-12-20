@@ -1017,13 +1017,18 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
       { text: "第一个插件", link: "/guide/develop/first-plugin" },
       { text: "编写指令", link: "/guide/develop/commands" },
       { text: "本地调试", link: "/guide/develop/debugging" },
-      { text: "发布插件", link: "/guide/develop/publish" },
     ] },
     { text: "框架", collapsed: false, items: [
       { text: "生命周期", link: "/guide/plugin/lifecycle" },
       { text: "服务注入", link: "/guide/plugin/service" },
       { text: "事件系统", link: "/guide/plugin/events" },
       { text: "配置构型", link: "/guide/plugin/schema" },
+    ] },
+    { text: "插件分发", collapsed: false, items: [
+      { text: "多入口插件", link: "/guide/develop/entries" },
+      { text: "跨插件依赖", link: "/guide/develop/dependencies" },
+      { text: "插件包", link: "/guide/develop/bundles" },
+      { text: "发布插件", link: "/guide/develop/publish" },
     ] },
     { text: "对话开发", collapsed: false, items: [
       { text: "消息处理", link: "/guide/extend/messages" },
@@ -1059,10 +1064,6 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
       { text: "共享状态", link: "/guide/extend/webui-data" },
       { text: "扩展插槽", link: "/guide/extend/slots" },
       { text: "自定义会话表单", link: "/guide/extend/routing-webui" },
-    ] },
-    { text: "测试", collapsed: false, items: [
-      { text: "插件测试", link: "/guide/extend/testing" },
-      { text: "模型调用测试", link: "/guide/extend/model-testing" },
     ] },
   ];
 }

@@ -16,6 +16,10 @@
   "version": "0.1.0",
   "description": "Adds a greeting command to ChatLuna",
   "keywords": ["chatluna-plugin"],
+  "peerDependencies": {
+    "chatluna": "^2.0.0-alpha.0",
+    "cordis": "^4.0.0-rc.12"
+  },
   "cordis": {
     "description": {
       "zh": "添加一条可以自定义问候语的指令。",
@@ -27,9 +31,9 @@
 
 ### 声明兼容的版本 {#peer-dependencies}
 
-打开脚手架生成的 `peerDependencies`。这里的 `chatluna` 和 `cordis` 表示插件期望宿主提供哪些版本。请根据实际测试过的环境填写范围，尤其要留意内测版本号中的 `alpha` 和 `rc`。
+`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.0` 版启动器时，生成的版本范围是 `^2.0.0-alpha.0`。
 
-插件市场会结合 `chatluna` 这一项、包名或 `cordis` 元数据识别 ChatLuna 插件，并根据 `cordis` 的版本范围筛选兼容版本。请保留脚手架生成的声明。只添加一个 `chatluna-plugin` 关键词还不足以声明兼容性。
+ChatLuna 会结合这项声明和包名或 `cordis` 元数据识别插件。插件市场还会根据 `peerDependencies.cordis` 筛选与当前实例兼容的版本。
 
 如果你的插件运行时要调用另一个可安装插件提供的服务，请在 `peerDependencies` 中声明相应的包，并在插件入口[声明所需服务](../plugin/service#using-a-service)。前者供包管理器检查版本，后者决定什么时候可以运行插件。
 
@@ -94,12 +98,34 @@ yarn npm publish --access public
 
 发布成功后，其他人就能用完整的包名安装这个版本了。内测期间，如果插件使用了模板附带的 `@chatluna/*` 包，安装它的项目也需要能解析这些依赖。
 
-:::details 如果只想一起分发几个插件呢？
-可以用 `yarn chatluna new bundle` 创建一个扩展包。例如，在项目根目录中执行以下命令，把两个已有插件列为成员。
+## 发布插件包 {#publishing-a-bundle}
 
-```sh
-yarn chatluna new bundle greetings --dir . --members chatluna-plugin-hello,chatluna-plugin-goodbye
+[问候插件包](./bundles)里有四个成员。`hello` 和 `hello/goodbye` 共用一个包，所以我们只需要先发布三个 npm 包。可以先发布 `chatluna-plugin-hello` 和 `chatluna-plugin-greeter`，再发布依赖问候服务的 `chatluna-plugin-welcome`。
+
+确认这三个包都能安装后，进入 `external/greetings/`，在 `chatluna.bundle` 中为需要限定版本的成员指定 `version`。比如，下面的声明允许使用 `0.1.0` 及同一系列后续的补丁版本。
+
+```json
+{
+  "name": "chatluna-plugin-greeter",
+  "optional": true,
+  "version": "^0.1.0"
+}
 ```
 
-扩展包用 `package.json` 中的 `chatluna.bundle` 记录成员，并将 `cordis.exports["."]` 设为 `null`。它自身没有 `apply` 入口，也无需编译 `src/index.ts`。安装时，插件市场会把成员放在同一个分组中。详见[安装扩展包](/manual/usage/plugins#installing-a-pack)。
-:::
+这里的 `version` 是成员的版本范围。`external/greetings/package.json` 顶层的 `version` 则是插件包自己的版本号。修改成员列表和默认配置后，即使各个成员的代码都没有变化，也需要给插件包发布一个新版本。
+
+如果为成员添加了 npm 作用域，记得同步修改 `bundle` 中的名字，包括 `@my-org/chatluna-plugin-hello/goodbye` 这样的子路径。最后，在 `external/greetings/` 中运行 `yarn npm publish --access public` 发布插件包。
+
+### 更新已有的安装 {#updating-a-bundle}
+
+假设最初的插件包为 `hello` 设置了 `greeting: 早上好`。用户把它改为「晚上好」后，即使新版插件包把问候语改成「你好」，用户发送 `/hello 小明` 时收到的仍然是「晚上好，小明！」。
+
+市场更新已有成员时，只会用 `config` 补充尚未设置的字段。对于嵌套对象，ChatLuna 会逐层查找缺少的字段。已经保存的 `false`、`0`、空字符串和数组都会保留。
+
+更新时，安装窗口会选中原来已安装的成员和新版标为必装的成员。其他新增成员由用户自行勾选。
+
+## 在插件市场中查找 {#finding-your-plugin}
+
+ChatLuna 会定期从 npm 收录公开发布的插件。请沿用脚手架的包名格式 `chatluna-plugin-*` 或 `@my-org/chatluna-plugin-*`，并保留 `chatluna-plugin` 关键词。
+
+收录后，打开[插件市场](/manual/usage/plugins#finding-a-plugin)，点击刷新，搜索完整包名即可。如果你只发布了带 `next` 标签的版本，市场收录的仍是 `latest` 指向的版本。

@@ -32,6 +32,12 @@ ChatLuna 基于 [Cordis](https://cordis.js.org/) 构建。Cordis 加载插件时
 
 插件也可以[定义事件](./plugin/events#custom-events)，允许其他插件在发送前修改问候语。通过[配置构型](./plugin/schema)声明的选项可以直接在控制台中编辑。
 
+## 插件分发 {#distributing-plugins}
+
+写好一个插件后，你可以把它[发布到 npm](./develop/publish)。如果同一个包里有几个可以独立启用的功能，可以给它们[分别导出入口](./develop/entries)。需要独立发布时，可以把服务和使用它的指令[拆到不同的包中](./develop/dependencies)。
+
+经常一起使用的插件可以组成一个[插件包](./develop/bundles)，方便用户在[插件市场](/manual/usage/plugins#installing-a-pack)中一次选好要安装的成员。
+
 ## 扩展 ChatLuna {#extending-chatluna}
 
 要给不同的群设置不同的问候语，可以将问候语注册到[路由命名空间](./extend/routing)。管理员可以在「对话设置」中为每个群指定问候语，也可以[在插件详情页中编辑](./extend/routing-webui#plugin-tab)。
@@ -42,6 +48,5 @@ ChatLuna 基于 [Cordis](https://cordis.js.org/) 构建。Cordis 加载插件时
 - **聊天平台**　编写[平台适配器](./extend/adapters)，声明平台支持的[消息能力](./extend/platform-features)。
 - **存储**　将数据[写入数据库](./extend/storage)，也可以[导出为临时文件](./extend/files)。
 - **控制台**　[添加页面](./extend/webui)，让多个窗口[共享状态](./extend/webui-data)。
-- **测试**　用 Vitest [测试插件](./extend/testing)，或[模拟模型响应](./extend/model-testing)。
 
 想跟着一条消息了解这些插件的调用顺序，可以阅读[消息管线](/architecture/chat-pipeline)。查找具体的服务或方法时，请参阅 [API 参考](/api/)。

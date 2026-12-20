@@ -66,7 +66,7 @@ export default class Greeter extends Service {
 
 ## 在服务可用时注册指令 {#conditional-injection}
 
-我们先在一个插件包里试试。把 `hello` 的入口换成下面的代码，重新编译并启动实例。
+先让服务和指令共用同一个入口。把 `hello` 的入口换成下面的代码，重新编译并启动实例。
 
 ```ts{8-12} [src/index.ts]
 import type { Context } from 'cordis'
@@ -105,7 +105,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-`import type {}` 只引入类型声明。把服务拆成独立的包后，改为从那个包引入声明，并确保提供服务的插件也加载到了实例中。关于包之间的依赖关系，请参阅[发布插件](../develop/publish#peer-dependencies)。
+`import type {}` 只引入类型声明。把服务拆成独立的包后，改为从那个包引入声明，并确保提供服务的插件也加载到了实例中。完整示例见[跨插件依赖](../develop/dependencies)。
 
 ### 只在调用时使用服务 {#optional-services}
 
