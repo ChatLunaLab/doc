@@ -24,7 +24,7 @@ import HomeSky from './.vitepress/theme/components/home/HomeSky.vue'
 </div>
 <div class="home-panel">
 <HomeSky class="home-panel-sky" tone="panel" />
-<HomeShot page="routing" path="/routing" alt="控制台的对话设置页面" />
+<HomeShot page="routing" path="/routing" guide="/manual/usage/rules.html" alt="天文社的场景规则，单独设置人设并继承全局模型" />
 </div>
 </section>
 
@@ -36,7 +36,7 @@ import HomeSky from './.vitepress/theme/components/home/HomeSky.vue'
 </div>
 <div class="home-panel is-dusk">
 <HomeSky class="home-panel-sky" tone="panel" />
-<HomeShot page="adapters" path="/adapters" alt="控制台的聊天平台页面" />
+<HomeShot page="adapters" path="/adapters" guide="/manual/usage/adapters.html" alt="控制台中可连接的聊天平台" />
 </div>
 </section>
 
@@ -48,7 +48,7 @@ import HomeSky from './.vitepress/theme/components/home/HomeSky.vue'
 </div>
 <div class="home-panel">
 <HomeSky class="home-panel-sky" tone="panel" />
-<HomeShot page="trace" path="/traces" alt="控制台的对话轨迹页面" />
+<HomeShot page="trace" path="/traces" guide="/manual/usage/observability.html" alt="读取观测计划时的工具调用和模型请求详情" />
 </div>
 </section>
 

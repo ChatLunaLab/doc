@@ -14,6 +14,7 @@ const heroTabs = [
     label: '控制台',
     page: 'dashboard',
     path: '/dashboard',
+    guide: '/manual/usage/webui.html',
     alt: 'ChatLuna 控制台仪表盘：查看实时流量、Token 用量与模型健康度',
   },
   {
@@ -21,7 +22,8 @@ const heroTabs = [
     label: '聊天',
     page: 'chat',
     path: '/chat',
-    alt: 'ChatLuna 全屏对话工作台：流式对话、折叠工具调用与右侧工作区文件面板',
+    guide: '/manual/usage/chat.html',
+    alt: '聊天窗口中生成的活动通知和右侧的观测计划原文',
   },
 ] as const
 
@@ -170,7 +172,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <AppWindow class="hero-window" :url="`127.0.0.1:5028${currentTab().path}`">
-        <div class="hero-stage">
+        <a class="hero-stage" :href="currentTab().guide">
           <div
             v-for="tab in heroTabs"
             :key="tab.id"
@@ -181,7 +183,7 @@ onBeforeUnmount(() => {
             <img class="shot is-light" :src="`/home/${tab.page}-light.webp`" width="1280" height="760" loading="eager" decoding="async" :alt="tab.alt">
             <img class="shot is-dark" :src="`/home/${tab.page}-dark.webp`" width="1280" height="760" loading="eager" decoding="async" :alt="tab.alt">
           </div>
-        </div>
+        </a>
       </AppWindow>
     </div>
   </section>

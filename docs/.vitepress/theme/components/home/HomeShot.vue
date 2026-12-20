@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import AppWindow from './AppWindow.vue'
 
-defineProps<{ page: string, path: string, alt: string, eager?: boolean }>()
+defineProps<{ page: string, path: string, guide: string, alt: string }>()
 </script>
 
 <template>
   <AppWindow :url="`127.0.0.1:5028${path}`">
-    <img class="shot is-light" :src="`/home/${page}-light.webp`" width="1280" height="760" :loading="eager ? 'eager' : 'lazy'" decoding="async" :alt="alt">
-    <img class="shot is-dark" :src="`/home/${page}-dark.webp`" width="1280" height="760" :loading="eager ? 'eager' : 'lazy'" decoding="async" :alt="alt">
+    <a :href="guide">
+      <img class="shot is-light" :src="`/home/${page}-light.webp`" width="1280" height="760" loading="lazy" decoding="async" :alt="alt">
+      <img class="shot is-dark" :src="`/home/${page}-dark.webp`" width="1280" height="760" loading="lazy" decoding="async" :alt="alt">
+    </a>
   </AppWindow>
 </template>
 

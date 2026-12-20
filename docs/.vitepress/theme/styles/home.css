@@ -80,7 +80,7 @@
     border-radius: 4px;
 }
 
-/* Feature rows: the copy sits beside a gradient panel that crops a console window. */
+/* Feature rows */
 .home-row {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
@@ -137,10 +137,25 @@
 
 .home-panel > .app-window {
     --app-bar-height: 36px;
-    position: absolute;
-    top: 12%;
-    left: 9%;
-    width: 118%;
+}
+
+.home-panel:not(.is-code) {
+    display: grid;
+    place-items: center;
+}
+
+.home-panel:not(.is-code) > .app-window {
+    position: relative;
+    width: 92%;
+}
+
+.home-panel .app-body > a {
+    display: block;
+}
+
+.app-window .app-body > a:focus-visible {
+    outline: 2px solid var(--vp-c-brand-1);
+    outline-offset: -2px;
 }
 
 .home-panel.is-code {
@@ -152,12 +167,6 @@
 
 .home-panel.is-code > :not(.home-panel-sky) {
     position: relative;
-}
-
-.home-panel.is-code > .app-window {
-    top: auto;
-    left: auto;
-    width: auto;
 }
 
 /* Install commands: the code group reads as a segmented control. */
@@ -360,9 +369,6 @@
     .home-panel > .app-window {
         --app-bar-height: 26px;
         --app-radius: 9px;
-        top: 10%;
-        left: 7%;
-        width: 135%;
     }
 
     .home-panel.is-code {
