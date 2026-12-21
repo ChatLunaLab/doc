@@ -981,7 +981,8 @@ function sidebarManual(): DefaultTheme.SidebarItem[] {
       { text: "后台任务", link: "/manual/usage/background" },
     ] },
     { text: "管理", collapsed: false, items: [
-      { text: "权限", link: "/manual/usage/permissions" },
+      { text: "权限系统", link: "/manual/usage/permission-system" },
+      { text: "权限规则", link: "/manual/usage/permissions" },
       { text: "审批", link: "/manual/usage/approvals" },
       { text: "消息审核", link: "/manual/usage/moderation" },
       { text: "插件市场", link: "/manual/usage/plugins" },

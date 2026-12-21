@@ -1,4 +1,4 @@
-# 权限 {#permissions}
+# 权限规则 {#permissions}
 
 假设你想让群成员查阅自己的聊天记录，同时限制谁可以让机器人往别的群发消息。这两个操作分别需要 `session:read` 和 `session:send` 权限。我们可以单独调整其中一个。
 
