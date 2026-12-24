@@ -944,6 +944,7 @@ function sidebarManual(): DefaultTheme.SidebarItem[] {
     ] },
     { text: "安装", collapsed: false, items: [
       { text: "安装方式", link: "/manual/starter/" },
+      { text: "AI 部署", link: "/manual/starter/ai-deploy" },
       { text: "桌面端（推荐）", link: "/manual/starter/desktop" },
       { text: "Docker 部署", link: "/manual/starter/docker" },
       { text: "命令行（CLI）", link: "/manual/starter/cli" },

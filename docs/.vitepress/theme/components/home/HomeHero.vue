@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
       </h1>
       <p class="hero-tagline" lang="en">A composable agent harness for any chat platform.</p>
       <div class="hero-actions">
-        <a class="hero-start" href="/manual/quickstart.html">快速开始</a>
+        <a class="hero-start" href="/manual/starter/">即刻安装</a>
         <button class="hero-command" type="button" aria-label="复制安装命令" @click="copy">
           <span class="hero-dollar" aria-hidden="true">$</span>
           <code>{{ command }}</code>
