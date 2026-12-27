@@ -25,6 +25,10 @@ Read https://chatluna.chat/manual/starter/docker.html first.
 4. Run docker compose up -d in ~/chatluna. If the image pull requires authentication, have me sign in to ghcr.io on the server as the same OS user, then retry.
 5. Wait for startup, check the container status and request /api/health on the server using the actual host port. Verify that ok is true and name is "chatluna". Fix any errors and check again.
 6. Report the deployment directory and health check results. Give me the SSH tunnel command to run on my computer, the local URL to open and the command to view the initial password on the server. Use the actual ports. Keep passwords, tokens and URLs containing tokens out of the chat.
+
+7. Ask if I want help setting up a model now. Offer to reuse my current provider, API endpoint, model ID and API key. Only use a key I explicitly approve for this server. If needed, let me enter it in the console. If I opt in, configure and test the default model.
+8. Ask what I want to set up next (regular chat, a group chat character or coding) and where (web or a messaging platform). Follow https://chatluna.chat/manual/quickstart.html and the linked guides to configure my choices. Let me handle QR codes and sign-ins.
+9. For a group chat character, ask about the group, name, personality and when to reply. Create or reuse a preset, then select the character engine and preset for that group only. For coding, enable @chatluna/bundle-coding and use the workspace I specify. Help me test the setup with a first message.
 ```
 
 ```text [本机]
@@ -37,6 +41,10 @@ Read https://chatluna.chat/manual/starter/cli.html first.
 4. Run yarn chatluna start --dir . -d to start the instance in the background. Bind only to 127.0.0.1. If port 5028 is taken, set CHATLUNA_PORT to a free port before starting. Note the log file path printed by the launcher.
 5. Wait for startup and request /api/health on the actual port. Verify that ok is true and name is "chatluna". Fix any errors and check again.
 6. Open the console in my browser. Give me the URL, health check results, instance directory, log file path and commands to start and stop the instance. Keep passwords, tokens and URLs containing tokens out of the chat.
+
+7. Ask if I want help setting up a model now. Offer to reuse my current provider, API endpoint, model ID and API key. Only use a key I explicitly approve for this local instance. If needed, let me enter it in the console. If I opt in, configure and test the default model.
+8. Ask what I want to set up next (regular chat, a group chat character or coding) and where (web or a messaging platform). Follow https://chatluna.chat/manual/quickstart.html and the linked guides to configure my choices. Let me handle QR codes and sign-ins.
+9. For a group chat character, ask about the group, name, personality and when to reply. Create or reuse a preset, then select the character engine and preset for that group only. For coding, enable @chatluna/bundle-coding and use the workspace I specify. Help me test the setup with a first message.
 ```
 
 :::
