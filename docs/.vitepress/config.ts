@@ -30,7 +30,7 @@ export default withMermaid(defineConfig({
   lang: "zh-CN",
   title: legacy ? "ChatLuna v1" : "ChatLuna v2",
   srcExclude: legacy
-    ? ["index.md", "manual/**", "guide/**", "architecture/**", "api/**", "cookbook/**", "about/**", "development/**", "reference/**", "en/**"]
+    ? ["index.md", "manual/**", "guide/**", "architecture/**", "api/**", "releases/**", "cookbook/**", "about/**", "development/**", "reference/**", "en/**"]
     : ["v1/**"],
   rewrites: legacy ? { "v1/:path*": ":path*" } : {},
   outDir: legacy ? ".vitepress/dist-v1" : ".vitepress/dist",
@@ -123,6 +123,7 @@ export default withMermaid(defineConfig({
       "/guide/": sidebarDevGuide(),
       "/architecture/": sidebarArchitecture(),
       "/api/": sidebarApi(),
+      "/releases/": sidebarReleases(),
       "/about/": sidebarV2About(),
     },
     editLink: {
@@ -924,8 +925,9 @@ function nav(): DefaultTheme.NavItem[] {
     },
     {
       text: "更多",
-      activeMatch: "^/about/",
+      activeMatch: "^/(about|releases)/",
       items: [
+        { text: "各版本介绍", link: "/releases/" },
         { text: "常见问题", link: "/about/faq" },
         { text: "参与讨论", link: "/about/contact" },
         { text: "赞助者", link: "/about/sponsor" },
@@ -1245,8 +1247,23 @@ function sidebarApi(): DefaultTheme.SidebarItem[] {
   ];
 }
 
+function sidebarReleases(): DefaultTheme.SidebarItem[] {
+  return [
+    { text: "各版本介绍", link: "/releases/" },
+    { text: "开发版", items: [
+      { text: "v2.0.0-alpha.3", link: "/releases/v2.0.0-alpha.3.md" },
+    ] },
+    { text: "已发布", items: [
+      { text: "v2.0.0-alpha.2", link: "/releases/v2.0.0-alpha.2.md" },
+      { text: "v2.0.0-alpha.1", link: "/releases/v2.0.0-alpha.1.md" },
+      { text: "v2.0.0-alpha.0", link: "/releases/v2.0.0-alpha.0.md" },
+    ] },
+  ];
+}
+
 function sidebarV2About(): DefaultTheme.SidebarItem[] {
   return [
+    { text: "各版本介绍", link: "/releases/" },
     { text: "常见问题", link: "/about/faq" },
     { text: "参与讨论", link: "/about/contact" },
     { text: "赞助者", link: "/about/sponsor" },

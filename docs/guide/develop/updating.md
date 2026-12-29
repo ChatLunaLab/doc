@@ -1,6 +1,6 @@
 # 更新已有插件 {#updating-plugins}
 
-如果你已经编写了一个 ChatLuna v2 插件，可以在升级到 `chatluna@2.0.0-alpha.2` 时对照本页更新它的依赖和接口调用。
+如果你已经编写了一个 ChatLuna v2 插件，可以在升级到 [v2.0.0-alpha.2](/releases/v2.0.0-alpha.2.md) 时对照本页更新它的依赖和接口调用。
 
 ## 查看依赖版本 {#versions}
 
@@ -101,7 +101,7 @@ const messages = ctx.chat_observer.recent(key, { limit: 10 })
 
 ## 从 alpha.2 更新到开发版 {#development}
 
-以下变动适用于 `2.0.0-alpha.2` 之后的开发版。如果你使用的是 npm 上的 `alpha.2`，可以继续使用原有的接口。
+以下变动已合入 [v2.0.0-alpha.3 开发版](/releases/v2.0.0-alpha.3.md)。如果你使用的是 npm 上的 `alpha.2`，可以继续使用原有的接口。
 
 ### 工具图片压缩 {#tool-images}
 
