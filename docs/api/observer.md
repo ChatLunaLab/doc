@@ -10,11 +10,13 @@
 
 消息观察服务在会话存活期间维护有限的消息缓冲区。缓冲区中可以包含只供观察、没有触发 Agent 回合的发言。
 
-**服务**　`ctx.chat_observer`　**来源**　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/observer/src/service.ts)
+**服务**　`ctx.chat_observer`　**来源**　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/observer/src/service.ts)
+
+要监听新消息、等待判定结果或处理回填的历史记录，请参阅[消息观察事件](./chat-events#observation)。
 
 ## ctx.chat_observer.recent() {#recent}
 
-读取近期观察到的消息。`recent()` 支持 `limit` 和 `since`。查询结果受当前缓冲区容量限制。
+读取近期观察到的消息。`limit` 限制条数，`since` 和 `until` 限制时间范围。查询结果受当前缓冲区容量限制。
 
 **类型**
 
@@ -22,10 +24,6 @@
 recent(
   conversationKey: string,
   options?: RecentOptions
-): readonly ObservedMessage[]
-recentOfConversation(
-  conversationKey: string,
-  limit: number
 ): readonly ObservedMessage[]
 ```
 
@@ -48,6 +46,16 @@ historySince(
   options?: HistorySinceOptions
 ): Promise<ObservedMessage[]>
 backfill(conversationKey: string): Promise<number>
+```
+
+`historySince()` 还可传入 `conversationKey`、`limit`、`until` 和 `excludeJobId`。例如，定时任务读取最近的消息时可以排除该任务自己的发送记录。
+
+## ctx.chat_observer.vetoed() {#vetoed}
+
+运行 [`chat/before-observe`](./chat-events#chat-before-observe) 检查。返回 `true` 表示应跳过这条消息。
+
+```ts
+vetoed(session: Session): Promise<boolean>
 ```
 
 ## ctx.chat_observer.statsOf() {#stats-of}

@@ -34,6 +34,8 @@ flowchart TD
 
 ## 流式编辑 {#updates}
 
+[运行时](/api/agent-runtime#turn) 标为 `interim` 的过渡文字在网页聊天中可见，聊天平台的文本投递会略过这些片段。如果引擎不支持内置工具，配置为工具回复的会话会回退到文本投递。
+
 使用编辑方式投递流式回复时，发送端先发送首段内容，取得平台返回的消息 ID。后续更新引用同一个 ID。
 
 ```text
@@ -42,7 +44,7 @@ edit  m1 会议改到       → 更新 m1
 edit  m1 会议改到九点。 → 更新 m1
 ```
 
-渲染端按流引用查找已发送的内容。发送端串行执行编辑请求，防止较早提交的更新覆盖较新的内容。长回复拆分发送时，一次发送操作可能返回多个平台消息 ID。
+渲染端按流引用查找已发送的内容。发送端串行执行编辑请求，防止较早提交的更新覆盖较新的内容。长回复拆分发送时，一次发送操作可能返回多个平台消息 ID。取得 ID 后，聊天服务通过 [`chat/sent`](/api/chat-events#chat-sent) 通知观察器和其他插件，事件中包含实际投递内容、路由和来源。
 
 ## 投递失败 {#failure}
 
@@ -50,4 +52,4 @@ edit  m1 会议改到九点。 → 更新 m1
 
 [轨迹](./traces)中的模型请求记录反映的是生成结果。判断回复是否已投递，还需检查渲染端输出的片段及适配器返回的消息 ID。
 
-对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/plugins/reply/deliver.ts)。
+对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/reply/deliver.ts)。

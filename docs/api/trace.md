@@ -1,9 +1,11 @@
 # 调用追踪 {#trace}
 
 :::info 参考
-`ctx.trace` 由 [`@chatluna/trace`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/trace/core/src/index.ts) 提供。
+`ctx.trace` 由 [`@chatluna/trace`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/trace/core/src/index.ts) 提供。
 
 - [调用追踪](/architecture/traces)
+- [追踪事件](./runtime-events#trace)
+- [回放事件](./plugin-events#replay)
 :::
 
 一次追踪由多个 `Span` 组成。相同的 `traceId` 标识同一次追踪，`parentId` 指向直接上级。
@@ -56,3 +58,13 @@ getPayload(
   spanId: string
 ): Promise<readonly ProviderExchangeAttempt[] | undefined>
 ```
+
+## spansOfTrace() {#spans-of-trace}
+
+从 `@chatluna/trace` 导入此函数，按追踪 ID 读取已保存的 Span。一次可以传入一个 ID 或一组 ID。没有可用的数据库时返回空数组。
+
+```ts
+function spansOfTrace(ctx: Context, traceId: string | string[]): Promise<TraceSpanRow[]>
+```
+
+在 `2.0.0-alpha.2` 之后的[开发版](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/trace/core/src/database.ts#L236)中，还可以传入第三个参数 `limit`，默认值为 `2000`。多个 ID 共用这一次查询的条数上限。

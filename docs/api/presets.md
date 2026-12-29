@@ -1,7 +1,7 @@
 # 预设服务 {#presets}
 
 :::info 参考
-`ctx.presets` 由 [`@chatluna/preset`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/preset/core/src/index.ts) 提供。
+`ctx.presets` 由 [`@chatluna/preset`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/preset/core/src/index.ts) 提供。
 
 - [预设](/manual/usage/presets)
 :::
@@ -132,6 +132,55 @@ contribute<T>(contribution: PresetContribution<T>): Disposable
 blocks(record: PresetRecord): readonly PromptBlock[] | undefined
 mount(scoped: Context, preset: string | ChatPreset): Disposable
 ```
+
+## parsePresetMedia() {#parse-media}
+
+从 `@chatluna/preset` 导入。识别 Markdown 图片、`<img>` 和 `<audio>`，跳过行内代码和围栏代码块。`baseDir` 是预设文件相对于预设目录的父目录。
+
+**类型**
+
+```ts
+function parsePresetMedia(source: string, baseDir?: string): ParsedMediaResult
+
+interface ParsedMediaResult {
+  readonly occurrences: readonly ParsedMediaOccurrence[]
+  readonly diagnostics: readonly PresetDiagnostic[]
+}
+```
+
+每个匹配项包含文件块 `file`、在原文中的起止位置 `start` 和 `end`，以及可选的本地相对路径 `relPath`。`validatePresetMedia()` 还可以借助加载器的 `fileExists` 检查本地文件是否存在。
+
+**示例**
+
+```ts
+import { parsePresetMedia } from '@chatluna/preset'
+
+const result = parsePresetMedia('![海报](./poster.png)', 'club')
+console.log(result.occurrences[0]?.file.data)
+// { type: 'reference', reference: 'preset-file://club/poster.png' }
+```
+
+## extractSystemMedia() {#extract-media}
+
+`extractSystemMedia()` 将系统指令里的附件替换为包含文件引用的文字。`systemMediaPreludeBlock()` 把取出的附件组成一条前置消息。解析示例对话时，使用 `splitInlineMedia()` 保留附件在原消息中的位置。
+
+```ts
+function extractSystemMedia(source: string, baseDir?: string): {
+  text: string
+  files: ChatFileBlock[]
+  diagnostics: readonly PresetDiagnostic[]
+}
+function splitInlineMedia(source: string, baseDir?: string): {
+  content: ChatContent
+  files: ChatFileBlock[]
+  diagnostics: readonly PresetDiagnostic[]
+}
+function systemMediaPreludeBlock(
+  id: string, files: readonly ChatFileBlock[], order: number
+): PromptBlock & { readonly role: 'user'; readonly order: number; readonly content: readonly ChatBlock[] }
+```
+
+**参考**　[预设中的附件](/architecture/prompts#media) · [文件引用事件](./runtime-events#files)
 
 ## ctx.presets.migration() {#migration}
 

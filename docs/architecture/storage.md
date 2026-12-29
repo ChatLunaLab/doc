@@ -25,6 +25,8 @@ flowchart TD
 
 分支会引用父日志的前缀。删除父会话时，数据库实现先为直接子分支补齐仍然需要的条目，更新子日志头，再移除父日志和排队输入。否则子分支即使仍在列表里，也无法重新读出分支点之前的历史。
 
+在 `2.0.0-alpha.2` 之后的开发版中，数据库存储可以把会话窗口中较早的分页保留为压缩数据，访问这些消息时再展开。代理空闲时，`Session.dropCache()` 可以释放已展开的数组。后续读取会重新展开相应的分页。
+
 ## 大对象存储 {#blobs}
 
 系统提示词和工具声明可能在很多次请求中反复出现。`BlobStore` 根据内容生成引用，把可复用的内容存到数据目录下的 `blobs/`。日志只需要保存相应引用。序列化载荷的外置阈值 `spillThresholdBytes` 默认为 64 KiB。
@@ -35,6 +37,8 @@ flowchart TD
 
 `ctx.chatluna_storage.createTempFile()` 处理可以通过 URL 访问的附件。`chatluna_files` 保存 ID、文件名、内容摘要和过期时间。相同内容的并发创建按摘要排队，复用已有文件时取两次请求中较晚的过期时间。
 
-这类文件有自己的清理周期。`getTempFile()` 找不到有效记录时返回 `null`。需要长期回放的日志内容使用上面的会话存储接口。HTTP 下载的认证和事件流见[HTTP 服务](./server)。
+网页聊天按表单顺序接收文本和附件。`stageStream()` 将附件分块写入 `.staging/` 目录，同时计算摘要并保留文件头。提交消息时，`storeStream()` 再将暂存文件交给存储服务。若需要转码，存储服务会读取完整内容。在请求结束时，上传处理函数会清除尚未提交的暂存文件。
 
-源码见[会话索引](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/conversations/core/src/database.ts)、[数据库存储](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/session/persistence-database/src/store.ts)、[BlobStore](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/session/persistence-database/src/blobs.ts)和[临时文件服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/storage/files/src/service.ts)。
+文件过期后立即停止提供读取服务。清理任务默认每 10 分钟运行一次，每批查询 50 条过期记录，并发删除本地文件。删除记录时还会触发 [`ai/invalidate-file`](/api/runtime-events#ai-invalidate-file) 以清除下游缓存。需要长期回放的日志内容使用上面的会话存储接口。HTTP 下载的认证和事件流见[HTTP 服务](./server)。
+
+源码见[会话索引](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/conversations/core/src/database.ts)、[数据库存储](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/persistence-database/src/store.ts)、[BlobStore](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/persistence-database/src/blobs.ts)和[临时文件服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/storage/files/src/service.ts)。

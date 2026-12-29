@@ -24,6 +24,8 @@ yarn install
 yarn build
 ```
 
+请保留仓库的 `.git/` 目录。构建控制台时会从 Git 读取提交号和日期，写入发布信息。
+
 第一次执行 `yarn install` 时，安装脚本会将 `chatluna.template.yml` 复制为 `chatluna.yml`。如果你已经有了自己的配置，安装脚本就会跳过这一步。
 
 ChatLuna 的内核、插件和控制台分布在不同的包中。`yarn build` 会构建这些包，包括启动器本身。因此，即使你打算使用开发模式，也需要先完成一次构建。
@@ -70,5 +72,7 @@ yarn lint:repo
 yarn typecheck
 yarn test:unit
 ```
+
+`yarn lint:repo` 通过 Yakumo 执行仓库检查。开发一个包时，可以单独运行 `yarn yakumo verify refs` 检查包依赖和 TypeScript 项目引用，或用 `yarn yakumo verify locales` 检查语言文件。完整列表见 `yarn yakumo verify --help`。
 
 关于各个包的职责以及它们之间的关系，请参考[系统架构](/architecture/)。仓库根目录下的 `AGENTS.md` 和 `.agents/notes/` 中还记录了项目的开发约定和设计决策。

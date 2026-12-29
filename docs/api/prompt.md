@@ -1,7 +1,7 @@
 # 提示词渲染 {#prompt}
 
 :::info 参考
-`ctx.prompt` 由 [`@chatluna/prompt`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/prompt/core/src/index.ts) 提供。
+`ctx.prompt` 由 [`@chatluna/prompt`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/prompt/core/src/index.ts) 提供。
 
 - [模板变量](/guide/extend/variables)
 - [提示词组装](/architecture/prompts)
@@ -11,7 +11,7 @@
 
 ## ctx.prompt.block() {#block}
 
-注册提示词区块。`id` 标识区块，`zone` 指定分区，`order` 控制顺序。`content` 接受字符串或返回字符串的同步、异步函数。
+注册提示词区块。`id` 标识区块，`zone` 指定分区，`order` 控制顺序。`content` 接受 `ChatContent`，也可以是按渲染环境返回该值的同步或异步函数。
 
 **类型**
 
@@ -19,7 +19,9 @@
 block(block: PromptBlock): Disposable
 ```
 
-`system` 和 `context` 默认按原文处理。使用模板变量时指定 `template: true`。`input` 区块始终按模板解析。
+`ChatContent` 可以是字符串，也可以是只读的 `ChatBlock` 数组。`system` 分区中角色为 `user` 或 `assistant` 的区块会保留文件等内容块。系统指令和 `context` 最终渲染为文本。
+
+`system` 和 `context` 默认按原文处理。使用模板变量时指定 `template: true`。对于前置消息，模板只作用于文本块。`input` 必须是字符串，始终按模板解析。
 
 **示例**
 
@@ -31,6 +33,8 @@ ctx.prompt.block({
   content: '保留原文中的代码块。'
 })
 ```
+
+**参考**　[添加前置消息](/guide/extend/prompts#prelude) · [预设中的附件](/architecture/prompts#media)
 
 ## ctx.prompt.variable() {#variable}
 

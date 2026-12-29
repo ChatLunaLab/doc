@@ -24,7 +24,9 @@ turn.end()
 
 ## 关联到模型请求 {#requests}
 
-在模型请求即将发出时，`recordEpoch()` 会比较系统提示词、工具列表、模型和压缩边界等信息。发生变化时，通过 `prompt` 标记记录新的请求前缀。当前请求还会记录实际解析到的模型、上下文组成和可用的来源信息。
+内置运行时用 `callId` 从 [`ai/before-dispatch`](/api/runtime-events#ai-before-dispatch) 中识别当前请求。`recordEpoch()` 会比较系统提示词、工具列表、模型和压缩边界等信息。发生变化时，通过 `prompt` 标记记录新的请求前缀。当前请求还会记录实际解析到的模型、上下文组成和可用的来源信息。
+
+使用[多个密钥](./models#keys)时，`keyIndex` 标识密钥在提供商配置中的位置，`keyTail` 保存末四位，`keyLabel` 保存可选的标签。如果实际使用的密钥与首选项不同，Span 还会记录 `keyDegraded: true`。
 
 要核对系统提示词和历史消息，可以使用[模型请求重建](./reconstruction)。要查看提供商交换的请求和响应，可以按 Span ID 读取已保存的载荷。`chatluna_trace_spans` 和 `chatluna_trace_payloads` 分开存储，读取轨迹树时无需载入全部请求正文。
 
@@ -43,6 +45,6 @@ flowchart TD
 
 启用 `trace-billing` 后，计费插件从结束事件中读取提供商、模型与实际用量。成功请求缺少上游用量时跳过计费明细。失败请求即使没有用量，也可以留下失败记录。路由组按实际执行的成员归集。
 
-`chatluna_usage` 存储调用明细，`chatluna_usage_daily` 保存日汇总。未缓存输入、缓存读取、缓存写入、输出和推理等字段可用于分析费用。`costMicrousd` 以百万分之一美元计。统计时还需要区分输入估算和上游实际报告的数值，详见[用量统计](/manual/usage/observability)。
+`chatluna_usage` 存储调用明细，`chatluna_usage_daily` 保存日汇总。未缓存输入、缓存读取、缓存写入、输出和推理等字段可用于分析费用。`costMicrousd` 以百万分之一美元计。统计时还需要区分输入估算和上游实际报告的数值，详见[用量统计](/manual/usage/usage)。
 
-源码见[Span](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/trace/core/src/span.ts)、[用量折叠](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/trace/core/src/tree.ts)、[请求记录](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/request.ts)和[计费插件](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/trace/trace-billing/src/index.ts)。
+源码见[Span](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/trace/core/src/span.ts)、[用量折叠](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/trace/core/src/tree.ts)、[请求记录](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/request.ts)和[计费插件](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/trace/trace-billing/src/index.ts)。

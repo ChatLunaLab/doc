@@ -16,7 +16,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-ChatLuna 基于 [Cordis](https://cordis.js.org/) 构建。Cordis 加载插件时会调用它的 `apply` 函数，并传入一个**上下文** (Context)。这里的 `ctx.command()` 就是通过上下文访问指令系统的一种方式。
+ChatLuna 基于 [Cordis](https://cordis.dev/) 构建。Cordis 加载插件时会调用它的 `apply` 函数，并传入一个**上下文** (Context)。这里的 `ctx.command()` 就是通过上下文访问指令系统的一种方式。
 
 `apply` 在插件启动时执行一次，调用 `ctx.command()` 注册指令。每当用户发送 `/hello` 时，指令系统都会调用传给 `action()` 的回调，并将其返回值发送给用户。
 
@@ -38,11 +38,13 @@ ChatLuna 基于 [Cordis](https://cordis.js.org/) 构建。Cordis 加载插件时
 
 经常一起使用的插件可以组成一个[插件包](./develop/bundles)，方便用户在[插件市场](/manual/usage/plugins#installing-a-pack)中一次选好要安装的成员。
 
+如果你正在维护早期版本的插件，可以阅读[更新已有插件](./develop/updating)，了解依赖版本、异步方法和事件返回值的变化。
+
 ## 扩展 ChatLuna {#extending-chatluna}
 
 要给不同的群设置不同的问候语，可以将问候语注册到[路由命名空间](./extend/routing)。管理员可以在「对话设置」中为每个群指定问候语，也可以[在插件详情页中编辑](./extend/routing-webui#plugin-tab)。
 
-- **对话开发**　了解[消息处理](./extend/messages)流程和[提示词分区](./extend/prompts)，为[执行引擎](./extend/engines)配置可用的工具。
+- **对话开发**　了解[消息处理](./extend/messages)流程和[提示词分区](./extend/prompts)，为[执行引擎](./extend/engines)配置可用的工具，或[实现自己的运行时](./extend/agent-runtime)。
 - **工具**　将一个查词函数[注册为工具](./extend/tools)，并根据传入的参数[检查权限](./extend/tool-permissions)。
 - **模型**　在指令里[调用模型](./extend/models)，或[接入新的提供商](./extend/provider)。
 - **聊天平台**　编写[平台适配器](./extend/adapters)，声明平台支持的[消息能力](./extend/platform-features)。

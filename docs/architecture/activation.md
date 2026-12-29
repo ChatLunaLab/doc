@@ -56,4 +56,4 @@ flowchart TD
 
 `chat.observe.backfill.limit` 的基础默认值为 30，引擎可以提供自己的默认值。实际能补回多少条还取决于平台可读取的历史、去重结果和[新会话的历史边界](./conversations#new-session)。
 
-相关实现见[规则判断器](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/plugins/activation/rule.ts)、[ChatInbound](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/plugins/runtime/inbound.ts)和[观察服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/observer/src/service.ts)。
+相关实现见[规则判断器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/activation/rule.ts)、[ChatInbound](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/runtime/inbound.ts)和[观察服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/observer/src/service.ts)。

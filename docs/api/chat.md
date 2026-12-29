@@ -11,7 +11,7 @@
 
 `ctx.chat` 按会话调度输入，并将回复投递到指定路由。本页的 `Session` 指[平台事件对象](./platform-session)。
 
-**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/service.ts)
+**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/service.ts)
 
 ## ctx.chat.receive() {#receive}
 
@@ -39,6 +39,14 @@ submit(
 normalize(session: Session): Promise<{ elements: h[]; blocked: boolean }>
 ```
 
+## ctx.chat.sanitizeElements() {#sanitize-elements}
+
+同步派发 [`chat/sanitize-elements`](./chat-events#chat-sanitize-elements)，返回处理后的元素。适用于从平台取得的引用内容、历史消息和编辑后的消息。
+
+```ts
+sanitizeElements(elements: readonly h[], target: RouteIdentity | Session, routeId?: string): readonly h[]
+```
+
 ## ctx.chat.canSpeak() {#can-speak}
 
 检查机器人能否在目标会话发言。只有 `true` 表示允许。拒绝时可能返回原因字符串，判断结果时应使用 `=== true`。
@@ -58,7 +66,12 @@ canSpeak(context: ChatSpeakCheck): Promise<boolean | string>
 ```ts
 decider<C>(id: string, decider: ActivationDecider<C>): Disposable
 activationDeciders(): readonly ActivationDeciderEntry[]
+isDeciderEnabled(session: Session, id: string): boolean
+onDecidersChange(listener: () => void): Disposable
+activationPolicy(policy: ActivationPolicy): Disposable
 ```
+
+`isDeciderEnabled()` 查询当前会话是否启用指定判断器。`onDecidersChange()` 订阅注册项的变化。要参与判断策略的选择，可以使用 `activationPolicy()`。
 
 ## ctx.chat.dispatch() {#dispatch}
 
@@ -83,11 +96,12 @@ wake(target: WakeTarget, options: WakeOptions): Promise<void>
 
 ## ctx.chat.askAside() {#ask-aside}
 
-在当前会话中发起旁路提问。若没有处理结果，返回 `undefined`。
+`canAskAside()` 检查是否有插件能处理当前会话的[旁路提问](./chat-events#aside)。`askAside()` 通过发言检查后提交问题，返回包含 `question` 和 `text` 的回答。发言检查未通过或没有处理结果时返回 `undefined`。
 
 **类型**
 
 ```ts
+canAskAside(session: Session): Promise<boolean>
 askAside(
   session: Session,
   question: string
@@ -120,6 +134,12 @@ fork(
   options?: { at?: number; title?: string }
 ): Promise<SessionId>
 ```
+
+**详细信息**
+
+`reset()` 在同一个会话中串行执行。传入 `{ clean: true }` 时，新日志会记录切换时间，之后补齐平台历史时会跳过这个时间点以前的消息。切换完成后会触发 [`chat/reset`](./chat-events#chat-reset)。
+
+在 `2.0.0-alpha.2` 之后的开发版中，[`options.reason`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/chat/core/src/types.ts#L504) 可以是 `'manual'` 或 `'idle'`，默认为 `'manual'`。要配置自动切换，请设置 [`chat.session.idleReset`](./defaults#chat-session)。
 
 **示例**
 

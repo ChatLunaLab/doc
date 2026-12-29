@@ -128,20 +128,24 @@ export function apply(ctx: Context) {
 ::: code-group
 
 ```sh [Docker（内测）]
-docker login ghcr.io -u <GitHub用户名>
-curl -fsSL https://raw.githubusercontent.com/ChatLunaLab/v2/main/docker/install.sh -o install.sh
-sh install.sh
+docker login ghcr.io -u YOUR_USERNAME
+git clone https://github.com/ChatLunaLab/v2.git
+cd v2
+sh docker/install.sh
 ```
 
 ```sh [模板仓库（CLI）]
 git clone https://github.com/ChatLunaLab/boilerplate.git my-bot
-cd my-bot && yarn install
+cd my-bot
+yarn install
 yarn chatluna start --dir .
 ```
 
 ```sh [源码构建]
-git clone https://github.com/ChatLunaLab/v2.git && cd v2
-yarn install && yarn build
+git clone https://github.com/ChatLunaLab/v2.git
+cd v2
+yarn install
+yarn build
 yarn start
 ```
 

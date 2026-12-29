@@ -10,13 +10,24 @@
 
 ## 在实例中开发插件 {#实例外挂插件}
 
-如果你已经按[命令行安装指南](/manual/starter/cli)创建了一个项目，可以直接进入它的根目录。否则，在终端中运行以下命令。
+如果你已经按[命令行安装指南](/manual/starter/cli#create-an-instance)克隆了项目模板，可以直接进入项目的根目录。要从头创建一个开发项目，先选择一种方式下载模板。
 
-```sh
+::: code-group
+
+```sh [Git]
 git clone https://github.com/ChatLunaLab/boilerplate.git my-bot
 cd my-bot
 yarn install
 ```
+
+```sh [npm create]
+npm create chatluna@alpha -- my-bot --pm yarn --template github:ChatLunaLab/boilerplate
+cd my-bot
+```
+
+:::
+
+第二种方式会运行 `create-chatluna`，将模板展开到一个空目录中，并自动安装依赖。内测期间，下载 GitHub 模板需要仓库的读取权限。如果你已用 GitHub CLI 登录，脚手架会使用该账号。
 
 安装完成后，试着启动这个实例。
 
@@ -38,15 +49,22 @@ my-bot/
 ├─ chatluna.yml
 ├─ package.json
 ├─ tsconfig.base.json
-├─ external/
-└─ vendor/
+├─ tsconfig.client.json
+├─ yakumo.yml
+└─ external/
 ```
 
 `cordis.yml` 负责引导启动，`chatluna.yml` 列出了这个实例要加载的插件。你在[插件设置](/manual/usage/plugin-settings)里看到的分组和条目就来自这里。
 
 打开 `package.json`，你会看到 `workspaces` 中有一项 `external/*`。这意味着我们可以在 `external/hello/` 下放一个带有自己 `package.json` 的插件。Yarn 安装依赖时会为它建立链接，这样 ChatLuna 就能按包名找到它。
 
-模板还在 `vendor/` 下附带了内测版本的包。安装依赖时，Yarn 会按照项目里的 `resolutions` 从这里读取相应版本。自己编写的插件放在 `external/` 下即可。
+模板在 `dependencies` 中指定了启动器和内置插件各自的版本，Yarn 会从 npm 安装这些包。`tsconfig.base.json` 和 `tsconfig.client.json` 分别供服务端和客户端使用。`yakumo.yml` 定义了构建步骤。
+
+如果你在已有项目中开发插件，请留意模板中的两个 TypeScript 选项。`module` 设为 `"ESNext"`，`moduleResolution` 设为 `"Bundler"`。使用 `"NodeNext"` 解析当前版本的类型声明时，编辑器可能找不到通过无扩展名的相对路径导出的成员，例如 `@chatluna/server` 的 `handler`。
+
+:::tip 创建开发项目
+`chatluna create` 适合创建[受管实例](/api/cli#create)。它会从模板中移除开发依赖。要跟着本指南编译插件，请使用上面保留了 TypeScript 和构建工具的项目模板。
+:::
 
 ## 在源码仓库中开发 {#source-workspace}
 

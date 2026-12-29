@@ -48,4 +48,4 @@ const silent = sendFailed || (!hasActions && (parsedSilence || visibleMessages =
 
 最后，`character/settle` 的监听器会收到本次结果和投递信息。无论监听器是否成功，`finally` 都会尝试写回角色状态。主动沉默和投递失败还可以通过记录的原因来区分。
 
-相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/engine/character/src/mount.ts)。
+相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/engine/character/src/mount.ts)。

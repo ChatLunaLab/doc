@@ -43,6 +43,8 @@ flowchart TD
 
 ## 工具可见性 {#visibility}
 
-`mcp/servers-change` 会触发工具投影刷新。服务连接状态、工具可见范围、构型兼容性和名称冲突共同决定注册结果。已注册的工具仍可能由[延迟加载策略](./tools#discovery)推迟到模型主动检索时再提供。
+连接收到 `notifications/tools/list_changed` 时，即使服务仍在线，也会重新获取工具列表。刷新期间再次收到通知会在当前请求完成后补查一次。只有当前连接的结果才能更新缓存。刷新成功后触发 [`mcp/servers-change`](/api/plugin-events#mcp-servers-change)。
 
-对应的实现见[技能服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/skill/skill/src/service.ts)、[技能读取与执行](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/skill/skill/src/tool.ts)、[MCP 连接](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/mcp/mcp/src/connections.ts)和[MCP 工具注册](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/mcp/mcp-tools/src/index.ts)。
+服务连接状态、工具可见范围、构型兼容性和名称冲突共同决定注册结果。已注册的工具仍可能由[延迟加载策略](./tools#discovery)推迟到模型主动检索时再提供。
+
+对应的实现见[技能服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/skill/skill/src/service.ts)、[技能读取与执行](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/skill/skill/src/tool.ts)、[MCP 连接](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/mcp/mcp/src/connections.ts)和[MCP 工具注册](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/mcp/mcp-tools/src/index.ts)。

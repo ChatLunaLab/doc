@@ -19,6 +19,41 @@ ctx.on('chat/before-receive', session => {
 
 同一消息可能在接收、合并、唤醒或投递阶段结束处理。下列事件按处理阶段排列。
 
+## 聊天通道 {#channels}
+
+### chat/channel {#chat-channel}
+
+创建聊天通道时触发。要为每个会话保留一份临时状态，可以用 `channel` 作为 WeakMap 的键。
+
+```ts
+'chat/channel'(channel: ChatChannel): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/runtime/session.ts)
+
+### chat/channel-close {#chat-channel-close}
+
+释放聊天通道时触发。`discard` 表示是否丢弃待处理的内容。
+
+```ts
+'chat/channel-close'(channel: ChatChannel, discard?: boolean): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/runtime/session.ts)
+
+### chat/conversation-deleted {#chat-conversation-deleted}
+
+删除会话时通知相关插件清理数据。`removeMemory` 指示是否同时删除相关记忆。
+
+```ts
+'chat/conversation-deleted'(payload: {
+  conversationKey: string
+  removeMemory?: boolean | undefined
+}): void | Promise<void>
+```
+
+**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/service.ts)
+
 ## 消息接收 {#receive}
 
 ### satori/capabilities {#satori-capabilities}
@@ -29,7 +64,17 @@ ctx.on('chat/before-receive', session => {
 'satori/capabilities'(route: PlatformRoute, caps: RouteCapabilities): void
 ```
 
-**分发方式**　`emit`　[`@chatluna/satori`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/core/satori/src/capabilities.ts)
+**分发方式**　`emit`　[`@chatluna/satori`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/core/satori/src/capabilities.ts)
+
+### satori/normalize-request {#satori-normalize-request}
+
+收到好友申请、群邀请或入群申请时，平台插件可以从原始事件中补充用户、群组和验证信息。请同步修改传入的 `request`。
+
+```ts
+'satori/normalize-request'(session: Session, request: PlatformRequestInfo): void
+```
+
+**分发方式**　`emit`　[`@chatluna/satori`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/core/satori/src/capabilities.ts)
 
 ### chat/resolve-conversation-key {#chat-resolve-conversation-key}
 
@@ -41,17 +86,19 @@ ctx.on('chat/before-receive', session => {
 ): string | undefined
 ```
 
-**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/can-speak {#chat-can-speak}
 
-检查指定路由能否发言。聊天服务依次等待监听器，返回 `false` 或非空字符串时拒绝发言。字符串会被用作原因。这里由聊天服务自行判断返回值。
+检查机器人在目标路由上是否可以发言。监听器返回 `true` 或非空原因字符串会阻止发言，返回 `undefined` 则继续检查。注意 [`ctx.chat.canSpeak()`](./chat#can-speak) 返回的是最终判断，其中 `true` 表示允许。
 
 ```ts
 'chat/can-speak'(
   context: ChatSpeakCheck
-): Awaitable<boolean | string | void>
+): Awaitable<string | true | void>
 ```
+
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/runtime/inbound.ts)
 
 ### chat/before-receive {#chat-before-receive}
 
@@ -64,7 +111,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<boolean | string | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/normalize {#chat-normalize}
 
@@ -77,7 +124,17 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/sanitize-elements {#chat-sanitize-elements}
+
+同步处理引用预览、编辑后的消息或从平台读取的元素。通过 `payload.target` 判断目标，替换 `payload.elements` 即可修改结果。
+
+```ts
+'chat/sanitize-elements'(payload: ChatSanitizeElementsPayload): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-observe {#chat-before-observe}
 
@@ -90,7 +147,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<boolean | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-queue {#chat-before-queue}
 
@@ -103,7 +160,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<ChatDispatchReceipt | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ## 输入调度 {#queue}
 
@@ -118,7 +175,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<BurstVerdict>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-burst-close {#chat-before-burst-close}
 
@@ -132,7 +189,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<number | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-decide {#chat-before-decide}
 
@@ -146,7 +203,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-ignore {#chat-before-ignore}
 
@@ -159,7 +216,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<boolean | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-open {#chat-before-open}
 
@@ -172,7 +229,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<boolean | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-input {#chat-before-input}
 
@@ -182,7 +239,7 @@ ctx.on('chat/before-receive', session => {
 'chat/before-input'(input: ChatInput): Awaitable<boolean | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-wake {#chat-before-wake}
 
@@ -194,7 +251,7 @@ ctx.on('chat/before-receive', session => {
 ): Awaitable<boolean | string | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/receive {#chat-receive}
 
@@ -208,17 +265,177 @@ ctx.on('chat/before-receive', session => {
 ): void
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/wake {#chat-wake}
+
+处理唤醒决定后触发。`outcome` 表示已接收、丢弃、取消或失败。`requestedDelayMs` 和 `actualDelayMs` 是计划和实际等待时间，`handoffMs` 则从消息进入系统开始计算。
+
+```ts
+'chat/wake'(result: ChatWakeResult): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/describe-wake {#chat-describe-wake}
+
+将唤醒原因转换为模型可以读取的说明。可以返回描述对象，也可以直接返回 `trigger` 文本。没有监听器处理时，聊天服务会继续查询对应的唤醒判断器。
+
+```ts
+'chat/describe-wake'(wake: ChatWakeMeta): ChatWakeDescription | string | undefined
+```
+
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/update-pending {#chat-update-pending}
+
+排队中的平台消息被编辑时触发。监听器可以用 `session.messageId` 更新相应的待处理输入。
+
+```ts
+'chat/update-pending'(conversationKey: string, session: Session): Awaitable<void>
+```
+
+**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/settle {#chat-settle}
+
+聊天服务处理完这条消息时触发，包括忽略、交给插件处理和写入会话等情况。
+
+```ts
+'chat/settle'(this: Session, session: Session): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/discard-pending {#chat-discard-pending}
+
+消息进入代理收件箱前从队列移除时触发。处理跨路由共享的会话时，可以用 `routeId` 区分来源。
+
+```ts
+'chat/discard-pending'(
+  conversationKey: string,
+  ids: readonly string[],
+  routeId?: string
+): Awaitable<void>
+```
+
+**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/reset {#chat-reset}
 
-当前会话重置后触发，可用于更新依赖当前日志的缓存。
+[重置会话](./chat#reset)后触发。`conversationKey` 是会话键，`previous` 和 `current` 分别是切换前后的日志 ID。`since` 表示平台历史回填的起点，普通的 `/new` 会省略它。
+
+在 `2.0.0-alpha.2` 之后的开发版中，`reset.reason` 可以是 `'manual'` 或 `'idle'`。手动执行 `/new -c` 和[空闲后自动切换](/architecture/conversations#idle-reset)都会设置 `since`。插件需要区分这两种情况时，请检查 `reason`。
 
 ```ts
 'chat/reset'(reset: ChatReset): void
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+## 消息观察 {#observation}
+
+### chat-observer/observed {#chat-observer-observed}
+
+观察器记录一条入站消息时触发。`info` 包含路由 ID、会话键、身份和时间。需要读取原始平台事件时，访问 `info.event`。
+
+```ts
+'chat-observer/observed'(info: ObservedActivityEvent): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/observer/src/service.ts)
+
+### chatluna/observed {#chatluna-observed}
+
+消息进入观察历史时触发。`event.message` 是观察器保存的消息，可用于更新会话的近期活动。
+
+```ts
+'chatluna/observed'(event: ObservedEvent): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/observer/src/service.ts)
+
+### chatluna/observed-settled {#chatluna-observed-settled}
+
+观察器在处理 [`chat/settle`](#chat-settle) 后发出此事件。这时可以读取合并和判定后的消息信息。
+
+```ts
+'chatluna/observed-settled'(event: ObservedEvent): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/observer/src/service.ts)
+
+### chatluna/observed-backfill {#chatluna-observed-backfill}
+
+平台历史回填后触发。`event.messages` 是本次写入的一批历史消息。
+
+```ts
+'chatluna/observed-backfill'(event: ObservedBackfill): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/observer/src/service.ts)
+
+## 旁路提问 {#aside}
+
+### chat/aside-available {#chat-aside-available}
+
+检查当前平台会话能否发起[旁路提问](./chat#ask-aside)。支持时返回 `true`，无法处理时返回 `undefined`。内置插件会检查发起人、当前回合和路由。
+
+```ts
+'chat/aside-available'(this: Session, session: Session): Awaitable<boolean | void>
+```
+
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/aside-ask {#chat-aside-ask}
+
+发言检查通过后，请求单独回答 `question`。处理它的监听器返回 `{ question, text }`。没有监听器给出回答时，`askAside()` 返回 `undefined`。
+
+```ts
+'chat/aside-ask'(
+  this: Session,
+  session: Session,
+  question: string
+): Awaitable<ChatAsideReply | void>
+```
+
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+## 附件解析 {#attachments}
+
+### chat/resolve-attachment {#chat-resolve-attachment}
+
+把工具给出的附件引用解析为文件块。监听器通过 `agent` 和 `actor` 确认调用者能否读取目标附件。没有监听器返回文件块时，`resolveAttachment()` 会抛出错误。参阅[会话引用](./session-reference)。
+
+```ts
+'chat/resolve-attachment'(
+  request: AttachmentCaller & { ref: string }
+): Awaitable<ChatFileBlock | void>
+```
+
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/attachments.ts)
+
+### transform/resolve-media {#transform-resolve-media}
+
+根据文件块的 `origin` 取得新的媒体地址。可以返回 URL 字符串，也可以返回包含 `url`、`mediaType`、`filename` 和 `fileSize` 的对象。无法解析时返回 `undefined`，交给下一个监听器。
+
+```ts
+'transform/resolve-media'(
+  request: ResolveMediaRequest
+): Awaitable<string | ResolvedMediaUrl | undefined>
+```
+
+**分发方式**　`serial`　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/transform/core/src/resolve-media.ts)
+
+### transform/alt {#transform-alt}
+
+为缺少文字说明的图片提供描述。能读取图片时返回说明文字，否则返回 `undefined`。
+
+```ts
+'transform/alt'(file: ChatFileBlock): string | undefined | Promise<string | undefined>
+```
+
+**分发方式**　`serial`　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/transform/core/src/alt.ts)
 
 ## 回复投递 {#delivery}
 
@@ -230,7 +447,7 @@ ctx.on('chat/before-receive', session => {
 'chat/before-reply'(reply: ChatReply): Awaitable<boolean | void>
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/before-send {#chat-before-send}
 
@@ -244,7 +461,7 @@ ctx.on('chat/before-receive', session => {
 ): Promise<SendFragment>
 ```
 
-**分发方式**　`waterfall`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`waterfall`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/encode-message-id {#chat-encode-message-id}
 
@@ -257,7 +474,7 @@ ctx.on('chat/before-receive', session => {
 ): string | undefined
 ```
 
-**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/decode-message-id {#chat-decode-message-id}
 
@@ -270,11 +487,55 @@ ctx.on('chat/before-receive', session => {
 ): string | undefined
 ```
 
-**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/sent {#chat-sent}
+
+一次发送取得平台消息 ID 后触发。`messageIds` 可能包含多个 ID。`source` 为 `chat`、`command`、`plugin` 或 `schedule`。`session` 只在可以取得原始平台事件时提供。
+
+```ts
+'chat/sent'(event: ChatSentEvent): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/session.ts)
+
+### chat/send-slow {#chat-send-slow}
+
+平台发送耗时较长时触发。`elapsedMs` 是已等待的时间。发送可能仍在进行，可以通过 `event.settled` 获取最终结果。
+
+```ts
+'chat/send-slow'(event: ChatSendSlow): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/failure-receipt {#chat-failure-receipt}
+
+回合失败后，需要向用户说明已经执行的操作时触发。监听器可以根据 `results` 中的工具名称和元数据，同步填写 `summary`。
+
+```ts
+'chat/failure-receipt'(payload: ChatFailureReceipt): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
+
+### chat/recalled {#chat-recalled}
+
+已经记录的消息被撤回且会话开启了撤回通知时触发。
+
+```ts
+'chat/recalled'(payload: {
+  readonly conversationKey: string
+  readonly routeId: string
+  readonly messageId: string
+}): void
+```
+
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)
 
 ### chat/recall {#chat-recall}
 
-通知消息撤回。通过 `routeId` 和 `messageId` 定位原消息。
+聊天服务撤回机器人自己的消息前触发。将 `notice` 设为 `false` 可以跳过给模型的撤回通知。
 
 ```ts
 'chat/recall'(payload: {
@@ -284,4 +545,4 @@ ctx.on('chat/before-receive', session => {
 }): void
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/types.ts)

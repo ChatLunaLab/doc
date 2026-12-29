@@ -1,7 +1,7 @@
 # 会话服务 {#conversations}
 
 :::info 参考
-`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/conversations/core/src/service.ts) 提供。
+`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/conversations/core/src/service.ts) 提供。
 
 - [会话管理](/architecture/conversations)
 :::
@@ -54,9 +54,11 @@ reset(
 switch(key: string, to: SessionId): Promise<void>
 fork(
   key: string,
-  options?: { at?: number; title?: string }
+  options?: { at?: number; title?: string; engineId?: string; signal?: AbortSignal }
 ): Promise<SessionId>
 ```
+
+`fork()` 默认从日志末尾创建分支。`engineId` 决定采用哪一个引擎的[分叉策略](./agent-runtime#fork)，`signal` 会传给运行时的分叉钩子。
 
 从聊天插件重置正在运行的会话时，请使用 [ctx.chat.reset()](./chat#reset)，由聊天服务安排同一会话内的操作顺序。
 

@@ -77,6 +77,19 @@ ctx.on('chat/before-send', async (payload, next) => {
 `chat/before-send` 的处理链结束后，发送逻辑还会读取 `payload.content`。如果需要拦下一个片段，请参考[发送前处理](../plugin/events#waterfall)。
 :::
 
+### 取得发送结果 {#sent}
+
+如果要记录平台最终分配的消息 ID，可以监听 `chat/sent`。例如，下面的插件只记录指令回复。
+
+```ts
+ctx.on('chat/sent', ({ source, command, routeId, messageIds }) => {
+  if (source !== 'command') return
+  ctx.logger.debug('%s %s %s', routeId, command, messageIds.join(', '))
+})
+```
+
+一条回复可能拆成几条平台消息，因此 `messageIds` 是数组。定时任务也能主动发消息，这时可以直接用 `routeId` 判断投递位置。完整的字段见[聊天事件](/api/chat-events#chat-sent)。
+
 ## 按会话配置 {#per-chat}
 
 要按群设置前缀，可以定义一个[路由命名空间](./routing)，在回调中根据 `session` 读取当前会话的配置。

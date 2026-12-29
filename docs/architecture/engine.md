@@ -1,6 +1,27 @@
 # 执行引擎 {#engine}
 
-执行引擎为 Agent 指定预设约束、提示词、可用工具、步骤钩子和停止条件。`ctx.engines` 管理引擎定义和挂载，`ctx.agents` 运行共用的[执行循环](./agent-loop)。
+执行引擎为 Agent 指定预设约束、提示词、可用工具、步骤钩子和停止条件。`ctx.engines` 管理引擎定义及挂载，`ctx.agents` 根据引擎选择执行一轮对话的实现。
+
+## 运行时选择 {#runtime}
+
+`Engine.runtime` 默认指向 `loop`。它和插件注册的运行时都实现了 [`AgentRuntime`](/api/agent-runtime) 接口。`AgentInstance` 统一处理输入排队、回合编号、取消、日志和生命周期，`execute()` 负责完成一轮对话。
+
+```mermaid
+flowchart TD
+  E[选中引擎] --> R[按 runtime ID 取得能力声明]
+  R --> C[用引擎选项收窄能力]
+  C --> A[创建 AgentInstance]
+  A --> O[恢复输入并调用 open]
+  O --> T[取出一批输入]
+  T --> X[执行 execute]
+  X --> S[结算输入和步骤]
+  S -->|有新输入| T
+  S -->|关闭代理| D[释放运行时资源]
+```
+
+注册引擎时，服务会校验已知运行时的能力限制。启动代理时再根据实际运行时校验一次，并按需检查依赖。例如，内置模型需要 `ai` 等服务，内置工具需要 `tools` 和 `tool_search`，内置提示词需要 `prompt` 和 `presets`。模型由运行时管理时，平台和网页聊天都可以省略模型绑定。
+
+`GET /api/engines` 返回合并后的[能力声明](/api/agent-runtime#capabilities)。网页聊天据此显示模型、预设、压缩和分叉操作。切换引擎时，配置页也会按相同的能力过滤可用选项。
 
 ## 引擎挂载 {#mount}
 
@@ -25,7 +46,7 @@ export default defineEngine({
 
 `mountEngineSlot()` 在选用 `proofread` 的 Agent 上下文中调用 `apply`。多个 Agent 使用同一引擎时，各自独立注册 `proofread:instructions`。
 
-这个区别也适用于工具。内置的[编码引擎](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/engine/coding/src/index.ts)在自己的上下文上挂载编码工具和命令工具。这样就算两个引擎都使用相同的模型，它们提供给模型的工具也可以不同。
+这个区别也适用于工具。内置的[编码引擎](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/engine/coding/src/index.ts)在自己的上下文上挂载编码工具和命令工具。这样就算两个引擎都使用相同的模型，它们提供给模型的工具也可以不同。
 
 ## 引擎作用域 {#scope}
 
@@ -49,4 +70,4 @@ flowchart TD
 
 模板里的 `agent` 是通用对话引擎。启用相应扩展后，`coding` 和 [`character`](./character) 分别提供编码与伪装行为。还有一个隐藏的 `setup` 引擎，初始引导和 `/setup` 可以临时选用它。插件也可以继续注册新的引擎。
 
-阅读源码时可以先看[引擎的定义](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/engine/core/src/index.ts)，再看[挂载与预设切换](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/engine/core/src/mount.ts)和[预设匹配](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/engine/core/src/alignment.ts)。
+阅读源码时可以先看[引擎的定义](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/engine/core/src/types.ts)，再看[挂载与预设切换](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/engine/core/src/mount.ts)和[预设匹配](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/engine/core/src/alignment.ts)。

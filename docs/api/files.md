@@ -1,8 +1,10 @@
 # 临时文件 {#files}
 
 :::info 参考
-`ctx.chatluna_storage` 由 [`@chatluna/storage-files`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/storage/files/src/service.ts) 提供。
+`ctx.chatluna_storage` 由 [`@chatluna/storage-files`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/storage/files/src/service.ts) 提供。
 
+- [附件导出接口](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/storage/files/src/export.ts)
+- [文件引用事件](./runtime-events#files)
 - [临时文件](/guide/extend/files)
 :::
 
@@ -32,9 +34,114 @@ const file = await ctx.chatluna_storage.createTempFile(
 console.log(file.id, file.url)
 ```
 
+## ctx.chatluna_storage.createTempFileFromStream() {#create-from-stream}
+
+从异步字节流创建临时文件。返回值与 [`createTempFile()`](#create-temp-file) 相同。读取的字节数超过 `maxBytes` 时抛出 `StorageFileTooLargeError`。
+
+**类型**
+
+```ts
+createTempFileFromStream(
+  stream: AsyncIterable<Uint8Array>,
+  filename: string,
+  options?: {
+    expireHours?: number
+    mimeType?: string
+    maxBytes?: number
+    signal?: AbortSignal
+  }
+): Promise<TempFileInfo>
+```
+
+## ctx.chatluna_storage.stageStream() {#stage-stream}
+
+将字节流写入暂存目录，供后续的 `ingestStream()` 或 [`ctx.transform.storeStream()`](./transform#store-stream) 使用。适用于需要先检查整个请求，再决定是否保存附件的场景。
+
+**类型**
+
+```ts
+stageStream(
+  stream: AsyncIterable<Uint8Array>,
+  options?: { maxBytes?: number; signal?: AbortSignal }
+): Promise<StageStreamOutcome>
+
+type StageStreamOutcome =
+  | { ok: true; file: StagedFile }
+  | { ok: false; failure: 'too-large'; fileSize: number }
+
+interface StagedFile {
+  readonly size: number
+  discard(): Promise<void>
+}
+```
+
+暂存文件只能由创建它的服务实例消费一次。若决定放弃保存，调用 `file.discard()` 删除暂存文件。可以在 `finally` 中调用该方法，已消费或已丢弃的文件会被忽略。
+
+## ctx.chatluna_storage.ingestStream() {#ingest}
+
+读取字节、数据 URL、文件地址或字节流，识别媒体类型并保存临时文件。
+
+**类型**
+
+```ts
+ingestBytes(bytes: Uint8Array, options?: IngestBytesOptions): Promise<IngestOutcome>
+ingestDataUri(uri: string, options?: IngestDataOptions): Promise<IngestOutcome>
+ingestUrl(url: string, options?: IngestUrlOptions): Promise<IngestOutcome>
+ingestStream(source: StorageStreamSource, options?: IngestBytesOptions): Promise<IngestOutcome>
+
+type StorageStreamSource = AsyncIterable<Uint8Array> | StagedFile
+type IngestOutcome =
+  | { readonly ok: true; readonly file: TempFileInfo; readonly mediaType: string; readonly size: number }
+  | { readonly ok: false; readonly failure: IngestFailure; readonly fileSize?: number }
+type IngestFailure = 'expired' | 'too-large' | 'failed' | 'no-address'
+```
+
+**详细信息**
+
+- `mimeType` 在无法从文件内容识别类型时使用。`detectText` 允许将不含空字符的 UTF-8 文本识别为 `text/plain`。
+- `maxBytes` 以字节为单位。传入 `transform` 时，服务会读取完整内容，并在转换前后分别检查大小。
+- `ingestUrl()` 还接受 `attempts` 和 `timeout`，分别设置尝试次数和超时时间。超时时间以毫秒为单位。
+
+**示例**
+
+```ts
+const result = await ctx.chatluna_storage.ingestBytes(Buffer.from('朔'), {
+  filename: 'word.txt',
+  detectText: true
+})
+if (result.ok) console.log(result.file.id, result.mediaType)
+```
+
+## ctx.chatluna_storage.export() {#export}
+
+收集消息中的 `file` 块，包括 `envelope` 和 `tool-result` 的内容块。也可以直接从 `@chatluna/storage-files` 导入 `exportAttachments()`。
+
+**类型**
+
+```ts
+interface ChatLunaStorageService {
+  export(messages: readonly ChatMessage[], resolver?: AttachmentResolver): Promise<ExportedAttachments>
+}
+
+function exportAttachments(
+  ctx: Context,
+  messages: readonly ChatMessage[],
+  resolver?: AttachmentResolver
+): Promise<ExportedAttachments>
+
+interface ExportedAttachments {
+  readonly files: readonly ExportedAttachment[]
+  dispose(): Promise<void>
+}
+```
+
+对文件引用，优先复用本地路径。只能取得字节时，服务将内容写入临时目录。无法解析的引用会被跳过。可以用 `resolver.locateFile` 和 `resolver.resolveFile` 分别提供路径和字节。
+
+导出的文件可通过 `read()` 读取。具有本地路径的附件还可用 `stream()` 读取。远程 URL 只在调用 `read()` 时下载，直接调用 `stream()` 会抛出异常。使用完毕后需调用 `dispose()` 清理临时目录。参见[读取消息中的附件](/guide/extend/files#attachments)。
+
 ## ctx.chatluna_storage.getTempFile() {#get-temp-file}
 
-按 ID 查询文件信息，或按名称读取内容。记录不存在或已过期时，`getTempFile()` 返回 `null`。`localPath()` 无法取得路径时返回 `undefined`。
+按 ID 查询文件信息。`readFile()` 可用文件名或 ID 读取内容。记录不存在或已过期时，`getTempFile()` 返回 `null`。`localPath()` 无法取得路径时返回 `undefined`。
 
 **类型**
 

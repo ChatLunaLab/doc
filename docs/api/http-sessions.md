@@ -34,7 +34,7 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 
 ## POST /api/sessions {#create}
 
-创建网页会话。所有请求字段均可省略。支持[幂等请求](./http#idempotency)。
+创建网页会话。所有请求字段均可省略。支持[幂等请求](./http#idempotency)。如果选中的[引擎](./http-models#engines)自行管理模型，即使实例尚未添加模型提供商，也可以创建会话并提交消息。
 
 ```ts
 interface CreateSessionBody {
@@ -63,6 +63,8 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 ## POST /api/sessions/:id/fork {#fork}
 
 从已有日志创建网页会话分支。`boundary` 是保留的日志条目数，省略时保留当前全部条目。`{ "boundary": 5 }` 保留序号 0 到 4 的条目。支持幂等请求。
+
+[分叉能力](./agent-runtime#fork)为 `unsupported` 时，服务拒绝分叉。`head-only` 只接受日志末尾的边界。违反限制或远端分叉失败时返回 `PRECONDITION_FAILED`。
 
 **响应**　`201 Created`。`sessionId` 是新分支 ID，`parent` 是父日志 ID，`length` 是分支日志长度。创建会话接口中的 ID 字段名为 `id`。
 

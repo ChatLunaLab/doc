@@ -11,7 +11,7 @@
 
 `Session` 继承 `ReadonlySession` 的读取接口。`ctx.sessions.view()` 返回只读视图，`ctx.sessions.open()` 返回可写对象。
 
-**来源**　[`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/session/core/src/session.ts)
+**来源**　[`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/session.ts)
 
 ## session.length {#length}
 
@@ -91,6 +91,29 @@ marks<K extends MarkName>(
   options?: Omit<SessionReadOptions, 'kind' | 'name'>
 ): Promise<readonly MarkEntry<K>[]>
 ```
+
+## 会话局部数据 {#local}
+
+`setLocal()` 为当前日志保存一个值。重新打开同一日志仍能读取它，子日志不会继承父日志的值。适合保存[远端会话 ID](/guide/extend/agent-runtime#remote-session) 等不能由两个分支共用的数据。
+
+**类型**
+
+```ts
+getLocal<T = unknown>(key: string): T | undefined
+setLocal(key: string, value: unknown): Promise<void>
+deleteLocal(key: string): Promise<void>
+```
+
+**示例**
+
+```ts
+await session.setLocal('typeset:id', 'draft-1')
+const child = await session.branch()
+console.log(session.getLocal('typeset:id')) // 'draft-1'
+console.log(child.getLocal('typeset:id'))   // undefined
+```
+
+上面的 `session` 是可写的 `Session`。如果持有的是 `ReadonlySession`，请用 `await view.getLocal(key)`，只读视图可能需要向存储查询。只知道 ID 时使用 [`ctx.sessions.getLocal()`](./sessions#get-local)。
 
 ## session.queued() {#queued}
 

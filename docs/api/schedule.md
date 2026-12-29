@@ -1,7 +1,7 @@
 # 定时任务 {#schedule}
 
 :::info 参考
-`ctx.schedule` 由 [`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/plugins/schedule/schedule/src/service.ts) 提供。
+`ctx.schedule` 由 [`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/schedule/schedule/src/service.ts) 提供。
 
 - [定时调度](/architecture/tasks)
 :::
@@ -63,6 +63,36 @@ remove(id: string, withdraw?: boolean): Promise<boolean>
 ```ts
 fire(id: string): Promise<FireResult>
 runsOf(id: string, limit?: number): Promise<readonly ScheduleRunRecord[]>
+```
+
+`fire()` 返回 `'started'`、`'not_found'`、`'inactive'` 或 `'busy'`。`runsOf()` 默认读取最近 50 条记录。
+
+## ctx.schedule.retryRun() {#retry-run}
+
+重试一次失败的独立运行。`id` 是任务 ID，`runId` 取自 [`runsOf()`](#fire) 返回的运行记录。重试使用当前任务的模型和提示词，沿用原记录中的消息时间范围，不推进下次触发时间。
+
+**类型**
+
+```ts
+retryRun(id: string, runId: number): Promise<RetryRunResult>
+
+type RetryRunResult = 'started' | 'not_found' | 'run_not_found' | 'not_retryable' | 'busy'
+```
+
+**详细信息**
+
+- `'started'` 表示已发起重试。执行结果见新的运行记录。
+- `'not_found'` 和 `'run_not_found'` 分别表示任务或运行记录不存在。
+- `'not_retryable'` 表示当前动作或记录不支持重试。带有消息来源的任务必须保存了原时间范围。其他独立任务需要有时间范围或关联的后台任务。
+- `'busy'` 表示本次重试未能取得执行机会，例如该任务正在运行。
+
+## ctx.schedule.rearmWatch() {#rearm-watch}
+
+重新安排条件任务的下一次检查。`next` 是以毫秒为单位的 Unix 时间戳。仅在任务处于 `active` 状态且触发类型为 `watch` 时生效。可以先用 `checkSource()` 分析条件表达式。
+
+```ts
+checkSource(source: string): WatchAnalysis
+rearmWatch(id: string, next: number): void
 ```
 
 ## ctx.schedule.wakeup() {#wakeup}

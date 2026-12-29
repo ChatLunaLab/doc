@@ -17,7 +17,7 @@ import type {} from '@chatluna/ai-runtime'
 export const inject = ['chatluna', 'ai']
 ```
 
-**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/ai/runtime/src/ops/index.ts)
+**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/ops/index.ts)
 
 ## ctx.chatluna.dataDir {#data-dir}
 
@@ -41,7 +41,8 @@ ask(prompt: string | AskOptions): Run<AskResult>
 - `temperature` 和 `maxOutputTokens` 分别控制采样温度和输出上限。
 - `reasoningEffort` 指定推理强度。可用值取决于所选模型。
 - `providerOptions` 传递提供商选项，`timeout` 覆盖本次请求的超时设置。
-- `beforeDispatch` 在请求交给提供商前运行。
+
+如需读取发送给提供商的请求参数，可监听 [`ai/before-dispatch`](./runtime-events#ai-before-dispatch)。
 
 **返回值**
 
@@ -68,12 +69,15 @@ console.log(result.finish)
 chat(options: ChatOptions): Run<ChatResult>
 ```
 
+`callId` 标识本次调用，可用来关联 [`ai/before-dispatch`](./runtime-events#ai-before-dispatch) 和 [`ai/exchange`](./runtime-events#ai-exchange) 事件。`purpose` 标明调用的用途，例如 `translation`。
+
 `cache: false` 跳过本地结果缓存。`promptCache` 单独控制提供商侧的提示词缓存。需要自动执行工具并继续请求模型时，使用 [Agent](./agent)。
 
 **示例**
 
 ```ts
 const result = await ctx.chatluna.chat({
+  purpose: 'translation',
   system: '将输入译成英文。',
   messages: [{ role: 'user', content: [{ type: 'text', text: '明天见。' }] }]
 })

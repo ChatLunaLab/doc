@@ -81,7 +81,9 @@ export function apply(ctx: Context, config: Config) {
     greeting: 早上好
 ```
 
-在控制台点击「停用」也能达到同样的效果。关于文件修改后哪些内容会重新加载，请参阅[本地调试](./debugging#reloading)。
+在控制台点击「停用」也能达到同样的效果。再次启用时，`greeting` 的值仍然是「早上好」。关于文件修改后哪些内容会重新加载，请参阅[本地调试](./debugging#reloading)。
+
+如果你在编写管理插件，可以通过[配置服务](/api/config#save)修改条目。`save()` 可以只修改 `disabled`。`reset()` 会同时清空配置，`erase()` 则会删除整个条目。
 
 ## 文件路径 {#file-paths}
 

@@ -8,7 +8,7 @@
 - [维护命令](./cli-maintenance)
 :::
 
-全局安装后可以直接运行 `chatluna`。通过 Yarn 在项目中安装时，使用 `yarn chatluna`。聊天窗口中的 `/new` 等指令见[常用指令](/manual/usage/command-reference)。
+使用 `npm install -g chatluna@alpha` 安装 v2 启动器后，可以直接运行 `chatluna`。通过 Yarn 在项目中安装时，使用 `yarn chatluna`。聊天窗口中的 `/new` 等指令见[常用指令](/manual/usage/command-reference)。
 
 ## 实例选择 {#instance}
 
@@ -34,7 +34,7 @@ chatluna start [name] [--dir <path>] [--detach] [--perf-memory]
 
 ## chatluna stop {#stop}
 
-向目标实例的监管进程发送 `SIGTERM`。
+向目标实例的[监管进程](/architecture/supervisor#worker-exit)发送 `SIGTERM`。
 
 ```sh
 chatluna stop [name] [--dir <path>]
@@ -56,9 +56,19 @@ chatluna restart [name] [--dir <path>]
 chatluna dev [dir]
 ```
 
+## npm create chatluna {#create-project}
+
+运行 `create-chatluna`，将模板展开到指定目录，保留开发依赖并安装项目所需的包。省略目录时使用当前目录，已有目录必须为空。
+
+```sh
+npm create chatluna@alpha -- my-bot --pm yarn --template github:ChatLunaLab/boilerplate
+```
+
+`--` 后的参数由脚手架解析。`--git` 会在目标目录初始化 Git 仓库。`--pm`、`--template`、`--packs` 的含义见下文。下载 GitHub 模板时可以使用已登录的 GitHub CLI。
+
 ## chatluna create {#create}
 
-创建受管实例。使用 `--dir` 可以指定其他目标目录。
+在 `~/.chatluna/instances/<name>/` 创建受管实例。使用 `--dir` 可以指定其他目标目录。展开模板时会移除 `devDependencies` 和 `scripts.dev`。
 
 ```sh
 chatluna create <name> [--dir <path>] [--template <spec>] [--pm <manager>] [--packs <list>]
@@ -67,6 +77,8 @@ chatluna create <name> [--dir <path>] [--template <spec>] [--pm <manager>] [--pa
 - `--template`　npm 包名及可选版本范围，或 `github:owner/repo#ref` 形式的模板地址。
 - `--pm`　包管理器，可选 `npm`、`pnpm`、`yarn` 或 `bun`。
 - `--packs`　预装的扩展包，多个名称用逗号分隔。
+
+省略 `--template` 时，启动器会尝试下载 `@chatluna/boilerplate`，使用 `updateChannel` 指定的标签，默认为 `latest`。下载失败时，`chatluna create` 可以改用启动器内置的清单。显式指定模板时，下载失败会中止创建。
 
 ## chatluna init {#init}
 

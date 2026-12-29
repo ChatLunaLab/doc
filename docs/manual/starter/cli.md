@@ -9,9 +9,27 @@
 - 已通过[内测申请](https://wj.qq.com/s2/28498345/j60d/)，可以访问 GitHub 上的 `ChatLunaLab/boilerplate` 仓库。
 :::
 
-## 创建一个实例 {#create-an-instance}
+## 安装启动器 {#install-the-launcher}
 
-我们准备了一个包含默认配置和常用插件的项目模板。打开终端，进入你想存放项目的目录，运行以下命令。
+要在不同目录里使用同一个 `chatluna` 命令，可以全局安装启动器。v2 的预发布版本使用 npm 的 `alpha` 标签。
+
+```sh
+npm install -g chatluna@alpha
+chatluna --version
+```
+
+如果你平时用 GitHub CLI 登录 GitHub，并已获得模板仓库的读取权限，可以直接创建一个名为 `my-bot` 的受管实例。
+
+```sh
+chatluna create my-bot --pm yarn --template github:ChatLunaLab/boilerplate
+chatluna start my-bot
+```
+
+启动器会把它安装到 `~/.chatluna/instances/my-bot/`。以后可以在任意目录运行 `chatluna stop my-bot` 停止它，或用 `chatluna list` 查看实例列表。
+
+## 在指定目录中创建项目 {#create-an-instance}
+
+如果你打算[开发插件](/guide/develop/setup)，可以直接克隆包含开发依赖的模板。在想要存放项目的目录中运行以下命令。项目已经声明了 `chatluna` 依赖，可以通过 Yarn 使用项目自己的启动器。
 
 ```sh
 git clone https://github.com/ChatLunaLab/boilerplate.git my-bot
@@ -19,7 +37,7 @@ cd my-bot
 yarn install
 ```
 
-这里我们把项目命名为 `my-bot`，你也可以换成自己喜欢的名字。安装好依赖后，在这个目录下启动 ChatLuna。
+Yarn 会按模板指定的版本从 npm 安装各个包。安装完成后，在项目根目录运行以下命令。
 
 ```sh
 yarn chatluna start --dir .
@@ -35,7 +53,7 @@ yarn chatluna start --dir .
 
 ## 在后台运行 {#running-in-the-background}
 
-刚才的命令会占用当前终端。按下 `Ctrl+C` 可以停止实例。如果希望关掉终端后机器人仍然在线，可以在下次启动时加上 `-d` 选项。
+按下 `Ctrl+C` 可以停止前台实例。要在关掉终端后继续运行，受管实例可以用 `chatluna start my-bot -d`。在克隆的项目中，使用下面的命令。
 
 ```sh
 yarn chatluna start --dir . -d
@@ -49,11 +67,11 @@ yarn chatluna stop --dir .
 
 `-d` 只对这次启动生效。如果你想让 ChatLuna 随系统启动，可以把它交给 systemd 或 launchd 管理。这种情况下，请使用最开始的前台命令，让系统服务管理器跟踪启动器进程。
 
-### 启动器是如何工作的？ {#supervisor}
+### 进程监管 {#supervisor}
 
-`chatluna start` 会启动一个守护进程 (Supervisor)，再由它创建实际运行 ChatLuna 的工作进程。即使使用前台命令，守护进程也会监控工作进程的状态。
+`chatluna start` 会启动一个[监管进程](/architecture/supervisor)，由它创建实际运行 ChatLuna 的工作进程。即使在前台启动实例，监管进程也会定期检查工作进程的状态。
 
-如果工作进程意外退出或长时间没有响应，守护进程会尝试重启它。如果工作进程在启动时反复崩溃，守护进程会尝试恢复上一次能正常启动的配置。仍然无法启动时，它会尝试进入安全模式。
+如果工作进程意外退出或长时间没有响应，监管进程会尝试重启它。如果工作进程在启动时反复崩溃，监管进程会尝试恢复上一次能正常启动的配置。仍然无法启动时，它会尝试进入安全模式。
 
 ## 管理多个实例 {#multiple-instances}
 

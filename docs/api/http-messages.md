@@ -34,7 +34,7 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 }
 ```
 
-**附件上传**　表单至少包含一个名为 `file` 的文件项。多个附件重复使用 `file`，文本使用 `text`。服务端按表单顺序组装内容块。所有附件的总大小上限为 20 MiB，单个文件还受媒体类型限制。
+**附件上传**　表单至少包含一个名为 `file` 的文件项。多个附件重复使用 `file`，文本使用 `text`。服务端按表单顺序组装内容块。一次最多提交 64 个文件。文件总大小受 [`maxDownloadSize`](./defaults#attachments) 限制，默认为 200 MiB。每个普通表单字段的上限为 1 MiB。可以用 `submissionId` 传入提交标识。
 
 ```sh
 curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \

@@ -1,7 +1,7 @@
 # 认证服务 {#server}
 
 :::info 参考
-`ctx.chatluna_server` 由 [`@chatluna/server`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/server/core/src/index.ts) 提供。
+`ctx.chatluna_server` 由 [`@chatluna/server`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/server/core/src/index.ts) 提供。
 
 - [请求认证](./http)
 :::
@@ -10,7 +10,7 @@
 
 ## ctx.chatluna_server.isProtected() {#is-protected}
 
-判断路径是否需要认证。路径前缀按完整分段匹配。
+判断路径是否需要认证。先检查完整路径是否公开，再按路径分段匹配受保护的前缀。两项检查都忽略大小写。
 
 **类型**
 
@@ -25,20 +25,45 @@ ctx.chatluna_server.isProtected('/api/sessions') // 默认清单下为 true
 ctx.chatluna_server.isProtected('/api/health')   // false
 ```
 
+## ctx.chatluna_server.protect() {#protect}
+
+为一个路径前缀启用 Bearer 认证。默认情况下，`/api` 已受保护。插件在其他路径下提供接口时，可以在 `apply` 中注册自己的前缀。
+
+```ts
+protect(prefix: string): () => boolean
+```
+
+**示例**
+
+```ts
+ctx.effect(() => ctx.chatluna_server.protect('/observatory-api'))
+```
+
+现在，`/observatory-api` 和 `/observatory-api/status` 都需要提供凭据。`protect()` 返回的函数用于撤销注册。这里将它交给 `ctx.effect()`，插件卸载时会自动调用。
+
 ## ctx.chatluna_server.authenticate() {#authenticate}
 
-`authenticate()` 检查当前请求的认证信息。`verifyCookie()` 只检查会话 Cookie，返回布尔值。
+异步校验请求头中的 Bearer 凭据。接受实例访问令牌和有效的登录会话。缺少凭据或凭据无效时抛出 `UNAUTHORIZED` 错误，触发登录频率限制时抛出 `RATE_LIMITED` 错误。
 
 **类型**
 
 ```ts
-authenticate(req: Request): void
+authenticate(req: Request): Promise<void>
+```
+
+如果在自己的请求处理函数中调用这个方法，请使用 `await ctx.chatluna_server.authenticate(req)`，再读取受保护的数据。对于已经由 [`protect()`](#protect) 保护的路径，服务端中间件会先完成这一步。
+
+## ctx.chatluna_server.verifyCookie() {#verify-cookie}
+
+检查请求中的 `chatluna_session` Cookie。适用于页面导航等无法自行设置请求头的场景。[受保护的 HTTP 接口](./http)仍需提供 Bearer 凭据。
+
+```ts
 verifyCookie(req: Request): boolean
 ```
 
 ## ctx.chatluna_server.publicPath() {#public-path}
 
-将路径加入公开路径集合。返回的函数可以撤销注册。公开路径允许匿名访问。
+将一个完整路径加入公开路径集合。返回的函数可以撤销注册。例如，验证码登录插件使用此方法公开[登录接口](./http#code)。
 
 **类型**
 
@@ -55,3 +80,13 @@ publicPath(path: string): () => boolean
 ```ts
 signIn(res: Response): { session: string; expiresAt: number }
 ```
+
+## ctx.chatluna_server.syncSession() {#sync-session}
+
+将已通过认证的请求同步为浏览器 Cookie。传入登录会话时，沿用原会话和剩余有效期。传入实例访问令牌时，服务端签发一个新会话。
+
+```ts
+syncSession(req: Request, res: Response): void
+```
+
+**参考** [检查登录会话](./http#session)

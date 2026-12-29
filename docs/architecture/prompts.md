@@ -1,16 +1,18 @@
 # 提示词组装 {#prompts}
 
-`ctx.prompt` 将预设和插件注册的区块渲染成系统指令、前置消息和动态上下文。Agent 在每一步调用 `planStep()`，把渲染结果与会话历史、当前输入和工具声明组合成模型请求。
+`ctx.prompt` 将预设和插件注册的区块渲染成系统指令、前置消息和动态上下文。内置 Agent 运行时在每一步调用 `planStep()`，把渲染结果与会话历史、当前输入和工具声明组合成模型请求。
 
 ```mermaid
 flowchart TD
   P[预设区块] --> B[按作用域合并区块]
   X[插件区块] --> B
   B --> S[system 系统指令]
+  B --> P2[system 前置消息]
+  P2 --> H[消息列表]
   B --> C[context 动态片段]
   B --> I[input 输入模板]
   S --> M[构造模型请求]
-  C --> H[消息列表]
+  C --> H
   I --> H
   H --> M
   T[工具声明] --> M
@@ -56,6 +58,24 @@ return 'tools'
 
 `agent/turn-context` 收集的片段由当前回合的计划复用。`prepareStep` 则会在每一步运行。需要根据上一步的工具结果补充说明时，后者才能读到刚发生的变化。
 
+## 预设中的附件 {#media}
+
+Markdown 对话预设和伪装预设共用[媒体解析器](/api/presets#parse-media)。相对路径按预设文件的位置解析，转换成 `preset-file://` 引用。预设服务通过 [`ai/resolve-file`](/api/runtime-events#ai-resolve-file) 提供字节，读取前检查解析后的真实路径是否仍在预设目录内。
+
+```mermaid
+flowchart TD
+  M[预设中的图片或音频] --> R{区块角色}
+  R -->|system| A[保留说明和引用]
+  A --> S[系统指令]
+  R -->|system| B[按引用去重]
+  B --> U[合并为一条 user 前置消息]
+  R -->|user 或 assistant| E[在原位置插入文件块]
+  U --> P[前置消息列表]
+  E --> P
+```
+
+系统指令只包含文本。例如，`![海报](./poster.png)` 会在原位置留下 `[image: 海报 (ref: preset-file://poster.png)]`。对应的文件块放在示例对话之前。示例消息则可以直接包含文字和文件，渲染模板时只处理其中的文本块。
+
 ## 前缀复用 {#prefix}
 
 模型提供商通常按请求前缀复用计算结果。在系统指令开头插入当前时间，后面整段未改动的文字也可能无法命中缓存。因此 `system` 会拒绝可变变量。时间、群聊发言者等值可以放进 `context`。
@@ -66,4 +86,4 @@ Agent 还会保存上一次渲染所使用的变量值。`assemblePrompt()` 在�
 `immutableWindow` 默认是 30 分钟。声明为稳定的变量在该窗口内发生变化时，提示词服务会记录警告。提供商究竟能保留多久的前缀缓存，取决于上游实现，可以通过[实际用量](./compaction#cache-ttl)估算。
 :::
 
-源码见[提示词服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/prompt/core/src/index.ts)、[预设目录](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/preset/core/src/catalog.ts)和[步骤规划](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/planner.ts)。
+源码见[提示词服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/prompt/core/src/index.ts)、[预设目录](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/preset/core/src/catalog.ts)和[步骤规划](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/planner.ts)。

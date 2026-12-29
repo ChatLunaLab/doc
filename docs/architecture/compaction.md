@@ -4,15 +4,22 @@
 
 ## 触发条件 {#triggers}
 
-`@chatluna/compaction` 定义服务契约和共享计算逻辑。启用 `compaction-auto` 后，插件在 `agent/before-step` 中读取当前会话的 `compaction` 设置、有效模型的上下文窗口和本次测量值。
+`@chatluna/compaction` 定义服务契约和共享计算逻辑。在运行时支持压缩、会话启用自动压缩时，`compaction-auto` 在 `agent/before-step` 中调用 [`measure(agent, input)`](/api/compaction#measure)，将尚未写入历史的输入计入本次测量。实际触发点由 `triggerAt()` 计算。
 
 ```ts
-const cap = Math.min(config.tokens, window - config.reserve)
+const cap = window <= config.reserve
+  ? Math.floor(window * 0.95)
+  : Math.min(config.tokens, window - config.reserve)
 ```
 
 例如，模型窗口为 128000 个 token，保留 16000 个，配置触发值为 120000。实际触发点是 `min(120000, 112000)`，即 112000。更换模型后，即使用户配置没有变化，触发点也可能跟着改变。
 
-达到触发点时，关闭后台压缩的会话会等待本次压缩完成。开启后台压缩时，还要比较 `block` 和 `window - reserve` 中较小的值。达到这条边界后，当前步骤也需要等待，避免继续扩大请求。空闲和周期性检查则使用 `idleTokens` 等独立条件。
+达到触发点时，关闭后台压缩的会话会等待本次压缩完成。开启后台压缩后，`block` 决定从何时开始等待摘要。
+
+- `block` 为 `0` 或未设置时，等待边界为 `window - reserve`。
+- `block` 为正数时，取它和 `window - reserve` 中较小的值。
+
+例如窗口为 256,000，预留 16,000，触发长度为 128,000。若 `block` 为 `0`，用到 128,000 个 token 时开始生成后台摘要，到 240,000 时才必须等待。如果窗口小于或等于预留量，触发点为窗口的 95%，达到时直接等待。
 
 ## 确定保留范围 {#boundary}
 
@@ -41,7 +48,7 @@ flowchart TD
   C -->|否| E[追加 cut]
 ```
 
-后台摘要生成期间，用户可能已经手动执行了压缩。默认实现保存开始时的 `cutCount`，提交前重新比较。这样后完成的旧任务就不会覆盖较新的压缩结果。日志层也拒绝让 `before` 移到上一次边界之前。
+每个 Agent 同时只运行一个后台压缩任务。前台因上下文压力发起压缩时，会接管正在进行的后台任务。其他前台压缩会取消后台任务。默认实现保存开始时的 `cutCount`，提交前重新比较。这样后完成的旧任务就不会覆盖较新的压缩结果。日志层也拒绝让 `before` 移到上一次边界之前。
 
 ## 从用量估计缓存时间 {#cache-ttl}
 
@@ -49,4 +56,4 @@ flowchart TD
 
 出现足够样本后，命中率低于一半的首个有效区间可用于估计缓存过期时间。没有观察到命中或过期时，插件可以不给出估计。其他插件通过 `compaction/cache-ttl` 读取该结果。
 
-参见[自动触发](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/compaction/compaction-auto/src/index.ts)、[边界计算](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/compaction/core/src/boundary.ts)、[默认压缩实现](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/compaction/compaction-default/src/service.ts)和[缓存统计](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/compaction/compaction-cache/src/ttl.ts)。
+参见[自动触发](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/compaction/compaction-auto/src/index.ts)、[边界计算](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/compaction/core/src/boundary.ts)、[默认压缩实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/compaction/compaction-default/src/service.ts)和[缓存统计](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/compaction/compaction-cache/src/ttl.ts)。

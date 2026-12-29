@@ -33,6 +33,8 @@ curl -N -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 
 `agent/assistant-stream` 携带生成中的内容。`attemptId` 标识请求尝试，`revision` 描述对应实时状态的版本。发生背压时客户端可能收到 `lagged`，此时应重新获取快照。
 
+`agent/tool-update` 携带工具的实时状态。客户端用 `attemptId` 找到生成中的回复，再按 `update.toolCallId` 合并同一次调用的标题、状态、输入和输出。`status` 可以是 `pending`、`running`、`done` 或 `error`。工具的最终结果从持久化事件流读取。
+
 ## 断线续传 {#resume}
 
 1. 每处理完一条持久化事件，按会话保存它的完整 `id`。

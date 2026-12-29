@@ -1,7 +1,7 @@
 # 后台任务 {#background}
 
 :::info 参考
-`ctx.background` 由 [`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/plugins/background/background/src/service.ts) 提供。
+`ctx.background` 由 [`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/background/background/src/service.ts) 提供。
 
 - [后台任务](/architecture/background)
 :::
@@ -42,6 +42,16 @@ const task = ctx.background.start({
 adopt<T>(work: AdoptableWork<T>, input: BackgroundAdopt<T>): BackgroundItem
 ```
 
+## ctx.background.handoffAfter() {#handoff-after}
+
+返回指定 Agent 所在会话的工具移交时间，单位为毫秒。参数为 `undefined`、缺少路由设置或会话属于子代理时，采用全局的 `after`。配置中的时间以秒为单位。
+
+```ts
+handoffAfter(agent: SessionCarrier | undefined): number
+```
+
+工具实际在前台等待的时间还受 [`traits.timeout`](./tools#timeouts) 影响。配置方式见[后台工具移交](/manual/usage/background#handoff)。
+
 ## ctx.background.get() {#get}
 
 按 ID 查询任务，或按所属对象的 ID 筛选。状态包括 `running`、`stopping`、`completed`、`failed` 和 `cancelled`。
@@ -66,10 +76,27 @@ itemFor(id: string, agent: object | undefined): BackgroundItem | undefined
 
 ## ctx.background.consume() {#consume}
 
-将任务结果标为已消费。
+将任务结果标为已消费。后台服务会跳过已消费任务的完成通知。
 
 **类型**
 
 ```ts
 consume(item: BackgroundItem): void
 ```
+
+## BackgroundItem {#item}
+
+`start()` 和 `adopt()` 返回的任务对象。`snapshot()` 读取当前状态，`read()` 从指定的字节位置读取输出或日志。
+
+```ts
+snapshot(): BackgroundSnapshot
+read(options?: { from?: number; stream?: 'out' | 'log' }): BackgroundRead
+wait(options?: { timeout?: number; consume?: boolean; signal?: AbortSignal }): Promise<BackgroundSnapshot>
+cancel(reason?: string): Promise<void>
+```
+
+- `read()` 返回的 `next` 可用作下一次读取的 `from`。`files` 保存任务通过 `handle.attach()` 附加的文件块。
+- `wait()` 等待任务结束。`timeout` 以毫秒为单位，超时返回当前快照。中止 `signal` 只取消这次等待。`consume: true` 表示任务在等待期间完成时由当前调用方接收结果。
+- `cancel()` 请求中止任务本身。
+
+`read()` 返回的 `truncated` 为 `true` 时，说明较早的输出已经被丢弃。开发版还会单独清理已结束任务的输出。具体时间见[保留期限](/architecture/background#retention)。

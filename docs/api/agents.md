@@ -1,13 +1,27 @@
 # 代理服务 {#agents}
 
 :::info 参考
-`ctx.agents` 由 [`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/agent/core/src/service.ts) 提供。
+`ctx.agents` 由 [`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/service.ts) 提供。
 
 - [步骤控制](/guide/extend/steps)
 - [代理事件](./agent-events)
 :::
 
 `ctx.agents` 以日志 ID 管理活跃的 [Agent](./agent)。同一 ID 的打开和创建操作串行执行。
+
+## ctx.agents.runtime() {#runtime}
+
+注册一个[代理运行时](./agent-runtime)，返回注销函数。`id` 不能为空或只包含空白字符。注册随调用方的 Cordis 作用域释放。
+
+**类型**
+
+```ts
+runtime(id: string, runtime: Omit<AgentRuntime, 'id'>): Disposable
+getRuntime(id?: string): AgentRuntime | undefined
+capabilitiesOf(runtimeId?: string): RuntimeCapabilities
+```
+
+省略 ID 时查询 `loop`。找不到对应的运行时时，`getRuntime()` 返回 `undefined`，`capabilitiesOf()` 返回内置循环的默认能力。要判断运行时是否已注册，请使用 `getRuntime()`。
 
 ## ctx.agents.open() {#open}
 
@@ -27,6 +41,8 @@ create(
   at?: CreateAgentAt
 ): Promise<Agent>
 ```
+
+`options.runtime` 指定运行时，默认为 `loop`。新建代理时若找不到对应的运行时，调用会抛出错误。`options.capabilities` 可以进一步[收窄能力](./agent-runtime#capabilities)。运行时自行管理模型时，`options.config` 可以省略。
 
 即使分支没有新增条目，它仍有父日志，属于可恢复的会话。新建 Agent 时传入的 `seed` 只用于初始化新日志。
 
@@ -56,6 +72,17 @@ try {
 } finally {
   await agent.close()
 }
+```
+
+## ctx.agents.forkRuntime() {#fork-runtime}
+
+等待指定运行时的 [`fork()`](./agent-runtime#fork) 完成。没有对应的钩子时直接返回。调用时由代理服务提供 `ctx`。要连同创建日志、检查能力和切换会话一起处理，使用 [`ctx.conversations.fork()`](./conversations#reset)。
+
+```ts
+forkRuntime(
+  runtimeId: string | undefined,
+  forkCtx: Omit<AgentRuntimeForkContext, 'ctx'>
+): Promise<void>
 ```
 
 ## ctx.agents.get() {#get}

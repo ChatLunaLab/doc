@@ -11,7 +11,7 @@
 
 路由服务根据消息的来源和内容匹配规则，再按命名空间合并配置。插件通常在 `apply` 中声明命名空间，在处理消息时读取生效值。
 
-**服务**　`ctx.routing`　**来源**　[`@chatluna/routing`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/routing/core/src/service.ts)
+**服务**　`ctx.routing`　**来源**　[`@chatluna/routing`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/routing/core/src/service.ts)
 
 ## ctx.routing.define() {#define}
 
@@ -220,6 +220,39 @@ overlay(input: {
   layer?: 'override' | 'default'
 }): Disposable
 ```
+
+## ctx.routing.invalidate() {#invalidate}
+
+清空[路由解析缓存](/architecture/routing#caching)，并发出 [`chatluna/rules-change`](./runtime-events#chatluna-rules-change) 事件。例如，注册或移除引擎后，即使场景规则没有修改，原来不可用的引擎也可能已经可用。
+
+```ts
+invalidate(): void
+```
+
+保存规则时，路由服务会自动使缓存失效。单独调用 `invalidate()` 会传出当前的 `revision`，无需写入规则文件。
+
+## ctx.routing.peers {#peers}
+
+查询实例记录过的机器人、群、频道和用户。要按名称或 ID 查找对象，可以使用 `search()`。结果按最近更新时间倒序排列，默认返回 50 项。
+
+```ts
+search(query: PeerSearch): Promise<PeerRef[]>
+get(keys: readonly string[]): Promise<Map<string, PeerRef>>
+profile(key: string): Promise<PeerProfile>
+```
+
+**示例**
+
+```ts
+const groups = await ctx.routing.peers.search({
+  platform: 'qq',
+  kind: 'guild',
+  q: '天文社',
+  limit: 5
+})
+```
+
+`get()` 使用记录的 `key` 批量读取。未启用数据库时，`search()` 返回空数组，`get()` 返回空的 Map。`profile()` 可以通过机器人查询名称和头像，并触发 [`routing/peer-profile`](./runtime-events#routing-peer-profile)。有结果的查询默认缓存 10 分钟。
 
 ## ctx.routing.versionOf() {#version-of}
 

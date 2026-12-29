@@ -7,7 +7,7 @@
 ```json{3,8-9} [package.json]
 {
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.0",
+    "chatluna": "^2.0.0-alpha.2",
     "cordis": "^4.0.0-rc.12"
   },
   "chatluna": {
@@ -153,4 +153,4 @@ greetings/
 
 停用 `welcome` 只会移除 `/welcome` 指令，`/hello` 仍然可用。停用整个分组，两条指令和问候服务都会一起停用。
 
-要让其他人从插件市场安装这个组合，请参阅[发布插件包](./publish#publishing-a-bundle)。
+要让其他人从插件市场安装这个组合，请参阅[发布插件包](./publish#publishing-a-bundle)。如果你正在编写管理插件，也可以通过 [`ctx.chatluna_installer.bundles`](/api/installer#bundles) 读取已安装的成员和可更新的版本。

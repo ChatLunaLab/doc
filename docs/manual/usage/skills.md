@@ -45,6 +45,12 @@ meeting-notes/
 
 在「技能」页点击「导入技能」，就可以导入整个文件夹。这里也可以上传单个 `SKILL.md`、ZIP 压缩包，或从 GitHub 导入。在「市场」中还可以搜索和安装 [skills.sh](https://skills.sh/) 收录的技能。
 
+### 更新从市场安装的技能 {#updates}
+
+假设你在本地改过 `SKILL.md`，后来作者也更新了这份文件。更新技能时，ChatLuna 会保留你改过的 `SKILL.md`，把作者的新版本另存为 `SKILL.md.local`。你可以对照这两个文件，将需要的改动合并到 `SKILL.md` 中。
+
+如果[技能检查](/api/skills#install)发现了错误，文件仍会保存在本地，技能会在全局范围内停用。
+
 ## 让 AI 帮你写技能 {#creating-skills-with-ai}
 
 启用 `@chatluna/skill-forge` 后，可以请机器人把刚刚完成的工作整理成技能：

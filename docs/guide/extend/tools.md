@@ -68,6 +68,14 @@ locales: {
 
 模型仍然会读到原来的工具描述和参数说明。对于嵌套参数，可以用 `items.content` 这样的字段路径提供翻译。
 
+## 按需加载 {#deferred-loading}
+
+假设只有在讨论天文术语时才会用到这本词典。我们可以在上例的 `traits` 中加上 `deferred: true`，将 `lookup_word` 标记为低频工具。
+
+在默认的[加载策略](/manual/usage/tools#deferred-loading)下，工具较少时，模型仍然可以直接调用 `lookup_word`。当所有工具的声明超过设定的阈值时，模型才需要先检索它。要查看某个工具实际采用的加载方式，可以调用 [`ctx.tool_search.explainLoading()`](/api/tool-search#explain-loading)。
+
+尽量在 `description` 的第一行写清楚工具的用途。例如，上例中的 `Chinese astronomy term` 能让模型区分天文词典和普通词典。在 `2.0.0-alpha.2` 之后的开发版中，[按需加载的工具列表](/architecture/tools#deferred-catalog)会优先显示工具名和这行简短的说明。列表太长时，模型只能看到工具名。
+
 ## 注册作用域 {#scope}
 
 在普通插件的 `apply` 里注册时，各个会话都可以按自己的设置使用它。如果词典只供[校对引擎](./engines)使用，请把 `ctx.tools.define(lookup)` 移到引擎的 `apply` 中，使用引擎传入的上下文。引擎卸载时，会一并移除这个工具。

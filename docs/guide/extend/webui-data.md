@@ -1,8 +1,10 @@
 # 共享状态 {#states-and-actions}
 
-React 的 `useState()` 只保存当前组件实例的状态。若在两个窗口中打开[观测室页面](./webui)，两个开关会各自维护一份状态。
+在[上一节](./webui)中，我们给控制台添加了一个观测室页面。现在，我们希望管理员能在页面上开放或关闭观测室。
 
-要让两个窗口看到同一个值，可以把它保存在插件的服务端。浏览器订阅这个值的变化，用户点击按钮时再向服务端发起一次操作。
+如果用 React 的 `useState()` 保存开放状态，在一个窗口中点击「开放观测室」，另一个窗口仍会显示「已关闭」。这是因为两个窗口各自创建了一个组件实例。
+
+我们可以把这个值移到服务端，让两个窗口订阅同一份状态。用户点击按钮时，浏览器向服务端发起一次操作，服务端再将新的状态发送给所有订阅者。
 
 ## 共享类型 {#contracts}
 
@@ -25,7 +27,14 @@ declare module '@chatluna/ui-client/client' {
 
 ## 服务端注册 {#server}
 
-用下面的代码替换服务端入口。这里要用到 `@chatluna/schema`、`@chatluna/ui-server` 和权限服务。`requireActionLevel` 会在运行时调用，因此将 `@chatluna/ui-server` 声明为运行时依赖。
+和[问候插件](../develop/first-plugin#dependencies)一样，我们用 `@chatluna/schema` 校验输入。页面上还会用到 `@chatluna/ui-kit` 提供的按钮。在项目根目录中安装这两个包。
+
+```sh
+yarn workspace chatluna-plugin-observatory add @chatluna/schema@alpha
+yarn workspace chatluna-plugin-observatory add -D @chatluna/ui-kit@alpha
+```
+
+用下面的代码替换服务端入口。这里我们用 [`requireActionLevel()`](/api/webui#require-action-level) 将修改开放状态的权限限定为 4 级及以上。
 
 ```ts [src/index.ts]
 import type { Context } from 'cordis'
@@ -33,6 +42,7 @@ import { Schema } from '@chatluna/schema'
 import { requireActionLevel } from '@chatluna/ui-server'
 import type {} from './types.js'
 
+export const name = 'observatory'
 export const inject = ['chatluna_webui', 'permissions']
 
 export function apply(ctx: Context) {
@@ -106,7 +116,9 @@ export function ObservatoryPage() {
 }
 ```
 
-把 `@chatluna/ui-kit` 加入客户端依赖，重新构建后，以权限等级至少为 4 的账号打开两个窗口。在其中一个窗口点击「开放观测室」，另一个窗口也会显示「开放中」。
+`useLive()` 返回当前订阅的快照。`useAction()` 返回一个可调用的函数。操作还在进行时，`setOpen.pending` 为 `true`，此时按钮会暂时禁用。
+
+[重新构建并启动实例](./webui#running-the-plugin)，以权限等级至少为 4 的账号打开两个窗口。在其中一个窗口点击「开放观测室」，另一个窗口也会显示「开放中」。
 
 试着刷新网页，观测室依然开放。再重新加载插件，观测室就关闭了。这是因为 `open` 声明在服务端的 `apply` 中，每次加载插件时都会初始化为 `false`。如果想在重启后保留这个值，可以将它存入[数据库](./storage)。
 
@@ -114,4 +126,35 @@ export function ObservatoryPage() {
 
 当 WebUI 和聊天指令都能修改同一份状态时，可以定义一个 [`observatory/changed` 事件](../plugin/events#custom-events)，在每次写入后触发。为 `state()` 指定 `refreshOn: ['observatory/changed']` 后，服务端会在收到事件时刷新订阅。
 
-上例中的开放状态是所有人共享的。如果 `get` 返回的是当前登录者的个人数据，需要设置 `principalScoped: true`，让不同身份的订阅分开，并按服务端取得的身份读取数据。
+### 按参数订阅 {#subscription-parameters}
+
+假设现在有了两间观测室。我们可以把房间编号作为第二个参数传给 `useLive()`。
+
+```ts
+const status = useLive('observatory.status', { room: 'east' })
+```
+
+相应地，把服务端的 `open` 换成一组按编号保存的状态，并用 `params` 声明订阅参数。
+
+```ts
+const rooms = new Map<string, boolean>()
+
+ui.state('observatory.status', {
+  params: Schema.object({ room: Schema.string().required() }),
+  get: ({ room }: { room: string }) => ({ open: rooms.get(room) ?? false })
+})
+```
+
+这样，订阅 `east` 和 `west` 的窗口就可以分别显示各自的开放状态。记得给 `observatory.setOpen` 的共享类型、输入构型和按钮传入的参数也加上 `room`。写入 `rooms` 后，可以只刷新对应房间的订阅。
+
+```ts
+rooms.set(input.room, input.open)
+ui.refresh('observatory.status', params =>
+  typeof params === 'object' && params !== null &&
+  'room' in params && params.room === input.room
+)
+```
+
+如果不同用户订阅同一个房间时看到的内容也不同，请在 [`state()`](/api/webui#state) 中设置 `principalScoped: true`。服务端会为不同身份分别调用 `get(params, context)`，这时可以通过 `context.user` 取得当前订阅者的标识。
+
+**参考** [客户端 API](/api/webui-client) · [WebUI 状态同步](/architecture/webui)

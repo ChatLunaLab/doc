@@ -14,7 +14,9 @@
 
 对于使用内置模板的本地实例，`.template-stamp.json` 记录上次同步的模板信息。桌面端通过模板文件和打包目录的内容判断是否需要更新。
 
-同步时会合并模板维护的依赖和解析规则，移除上一版模板带入、这一版已删除的包，同时保留实例自己添加的依赖。`vendor/`、`.patchbay/` 和 `.yarn/` 等目录在替换前先做备份。如果安装失败，同步流程会尝试恢复包清单、锁文件及打包目录。
+模板按包记录从 npm 安装的版本。同步时，桌面端合并模板维护的依赖和解析规则，移除模板已停用的包，并保留用户自己安装的插件。
+
+从旧模板升级时，桌面端会备份 `vendor/`，清理指向旧压缩包的 `file:./vendor/` 解析规则，再安装依赖。安装失败时，桌面端会尝试恢复原有的包清单、锁文件和备份目录。
 
 这一步处理本地依赖。运行过程中用户修改的 `chatluna.yml` 由[配置服务](./configuration)维护。
 
@@ -44,4 +46,4 @@ sequenceDiagram
 
 目标端口被占用时，受管本地实例可以改用临时端口。窗口最终使用实例报告的实际地址。[目录锁、崩溃重启和安全模式](./supervisor)由启动器负责。
 
-参见[运行时选择](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/desktop/core/src/node-selection.ts)、[模板同步](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/apps/desktop/app/src/main/services/template-sync.ts)、[实例服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/apps/desktop/app/src/main/services/instances.ts)与[桥接插件](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/apps/desktop/bridge/src/service.ts)。
+参见[运行时选择](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/desktop/core/src/node-selection.ts)、[模板同步](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/app/src/main/services/template-sync.ts)、[实例服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/app/src/main/services/instances.ts)与[桥接插件](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/bridge/src/service.ts)。

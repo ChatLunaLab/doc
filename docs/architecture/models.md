@@ -44,11 +44,25 @@ console.log(local.resolved.id) // qwen3:8b
 
 当用户更换角色对应的模型时，后续绑定会重新解析角色。已经取得的绑定仍代表取得它时选定的模型。完整的发送和读取代码见[调用模型](/guide/extend/models)。
 
+## 密钥选择 {#keys}
+
+同一个提供商可以配置多个密钥。解析 `@small#key=work` 时，`resolveAddress()` 先取出选择条件，再解析 `@small`。如果角色指向的模型地址也指定了密钥，则保留外层的 `work`。具体的密钥由提供商在调用时选择。
+
+`AIService` 通过 `AsyncLocalStorage` 在本次调用中传递选择条件和追踪信息。使用密钥池的提供商通过 [`provider/key-target`](/api/runtime-events#provider-key-target) 读取选择条件。未指定时，按模型可用的密钥列表依次尝试。指定时，`strict` 只尝试目标密钥，`prefer` 还允许使用列表中其余可用的密钥。
+
+调用成功后，提供商可通过 [`provider/key-used`](/api/runtime-events#provider-key-used) 报告实际使用的密钥。经过路由组调用时，运行时会把这一信息同时记到外层和成员调用的 [Span](./traces#requests) 上。
+
 ## 模型模态 {#modalities}
 
 同一个提供商可以为不同模态提供不同的模型工厂。`chat` 返回[异步内容流](./streaming)，`embed` 和 `rerank` 分别生成向量和重排结果，`draw`、`speak`、`listen` 处理图像生成、语音合成和识别，`decide` 返回判断结果。调用者先指定模态，运行时再查找相应工厂。
 
 提供商可通过 `caps()` 声明能力。比如 `tools: false` 表示明确不支持工具调用，省略这个字段则表示能力未知。这个差别会影响[工具筛选](./tools)和请求转换。
+
+## 组合提供商 {#composite}
+
+模型地址确定了提供商和模型 ID。对于配置了多种协议的组合提供商，还需要确定这次请求使用哪个端点。解析时可以用到用户指定的协议、[端点返回的模型列表](/api/providers#composite-discovered)以及模型目录中的能力信息。
+
+在 `2.0.0-alpha.2` 之后的开发版中，每个组合提供商按模型 ID [缓存最近的 512 个解析结果](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/provider/composite/src/provider.ts)。收到 [`model-catalog/updated`](/api/runtime-events#model-catalog-updated) 或卸载插件时会清空缓存。如果端点的发现记录有更新，提供商会在下次解析时检查[版本号](/api/providers#composite-discovery-version)，丢弃旧结果。
 
 ## 拦截器 {#interceptors}
 
@@ -58,6 +72,14 @@ console.log(local.resolved.id) // qwen3:8b
 2. `around` 包装后续执行，通过 `next()` 取得结果。重试和完整响应缓存都在这一层实现。
 3. `after` 接收调用与结果快照。各个观察回调独立结算，其中一个失败会记入日志，其他回调仍有机会完成。
 
+对话请求实际进入提供商之前，运行时还会等待 [`ai/before-dispatch`](/api/runtime-events#ai-before-dispatch) 的监听器执行完毕。此时 `params` 已包含 `before` 阶段的修改。拦截器直接返回缓存结果时，不会触发这个事件。
+
+### 请求缓存 {#cache}
+
+`cache` 控制本地的完整响应缓存。`promptCache` 则允许提供商复用已经处理过的提示词前缀。举例来说，Agent 在第二步请求中加入了工具的结果，模型需要重新生成回答，但支持提示词缓存的提供商仍可以复用两次请求中相同的前缀。
+
+`2.0.0-alpha.2` 之后的开发版中，内置的 `loop` 运行时[默认使用](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/agent/core/src/loop/utils.ts) `cache: false` 和 `promptCache: true`。显式传入 `cache: false` 时，如果希望继续使用提供商的提示词缓存，需要同时指定 `promptCache: true`。
+
 提供商负责一次具体请求的协议转换。多个提供商之间如何切换、哪些错误允许再次请求，见[故障处理](./reliability)。
 
-相关源码见[AIService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/service.ts)、[拦截器链](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/interceptor.ts)和[模型接口](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/core/src/model.ts)。
+相关源码见[AIService](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/service.ts)、[拦截器链](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/interceptor.ts)、[密钥选择](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/key-scope.ts)和[模型接口](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/core/src/model.ts)。

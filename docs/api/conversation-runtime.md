@@ -5,7 +5,7 @@
 
 - [代理实例](./agent)
 - [会话管理](/architecture/conversations)
-- [运行时类型声明](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/conversations/core/src/live.ts)
+- [运行时类型声明](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/conversations/core/src/live.ts)
 :::
 
 [会话服务](./conversations)通过 `ctx.conversations.open()` 将当前日志关联到一个代理实例。返回的 `LiveConversation` 包含运行记录 `record` 和正在使用的 `agent`。
@@ -30,7 +30,10 @@ open(input: OpenInput): Promise<LiveConversation>
 - `key`　会话键，用于查询当前指针。
 - `initial`　首次建立映射时使用的 `SessionId`。
 - `engineId`　执行引擎 ID。实例需要加载 `@chatluna/engine`。
-- `config`　包含 `provider` 和 `model` 的模型配置，分别使用 `ProviderId` 和 `ModelId`。
+
+**模型配置**
+
+使用内置模型时，`config` 提供 `provider` 和 `model`，分别使用 `ProviderId` 和 `ModelId`。如果[引擎](./engines#runtime-of)声明了 `model: 'self-managed'`，可以省略 `config`。
 
 **可选参数**
 

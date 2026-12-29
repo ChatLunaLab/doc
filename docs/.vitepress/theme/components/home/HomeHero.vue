@@ -4,7 +4,7 @@ import AppWindow from './AppWindow.vue'
 import HomeLogo from './HomeLogo.vue'
 import HomeSky from './HomeSky.vue'
 
-const command = 'npm i -g chatluna'
+const command = 'npm i -g chatluna@alpha'
 const copied = ref(false)
 let reset: ReturnType<typeof setTimeout> | undefined
 

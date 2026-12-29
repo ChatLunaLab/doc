@@ -1,7 +1,7 @@
 # 联网搜索 {#search}
 
 :::info 参考
-`ctx.search` 由 [`@chatluna/search`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/plugins/search/search/src/service.ts) 提供。
+`ctx.search` 由 [`@chatluna/search`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/search/search/src/service.ts) 提供。
 
 - [联网搜索](/manual/usage/search)
 :::

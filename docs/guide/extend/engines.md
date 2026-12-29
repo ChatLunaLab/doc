@@ -37,13 +37,32 @@ export default defineEngine({
 
 `id` 是场景规则引用的引擎标识，`label` 是界面中的显示名。`presets.accept` 中的 `chat` 是允许使用的预设类型。需要检查预设里的具体内容时，还可以提供 `presets.check(record)`，返回一段说明来拒绝不兼容的预设。
 
+## 选择运行时 {#runtime}
+
+上面的引擎使用默认的 `loop` 运行时。它会为每个步骤准备提示词、选择模型并执行工具。要调整这些环节，可以在引擎中声明 [`prepareStep` 和 `stopWhen`](./steps)。
+
+如果插件已经注册了自己的运行时，可以通过 `runtime` 选用它。例如，下面的引擎使用[排版运行时](./agent-runtime#first-reply)，同时关闭了会话分叉。
+
+```ts
+import { defineEngine } from '@chatluna/engine'
+
+export default defineEngine({
+  id: 'typeset-once',
+  label: '单次排版',
+  runtime: 'punctuation',
+  capabilities: { fork: 'unsupported' }
+})
+```
+
+运行时定义它支持的功能，引擎可以在这个范围内关闭一部分。比如，`punctuation` 不调用模型，选中它时，聊天窗口就会隐藏模型选择器。完整的选项见[运行时能力](/api/agent-runtime#capabilities)。
+
 ## 引擎作用域 {#agent-scope}
 
 这里的 `apply` 和[第一个插件](../develop/first-plugin)中的 `apply` 有一点不同。插件加载时，`defineEngine()` 生成的入口向 `ctx.engines` 注册了引擎。直到某个会话选用校对引擎，示例中的 `apply` 才会在相应的代理 (Agent) 上下文中执行。
 
 在这里调用 `ctx.prompt.block()`、`ctx.tools.define()` 或 `ctx.agents.prepareStep()`，注册的内容就只属于这个代理。你可以在另一个群里继续使用原来的对话引擎。卸载引擎时，这些注册也会随作用域一起清理。
 
-如果要观察这个过程，可以在一个独立的插件中监听 `chatluna/engine-mount` 和 `chatluna/engine-unmount`。同一个代理可能连续处理多个回合。想在每个回合开始时执行一段逻辑，可以监听 `chatluna/engine-turn`。
+要观察这个过程，可以在另一个插件中监听[引擎事件](/api/engine-events#mount)中的 `chatluna/engine-mount` 和 `chatluna/engine-unmount`。同一个代理可能连续处理多个回合。想在每个回合开始时执行一段逻辑，可以监听 `chatluna/engine-turn`。
 
 ## 扩展已有引擎 {#extending-an-engine}
 

@@ -40,4 +40,6 @@ interface DiscoverBody {
 
 ## GET /api/engines {#engines}
 
-返回 `{ items }`。每一项包含 `id`、`label` 和 `presets`，可以带有 `description`。列表只包含已启用、未隐藏的引擎。`presets` 是与该引擎兼容的预设集合。
+返回 `{ items }`。每一项包含 `id`、`label`、`runtime`、`capabilities` 和 `presets`，可以带有 `description`。列表只包含已启用、未隐藏的引擎。`presets` 是与该引擎兼容的预设集合。
+
+`runtime` 是运行时 ID。`capabilities` 给出[合并后的能力](./agent-runtime#capabilities)。例如，`model` 为 `self-managed` 时可以省略模型选择，`fork` 为 `head-only` 时只能从末尾分叉。

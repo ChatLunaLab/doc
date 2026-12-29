@@ -44,6 +44,10 @@
 CHATLUNA_NO_OPEN=1 chatluna start --dir .
 ```
 
+## CHATLUNA_TELEMETRY_DISABLED {#telemetry}
+
+设置为 `1` 时，[匿名统计插件](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/telemetry/telemetry/src/service.ts)会停用统计上报。`CI=true` 时也会停用。这两个环境变量只影响当前进程，插件仍然保留控制台中保存的开关值。
+
 ## 镜像和桌面端 {#distribution}
 
 - `CHATLUNA_TAG`　指定 Docker Compose 使用的镜像标签。仓库的 `docker/compose.yml` 默认为 `latest`。

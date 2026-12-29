@@ -52,12 +52,18 @@ flowchart TD
 
 ## 会话的工具权限模式 {#modes}
 
-`ToolAuthorization` 根据发起位置选择策略。没有指定模式时，私聊使用 `lenient`，群聊使用 `strict`。
+`ToolAuthorizer` 根据发起位置选择策略。没有指定模式时，私聊使用 `lenient`，群聊使用 `strict`。
 
 - `strict` 根据当前请求的主体和规则进行检查。需要确定身份或追加授权时，按相应情形处理。
 - `lenient` 允许在符合条件的同一路由内短时复用已确认的操作者。该窗口默认 5 分钟，关键操作和需要特定用户身份的调用还有各自的限制。
 - `bypass` 有独立的判定分支。它仍检查显式拒绝和受限主体，不能把它等同于给每位参与者赋予 5 级权限。
 
+### 自动唤醒 {#autonomous-wake}
+
+在 `2.0.0-alpha.2` 之后的开发版中，[`ToolAuthorizer`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/permission/core/src/tool-auth.ts) 会区分多人共同触发和自动唤醒。当前没有已绑定的执行者、`mixed` 为 `false` 且没有来自 `chat` 或 `webui` 的唤醒者时，自动唤醒可以按当前会话的位置和 3 级权限重新判定普通工具。
+
+这个判定受显式规则和等级上限约束。要求个人身份的 `authority: 'user'` 和高风险的 `risk: 'critical'` 调用仍按原有条件检查。自动唤醒发生在群里且仍需要当场向群成员询问时，默认按策略拒绝。如果配置了转交所有者，审批请求可以发到私聊。
+
 审批人的资格、授权期限和超时处理见[审批流程](./approvals)。
 
-源码见[回合主体](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/principal.ts)、[等级与规则存储](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/store.ts)、[判定逻辑](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/decisions.ts)及[工具授权](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/tool-auth.ts)。
+源码见[回合主体](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/principal.ts)、[等级与规则存储](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/store.ts)、[判定逻辑](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/decisions.ts)及[工具授权](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/tool-auth.ts)。

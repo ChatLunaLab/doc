@@ -59,6 +59,18 @@ export function apply(ctx: Context) {
 
 你也可以传入明确的地址，例如 `'ollama:qwen3:8b'`。排查路由结果时，可以在 `bind()` 之后查看 `bound.resolved.provider` 和 `bound.resolved.id`。
 
+## 指定密钥 {#choosing-a-key}
+
+假设我们为同一家[自定义提供商](/manual/usage/models#multiple-api-keys)添加了两个密钥。其中一个标记为 `work`，专门用于处理通知。要让 `/title` 使用这个密钥，只需改动调用 `titleOf()` 的那一行。
+
+```ts
+return titleOf(ctx, '@small#key=work', text)
+```
+
+这样，`@small` 仍然决定使用哪个模型，`#key=work` 则指定了向提供商发出请求时使用的密钥。如果这个密钥的额度用完了，生成标题就会失败。
+
+如果希望在这种情况下改用另一个密钥，可以写成 `@small#key~=work`。这两种写法都要求提供商中有一个名为 `work` 的密钥。也可以在 [`bind()`](/api/ai#key-target) 时直接传入选择条件。
+
 ## 流式读取文字 {#streaming}
 
 如果想在文字到达时立即显示，可以在循环中处理 `text` 事件。

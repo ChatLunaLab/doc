@@ -12,7 +12,7 @@ ChatLuna 的聊天平台适配器基于 Satori。关于建立连接、管理机�
 
 ChatLuna 的 `ctx.chatluna_adapters` 管理控制台中的适配器描述符和账号配置。描述符声明平台标识、配置构型和插件包名。一个插件包可以对应多个账号条目。
 
-**服务**　`ctx.chatluna_adapters`　**来源**　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/platform/core/src/service.ts)
+**服务**　`ctx.chatluna_adapters`　**来源**　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/platform/core/src/service.ts)
 
 ## ctx.chatluna_adapters.register() {#register}
 

@@ -51,6 +51,30 @@ export function apply(ctx: Context) {
 给系统区块设置 `complete: true` 后，组装时只会采用这一段系统指令。其他系统区块中的人设和工具说明也会被排除。两个同时生效的完整区块会导致组装失败。给现有提示词补充一句话时，使用普通区块即可。
 :::
 
+## 添加前置消息 {#prelude}
+
+假如活动安排都写在同一张海报上，我们可以把海报放在对话历史之前，供模型在回答时参考。将 `zone` 设为 `system`，再指定 `role: 'user'`，就可以添加一条**前置消息**。
+
+```ts
+ctx.prompt.block({
+  id: 'club:poster',
+  zone: 'system',
+  role: 'user',
+  content: [
+    { type: 'text', text: '本周的活动安排见海报。' },
+    {
+      type: 'file',
+      mediaType: 'image/png',
+      data: { type: 'reference', reference: 'preset-file://poster.png' }
+    }
+  ]
+})
+```
+
+这里的 `poster.png` 位于[预设目录](/manual/usage/presets#managing-files)中。`content` 数组里的文字和图片属于同一条消息。调用 `ctx.prompt.render()` 后，可以在返回值的 `prelude` 中找到它。
+
+要提供一段示例对话，可以再注册一个 `role: 'assistant'` 的区块，将它排在用户消息之后。只在一份预设里使用的示例，可以直接[写在预设里](/manual/usage/presets#examples)。
+
 ## 包装用户输入 {#input}
 
 要在用户发来的每一段原文前加上翻译要求，可以用 `input` 分区。

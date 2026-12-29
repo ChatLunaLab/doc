@@ -1,12 +1,16 @@
 # 故障处理 {#reliability}
 
-ChatLuna 可以在三个位置处理模型故障。地址解析阶段可以替换缺失的提供商，请求阶段可以重试同一模型，路由组还可以改用其他成员。三种机制分别由 `ai-fallback`、`ai-retry` 和 `@chatluna/ai-group` 提供。
+解析模型地址时，`ai-fallback` 可以替换未注册的提供商。发出请求后，提供商可以切换密钥，`ai-retry` 可以重试同一个模型，路由组还可以改用其他成员。
 
 ## 提供商不可用 {#unavailable}
 
 解析一个完整地址时，如果找不到注册的提供商，运行时可以通过 `ai/unavailable` 请求替代地址。`ai-fallback` 处理对话模态，优先检查配置的备用模型，其次检查请求所属会话的路由模型。解析过程中只接受一次这样的替换。
 
 这里还没有发出 HTTP 请求。如果提供商已经注册，但服务返回限流错误，就要由请求阶段的策略处理。
+
+## 密钥冷却 {#keys}
+
+使用内置密钥池时，提供商会按[密钥选择条件](./models#keys)确定本次请求的候选项。限流会使密钥暂停使用 1 分钟，连续限流时等待时间逐次翻倍，最长 10 分钟。认证失败或额度耗尽则暂停 10 分钟。若所有候选项都在冷却中，仍会按顺序尝试。一次成功调用会清除该密钥的失败记录。
 
 ## 重试窗口 {#retry}
 
@@ -19,7 +23,11 @@ start → block-start → 断开   已开始输出，向上层报告失败
 
 收到部分工具参数后直接重放整个请求，可能生成另一份调用 ID 和参数。关闭重试窗口能避免把两次生成拼成一次工具调用。
 
+内置 Agent 还会处理一种情况。模型已开始输出推理片段，但还没有输出正文或 `reply` 的参数，请求就中断了。此时 `agent/request-failed` 可以让 Agent 重新发起这一步的请求。两处重试共用该步骤的次数上限。若本轮已有成功投递的最终回复，则停止重试。
+
 默认配置允许初次请求后重试 2 次。等待时间以 1 秒为基值指数增长，默认加入随机抖动。运行时会考虑上游的 `Retry-After` 并受单次等待上限约束，默认上限为 30 秒。等待会超出请求截止时间时直接返回失败。取消和上下文溢出都不会进入这个重试循环。上下文过长需要先[缩减请求](./compaction)。
+
+对于同时支持流式和非流式请求的模型，发生传输错误、超时、空响应或协议错误时，插件默认从第 2 次重试起改用非流式请求。将 `nonStreamAfter` 设为 `0` 即可关闭这项行为。插件在等待前触发 [`ai/retry`](/api/runtime-events#ai-retry)，开始重试时触发 [`ai/retry-started`](/api/runtime-events#ai-retry-started)。
 
 ## 路由组 {#groups}
 
@@ -52,4 +60,4 @@ flowchart TD
 
 流式对话只在成员尚未交出实际内容、失败码又允许切换时尝试其他成员。开始交出内容后，这次响应就固定在当前成员上。查看[用量与轨迹](./traces)时，可以通过 `group` 和 `group.member` 区分请求的组与实际执行的模型。
 
-参见[重试拦截器](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/ai/ai-retry/src/interceptor.ts)、[地址回退](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/ai/ai-fallback/src/index.ts)、[路由组实现](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/group/src/provider.ts)和[健康状态](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/group/src/health.ts)。
+参见[重试拦截器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/ai/ai-retry/src/interceptor.ts)、[地址回退](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/ai/ai-fallback/src/index.ts)、[路由组实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/group/src/provider.ts)和[健康状态](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/group/src/health.ts)。

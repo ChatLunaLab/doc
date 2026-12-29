@@ -47,6 +47,6 @@ ctx.on('chat/before-receive', async session => {
 
 当消息已被 `prompt()` 作为问题的回答消费时，该字段会被标记。
 
-## session.chatSent {#chat-sent}
+## 发送结果 {#chat-sent}
 
-ChatLuna 发出 `send` 事件时附加的发送信息，供监听器识别发送来源和相关指令。
+通过 [`chat/sent`](./chat-events#chat-sent) 读取发送来源、已投递的消息 ID 和相关指令。定时任务等主动发送的消息可能没有对应的入站 `Session`，使用 `event.routeId` 可以取得投递路由。

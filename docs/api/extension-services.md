@@ -27,6 +27,7 @@
 ## 代理执行 {#agent}
 
 - 定义引擎或扩展已有引擎　[`ctx.engines.register()`](./engines#register)
+- 实现代理运行时　[`ctx.agents.runtime()`](./agents#runtime)
 - 选择本步可用的工具　[`ctx.agents.prepareStep()`](./agents#prepare-step)
 - 指定停止条件　[`ctx.agents.stopWhen()`](./agents#stop-when)
 - 处理回合、步骤和请求　[代理事件](./agent-events)
@@ -44,18 +45,34 @@
 - 注册模型实现　[`ctx.ai.provide()`](./ai#provide)
 - 添加模型配方　[`ctx.chatluna_providers.register()`](./providers#register)
 - 拦截模型请求　[`ctx.ai.use()`](./ai#use)
-- 查看模型和工具调用事件　[运行时事件](./runtime-events)
+- 读取发送前的请求参数　[`ai/before-dispatch`](./runtime-events#ai-before-dispatch)
+- 解析文件引用　[`ai/resolve-file`](./runtime-events#ai-resolve-file)
+- 记录实际使用的密钥　[`provider/key-used`](./runtime-events#provider-key-used)
 
 ## 工具执行 {#tools}
 
 - 注册工具　[`ctx.tools.define()`](./tools#define)
+- 按条件常驻工具　[`ctx.tool_search.preferResident()`](./tool-search#prefer-resident)
 - 注册权限检查函数　[`ctx.permissions.provide()`](./permissions#define)
 - 添加技能来源　[`ctx.skills.source()`](./skills#source)
 - 注册 MCP 服务器　[`ctx.mcp.registerServer()`](./mcp#register-server)
 - 订阅技能、记忆和任务变更　[扩展插件事件](./plugin-events)
 
+## 插件管理 {#plugin-management}
+
+- 注册市场来源　[`ctx.chatluna_market.source()`](./market#source)
+- 查询实例已安装的包　[`ctx.chatluna_installer.installed()`](./installer#dependencies)
+- 管理插件包　[`ctx.chatluna_installer.bundles`](./installer#bundles)
+- 修改插件树　[`ctx.chatluna_config.changeMany()`](./config#change)
+- 监听本地文件　[`ctx.chatluna_watcher.watch()`](./watcher#watch)
+
 ## 控制台 {#webui}
 
 - 声明共享状态　[`ctx.chatluna_webui.state()`](./webui#state)
 - 注册服务端操作　[`ctx.chatluna_webui.action()`](./webui#action)
+- 提供动态选项　[`ctx.schemas.define()`](./ui-schema#define)
+- 向控制台发送通知　[`ctx.chatluna_notify.push()`](./webui#notifications)
+- 在组件内订阅状态　[`useLive()`](./webui-client#use-live)
+- 从浏览器发起操作　[`callAction()`](./webui-client#call-action)
 - 注册页面和插槽组件　[`ctx.slots`](./slots)
+- 扩展网页聊天　[聊天插槽](./chat-ui#slots) · [详情面板](./chat-ui#panel)

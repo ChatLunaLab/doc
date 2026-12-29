@@ -1,7 +1,7 @@
 # 模型选择 {#model-selection}
 
 :::info 参考
-`ctx.model_selection` 由 [`@chatluna/agent-model-selection`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/agent/model-selection/src/index.ts) 提供。
+`ctx.model_selection` 由 [`@chatluna/agent-model-selection`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/model-selection/src/index.ts) 提供。
 
 - [模型绑定](/architecture/models)
 :::
@@ -10,12 +10,12 @@
 
 ## ctx.model_selection.get() {#get}
 
-读取当前地址和来源。`source` 为 `user`、`route` 或 `default`。
+按用户、路由、创建代理时的默认值依次查找模型。由[运行时自行管理模型](./agent-runtime#capabilities)或尚未配置模型时，返回 `undefined`。`source` 为 `user`、`route` 或 `default`。
 
 **类型**
 
 ```ts
-get(agent: Agent): ModelSelection
+get(agent: Agent): ModelSelection | undefined
 ```
 
 ## ctx.model_selection.set() {#set}

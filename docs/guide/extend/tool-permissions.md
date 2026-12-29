@@ -8,6 +8,20 @@ ChatLuna 可以为每个工具分别设置权限。例如，允许所有成员�
 
 对于这种默认权限，只读工具的默认放行等级为 1，其他工具为 2。如果有多份同名工具定义，只有它们都声明为只读，默认等级才是 1。实际能否执行还要结合当前用户、权限规则和[工具使用规则](/manual/usage/tools#tool-policy)来判断。
 
+## 执行身份 {#authority}
+
+假设词典对整个社团开放。两位成员同时提问时，工具只需要知道查哪个词，可以将 `lookup_word` 的 `traits` 改成下面这样。
+
+```ts
+traits: { effect: 'read', authority: 'public', parallel: true }
+```
+
+这里的 `effect` 描述工具做什么，`authority` 决定是否需要确认调用者的身份。`public` 允许工具在多人共同触发的回合中运行。权限服务仍会检查当前会话和参与者适用的规则，包括封禁和明确要求审批的规则。
+
+在 `2.0.0-alpha.2` 之后的开发版中，内置的[记忆工具](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/plugins/memory/memory/src/tools.ts)也使用了 `public`。例如，`memory_create` 可以写入当前群的记忆。写入前，它会根据当前 Agent 的可见范围检查指定的记忆归属。
+
+如果词典还提供了「查看我的生词本」，就需要用 `authority: 'user'` 声明它依赖个人身份。即使这也是一次只读操作，工具也要知道该读取谁的生词本。群聊中的身份认领见[权限系统](/manual/usage/permission-system#identity-claim)。
+
 ## 按参数区分操作 {#permission-target}
 
 如果词典分为草稿和已发布两个版本，编辑可能希望在修改已发布的词条之前先确认一次。可以在写入工具的定义中根据参数提供权限目标。

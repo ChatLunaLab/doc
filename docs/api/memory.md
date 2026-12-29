@@ -1,7 +1,7 @@
 # 长期记忆 {#memory}
 
 :::info 参考
-`ctx.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/plugins/memory/memory/src/service.ts) 提供。
+`ctx.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/memory/memory/src/service.ts) 提供。
 
 - [长期记忆](/architecture/memory)
 :::
@@ -10,7 +10,7 @@
 
 ## ctx.memory.resolveScope() {#resolve-scope}
 
-应用作用域解析钩子，返回实际使用的范围。
+通过 [`memory/resolve-scope`](./plugin-events#memory-resolve-scope) 解析并返回实际使用的范围。
 
 **类型**
 
@@ -49,6 +49,15 @@ const hits = await ctx.memory.search(
   { presetId, conversationId },
   { texts: ['会议时间'], limit: 5 }
 )
+```
+
+## ctx.memory.searchAll() {#search-all}
+
+`searchAll()` 对多个作用域去重后分别检索，按相关性合并结果。`topic()` 读取指定主题下活跃的记忆，按更新时间从新到旧排列，最多返回 1,000 条。
+
+```ts
+searchAll(scopes: readonly MemoryScope[], input: MemorySearchInput): Promise<readonly MemoryHit[]>
+topic(scope: MemoryScope, topic: string): Promise<readonly MemoryEntry[]>
 ```
 
 ## ctx.memory.create() {#create}
@@ -119,12 +128,38 @@ dream(
 listJobs(presetId?: string): Promise<readonly MemoryJob[]>
 ```
 
+## ctx.memory.planMigrate() {#migrate}
+
+预览将活跃记忆迁移到另一个作用域时需要创建的条目和可能发生的冲突。两个参数都按原始作用域处理。`migrateScope()` 在执行时重新计算迁移计划。
+
+```ts
+planMigrate(from: MemoryScope, to: MemoryScope): Promise<MemoryMigrationPlan>
+migrateScope(
+  from: MemoryScope,
+  to: MemoryScope,
+  options?: MemoryMigrationOptions
+): Promise<MemoryMigrationResult>
+```
+
+ID 相同，或主题、类型和规范化后的标题都相同时，视为冲突。`strategy` 指定如何处理目标范围内的记忆。
+
+- `'merge-keep-target'` 是默认值。跳过冲突项，保留目标条目。
+- `'merge-keep-source'` 用源条目覆盖冲突项。
+- `'replace'` 先删除目标范围内的全部活跃记忆，再写入源条目。
+
+默认保留源条目。设为 `removeSource: true` 时，写入结束后会删除源范围内本次读取的所有活跃记忆，包括因冲突而跳过的条目。
+
 ## ctx.memory.backend() {#backend}
 
-注册一个按上下文创建记忆后端的工厂。
+注册记忆后端。第一次访问给定预设时，工厂会收到服务上下文和预设 ID。后续访问同一预设时复用该实例。
 
 **类型**
 
 ```ts
-backend(id: string, factory: (ctx: Context) => MemoryBackend): Disposable
+backend(id: string, factory: (ctx: Context, presetId: string) => MemoryBackend): Disposable
+listBackends(): readonly { id: string; label: string }[]
+backendIds(presetId: string, conversationKey?: string): string[]
+schedulingOf(presetId: string, conversationKey?: string): MemoryBackendScheduling
 ```
+
+`backendIds()` 返回当前预设或会话选中的后端。新条目写入第一个后端。后端可以用 `scheduling` 声明自行调度的 `extract`、`dream` 或 `recall`，以免重复启动自动任务。也可以实现 `topic()` 直接读取单个主题，省略时服务会调用 `list()`。

@@ -4,7 +4,7 @@
 
 ## 监听事件 {#listening}
 
-ChatLuna 在重置对话时会发出 `chat/reset` 事件。下面的插件会把这次重置对应的会话键写入调试日志。
+重置对话时，ChatLuna 会发出 [`chat/reset`](/api/chat-events#chat-reset) 事件。下面的插件会把这次重置对应的会话键写入调试日志。
 
 ```ts [src/index.ts]
 import type { Context } from 'cordis'

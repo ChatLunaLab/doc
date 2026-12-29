@@ -1,7 +1,7 @@
 # MCP 客户端 {#mcp}
 
 :::info 参考
-`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/plugins/mcp/mcp/src/index.ts) 提供。
+`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/mcp/mcp/src/index.ts) 提供。
 
 - [MCP](/manual/usage/mcp)
 :::
@@ -21,6 +21,8 @@ registerTransport(
 ): Disposable
 transportsAvailable(): readonly McpServerSpec['transport'][]
 ```
+
+连接实现可提供 `onClose` 和 `onToolsChanged` 两个回调入口。MCP 服务会在连接建立后设置它们。传输层发现连接断开时调用 `onClose?.()`，收到 `notifications/tools/list_changed` 时调用 `onToolsChanged?.()`。
 
 ## ctx.mcp.registerServer() {#register-server}
 
@@ -60,6 +62,8 @@ listTools(id: string, signal?: AbortSignal): Promise<readonly McpToolInfo[]>
 listAllTools(): Promise<readonly McpToolInfo[]>
 ```
 
+内置 SDK 传输会逐页请求工具列表。收到列表变更通知后，服务会重新查询工具并在成功后触发 [`mcp/servers-change`](./plugin-events#mcp-servers-change)。刷新失败时保留上一次的列表。连接断开时清除该连接的缓存。
+
 ## ctx.mcp.callTool() {#call-tool}
 
 调用远端工具。返回的 `content` 是 JSON 值。请求正常返回时仍需检查 `isError`，远端工具可能报告了执行错误。
@@ -72,15 +76,24 @@ callTool(
   name: string,
   args: JsonValue,
   signal?: AbortSignal
-): Promise<{ content: JsonValue; isError?: boolean }>
+): Promise<McpToolResult>
+
+interface McpToolResult {
+  content: JsonValue
+  structuredContent?: JsonValue
+  isError?: boolean
+}
 ```
 
 **示例**
 
 ```ts
 const result = await ctx.mcp.callTool('docs', 'search', { query: 'Session' })
-if (!result.isError) console.log(result.content)
+if (result.isError) throw new Error(JSON.stringify(result.content))
+console.log(result.structuredContent ?? result.content)
 ```
+
+`@chatluna/mcp-tools` 将服务器的 `timeoutMs` 用作[工具计时](/architecture/background#handoff)的 `traits.timeout`，默认为 120,000 毫秒。`@chatluna/mcp-sdk` 单独限制底层工具请求，取 `timeoutMs` 的 10 倍和 1 小时中的较大值。连接和工具发现使用 `connectTimeout`，默认为 30 秒。
 
 ## ctx.mcp.readResource() {#read-resource}
 

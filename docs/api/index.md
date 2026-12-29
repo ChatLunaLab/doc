@@ -1,8 +1,9 @@
 # API 参考 {#index}
 
 :::info 参考
-ChatLuna v2 基于 Cordis 4 构建，使用 Koishi 处理指令，通过 Satori 接入聊天平台。有关这些框架的通用接口，请参阅以下文档。
+ChatLuna v2 基于 Cordis 4 构建，使用 Koishi 处理指令，通过 Satori 接入聊天平台。下面列出了插件升级说明和相关框架的接口文档。
 
+- [更新已有插件](/guide/develop/updating)
 - [Cordis 文档](https://cordis.dev/)
 - [Koishi API 参考](https://koishi.chat/zh-CN/api/)
 - [Satori 中文文档](https://satori.chat/zh-CN/)
@@ -34,15 +35,18 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 - [消息路由](./routing)　`ctx.routing`
 - [消息观察器](./observer)　`ctx.chat_observer`
 - [消息转换器](./transform)　`ctx.transform`
+- [媒体处理](./media)　语音转码、压缩工具返回的图片、读取文件头
 - [模型消息](./message)　`ChatMessage`
 
 ## 会话管理 {#conversations}
 
 - [会话存储服务](./sessions)　`ctx.sessions`
 - [会话日志](./session)　`Session`
+- [会话引用](./session-reference)　`ctx.session_reference`
 - [执行引擎](./engines)　`ctx.engines`
 - [代理服务](./agents)　`ctx.agents`
 - [代理实例](./agent)　`Agent`
+- [代理运行时](./agent-runtime)　`AgentRuntime`、`AgentRuntimeTurn`
 - [子代理](./subagents)　`ctx.subagents`
 
 ## 大语言模型 {#models}
@@ -59,6 +63,7 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 
 ### 工具扩展 {#tools}
 
+- [工具检索](./tool-search)　`ctx.tool_search`
 - [技能服务](./skills)　`ctx.skills`
 - [MCP 客户端](./mcp)　`ctx.mcp`
 - [执行环境](./computer)　`ctx.computer`
@@ -73,11 +78,15 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 
 - [数据库服务](./database)　`ctx.database`
 - [临时文件](./files)　`ctx.chatluna_storage`
+- [文件监听服务](./watcher)　`ctx.chatluna_watcher`
 - [向量检索](./vector)　`ctx.vector`
 
 ### 控制台 {#webui}
 
-- [控制台服务](./webui)　`ctx.chatluna_webui`
+- [控制台服务](./webui)　`ctx.chatluna_webui`、`ctx.chatluna_notify`
+- [动态构型](./ui-schema)　`ctx.schemas`、`ctx.chatluna_panel`
+- [控制台客户端](./webui-client)　`useLive()`、`useAction()`、`usePreference()`
+- [网页聊天客户端](./chat-ui)　`useConversation()`、`useChatActions()`、`useChatPanel()`
 - [客户端插槽](./slots)　`ctx.slots`
 - [交互服务](./interaction)　`ctx.chatluna_interaction`
 - [调用追踪](./trace)　`ctx.trace`
@@ -86,12 +95,16 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 
 - [聊天事件](./chat-events)
 - [代理事件](./agent-events)
+- [引擎事件](./engine-events)
 - [运行时事件](./runtime-events)
+- [控制台事件](./webui-events)
 - [扩展插件事件](./plugin-events)
 
 ## 实例管理 {#runtime}
 
 - [插件配置](./config)　`ctx.chatluna_config`
+- [插件市场服务](./market)　`ctx.chatluna_market`
+- [包管理服务](./installer)　`ctx.chatluna_installer`
 - [认证服务](./server)　`ctx.chatluna_server`
 
 ### HTTP 接口 {#http}

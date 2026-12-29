@@ -6,7 +6,7 @@
 
 Agent 在请求即将发出时调用 `recordEpoch()`。系统指令、工具列表、模型或压缩边界变化时，它会记录新的 `prompt` 标记。后续步骤可以沿用这份快照，因此日志里的每一条助手消息未必都紧邻一个 `prompt` 标记。
 
-下面节选自会话日志测试。该例有两个回合，第二次请求更换了系统指令，且不再提供搜索工具。
+假设一段会话包含两个回合。第二次请求更换了系统指令，并移除了搜索工具。
 
 ```text
 n   kind      内容
@@ -55,6 +55,8 @@ flowchart TD
   F --> G
 ```
 
-`requestFromPrompt()` 将示例消息 `prelude` 放在历史之前，复制当时的模型配置，并解析系统指令和工具定义引用。实际的 HTTP 请求还可能经过提供商 SDK 的格式转换。如果需要核对上游收到的协议字段，应查看[该次请求保存的交换记录](./traces#requests)。
+`requestFromPrompt()` 将前置消息 `prelude` 放在历史之前，复制当时的模型配置，并解析系统指令和工具定义引用。对于包含[预设附件](./prompts#media)的快照，前置消息保留了文字和文件块的顺序。若文件块保存的是引用，重新读取内容时还需要对应的文件。
 
-相关源码见[只读视图](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/session/core/src/readonly.ts)、[请求构造](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/session/core/src/entry.ts)、[前缀记录](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/request.ts)和[重建测试](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/tests/unit/session-log.test.ts)。
+实际的 HTTP 请求还可能经过提供商 SDK 的格式转换。如果需要核对上游收到的协议字段，应查看[该次请求保存的交换记录](./traces#requests)。
+
+相关源码见[只读视图](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/readonly.ts)、[请求构造](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/entry.ts)、[前缀记录](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/request.ts)和[重建测试](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/tests/unit/session-log.test.ts)。

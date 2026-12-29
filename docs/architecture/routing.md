@@ -17,7 +17,7 @@ const group = { 'chat.merge': { busy: 'new-turn' } }
 
 ## 规则排序 {#precedence}
 
-[compareRules()](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/routing/schema/src/order.ts)按下列字段依次比较两条规则。
+[compareRules()](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/routing/schema/src/order.ts)按下列字段依次比较两条规则。
 
 1. 先按有效优先级从小到大排列。全局和全局私聊固定为 `0` 和 `100`。机器人、名单和具体会话的默认值分别为 `200`、`300` 和 `400`，可以显式指定优先级。
 2. 优先级相同时，比较条件的具体程度，范围更窄的排在后面。
@@ -57,4 +57,6 @@ flowchart TD
 
 第二层以排序后的规则 ID 列表为键，最多保留 256 份冻结的解析结果。不同发送者只要命中相同的规则序列，就能复用合并和校验结果。匹配阶段产生诊断信息时，解析器跳过第二层缓存。
 
-这两层缓存分别省去了条件判断和构型解析的开销。具体实现见[RuleResolver](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/routing/core/src/resolve.ts)中的 `collect()` 和 `resolveMatched()`。
+可用的引擎发生变化时，引擎服务会调用 [`ctx.routing.invalidate()`](/api/routing#invalidate)，清空缓存并发出 `chatluna/rules-change`。此时规则本身的版本号可能和上一次相同。依赖生效值的插件应当在收到通知后重新读取配置。
+
+具体实现见[RuleResolver](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/routing/core/src/resolve.ts)中的 `collect()` 和 `resolveMatched()`。

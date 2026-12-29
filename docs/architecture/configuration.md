@@ -32,13 +32,15 @@ sequenceDiagram
 
 某个条目加载失败时，先前的条目可能已经使用新配置运行。写入器尝试还原文件，并通过 `loaderRevert` 逆序恢复加载器状态。新增条目会被移除，已有条目恢复原选项。
 
+[`reset()` 和 `erase()`](/api/config#reset) 也使用同一条队列。前者保留条目并将其配置清空，后者移除条目。写入器在真正开始执行这个操作时读取旧值，这样即使前一个操作刚刚改过同一条目，回滚时也能还原到本次操作前的状态。
+
 加载器异步写入文件。写入器等待 `flush()` 完成后才释放队列，确保下一次操作能读取最新文件版本。启用数据库时，审计记录包含修改者、原因、结果和快照引用。审计失败会写入日志。
 
 ## 直接编辑文件 {#hot-reload}
 
 当 `hotReload` 开启且 `chatluna_watcher` 服务可用时，外部修改也会进入同一条队列。`tree.refresh()` 重新读取清单并协调发生变化的条目。只改了一个插件的配置，通常只需要更新相应的条目。
 
-反过来，控制台保存也会触发文件系统通知。如果对这次通知再做一次热重载，刚刚生效的修改就可能重复执行。写入器会在操作开始前标记自己的写入，成功或回滚后再更新文件指纹。可以在[热重载测试](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/tests/unit/runtime-config-hot-reload.test.ts)中看到外部修改、无效 YAML、过期表单和重复通知这几种情形。
+反过来，控制台保存也会触发文件系统通知。如果对这次通知再做一次热重载，刚刚生效的修改就可能重复执行。写入器会在操作开始前标记自己的写入，成功或回滚后再更新文件指纹。可以在[热重载测试](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/tests/unit/runtime-config-hot-reload.test.ts)中看到外部修改、无效 YAML、过期表单和重复通知这几种情形。
 
 ## 凭据解析 {#credentials}
 
@@ -52,4 +54,4 @@ sequenceDiagram
 
 加载器完成启动后，配置服务会记录一份可用快照。运行期间成功修改主清单后，写入器默认等待 5 秒再标记可用版本。连续保存会重新计时，内容与上一次可用快照相同则跳过写入。
 
-相关实现见[配置服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/runtime/config/src/index.ts)、[写入器](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/runtime/config/src/writer.ts)和[凭据服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/runtime/credentials/src/index.ts)。
+相关实现见[配置服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/runtime/config/src/service.ts)、[写入器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/runtime/config/src/writer.ts)和[凭据服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/runtime/credentials/src/index.ts)。

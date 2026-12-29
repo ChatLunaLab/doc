@@ -1,10 +1,10 @@
 # Agent 循环 {#agent-loop}
 
-`LoopAgent` 从收件箱取出一批输入，启动一个回合 (Turn)。回合包含一个或多个步骤 (Step)。每一步负责准备模型请求、读取响应并处理工具调用。
+`AgentInstance` 从收件箱取出一批输入，启动一个回合 (Turn)。默认的 `loop` 运行时把回合分成一个或多个步骤 (Step)。每一步负责准备模型请求、读取响应并处理工具调用。
 
 ## 回合调度 {#turn}
 
-`LoopAgent.drive()` 重复调用 `runTurn()`，直到[收件箱](./queue#busy)中没有可唤醒的输入。Agent 随后进入空闲状态。
+`AgentInstance.drive()` 重复调用 `runTurn()`，直到[收件箱](./queue#busy)中没有可唤醒的输入。Agent 随后进入空闲状态。
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,7 @@ flowchart TD
 
 `executeTurn()` 先派发 `agent/prepare-turn`，再派发 `agent/before-turn`。例如，引擎可以在前一个钩子里检查预设，在后一个钩子里决定这次是否需要回复。钩子已经给出处理结果时，就可以跳过常规的步骤循环。
 
-进入 `runStep()` 后，`planStep()` 会把[提示词](./prompts)、模型和工具整理成当前步骤的计划。各个 `prepareStep` 回调按顺序收到计划和之前已完成的 `steps`。后面的回调能看到前面回调所做的修改。
+通过检查后，代理调用所选运行时的 `execute()`。内置循环在 `runSteps()` 中按顺序执行步骤。进入 `runStep()` 后，`planStep()` 会把[提示词](./prompts)、模型和工具整理成当前步骤的计划。各个 `prepareStep` 回调按顺序收到计划和之前已完成的 `steps`。后面的回调能看到前面回调所做的修改。
 
 下例根据最近一步的工具调用限制下一步的可用工具。若上一步调用了 `lookup_word`，下一步将其排除。
 
@@ -53,4 +53,4 @@ ctx.agents.prepareStep(({ steps, tools }) => {
 
 规划器按工具名和序列化后的输入统计本轮重复调用次数。相同调用出现 5 次后，下一步会收到重复提示。超过 5 次则进入收尾步骤，结束原因为 `stalled`。达到步数上限时，结束原因为 `max-steps`。
 
-[LoopAgent](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/agent.ts)中的 `drive()`、`runTurn()`、`runSteps()`、`runStep()` 分别对应以上几层循环。步骤预算由[规划器](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/planner.ts)处理。
+[AgentInstance](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/instance.ts) 负责回合调度，[内置运行时](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/index.ts) 调用 [`runSteps()`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/runner.ts) 执行步骤。步骤预算由[规划器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/planner.ts)处理。

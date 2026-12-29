@@ -11,7 +11,7 @@ ChatLuna 可以读取 Koishi 会话中的用户信息和平台身份。会话字
 
 一次检查包含权限名、执行主体 (`subject`) 和可选的目标 (`target`)。判定结果 `allow`、`ask`、`deny` 分别表示允许、需要确认和拒绝。
 
-**服务**　`ctx.permissions`　**来源**　[`@chatluna/permission`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/permission/core/src/service.ts)
+**服务**　`ctx.permissions`　**来源**　[`@chatluna/permission`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/service.ts)
 
 ## ctx.permissions.define() {#define}
 
@@ -98,6 +98,14 @@ authorizeTool(request: ToolAuthorizeRequest): Promise<ToolAuthorizeResult>
 pending(): PendingQuestion[]
 canApprove(question: PermissionQuestion, subject: Subject): Promise<boolean>
 answer(id: string, answer: Answer, subject: Subject): Promise<boolean>
+```
+
+## ctx.permissions.delivered() {#delivered}
+
+审批卡片送达后，通知权限服务开始等待答复。`timeoutMs` 以毫秒为单位。省略时使用 [`askTimeout`](./defaults#permissions)，默认 15 秒。多处投递同一请求时，以第一次通知为准。
+
+```ts
+delivered(id: string, timeoutMs?: number): void
 ```
 
 ## ctx.permissions.rules() {#rules}

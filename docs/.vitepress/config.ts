@@ -1031,6 +1031,7 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
       { text: "跨插件依赖", link: "/guide/develop/dependencies" },
       { text: "插件包", link: "/guide/develop/bundles" },
       { text: "发布插件", link: "/guide/develop/publish" },
+      { text: "更新已有插件", link: "/guide/develop/updating" },
     ] },
     { text: "对话开发", collapsed: false, items: [
       { text: "消息处理", link: "/guide/extend/messages" },
@@ -1040,6 +1041,7 @@ function sidebarDevGuide(): DefaultTheme.SidebarItem[] {
       { text: "提示词分区", link: "/guide/extend/prompts" },
       { text: "模板变量", link: "/guide/extend/variables" },
       { text: "执行引擎", link: "/guide/extend/engines" },
+      { text: "自定义 Agent 运行时", link: "/guide/extend/agent-runtime" },
       { text: "步骤控制", link: "/guide/extend/steps" },
     ] },
     { text: "工具", collapsed: false, items: [
@@ -1153,14 +1155,17 @@ function sidebarApi(): DefaultTheme.SidebarItem[] {
       { text: "消息路由", link: "/api/routing" },
       { text: "消息观察器", link: "/api/observer" },
       { text: "消息转换器", link: "/api/transform" },
+      { text: "媒体处理", link: "/api/media" },
       { text: "模型消息", link: "/api/message" },
     ] },
     { text: "会话管理", items: [
       { text: "会话存储服务", link: "/api/sessions" },
       { text: "会话日志", link: "/api/session" },
+      { text: "会话引用", link: "/api/session-reference" },
       { text: "执行引擎", link: "/api/engines" },
       { text: "代理服务", link: "/api/agents" },
       { text: "代理实例", link: "/api/agent" },
+      { text: "代理运行时", link: "/api/agent-runtime" },
       { text: "子代理", link: "/api/subagents" },
     ] },
     { text: "大语言模型", items: [
@@ -1174,6 +1179,7 @@ function sidebarApi(): DefaultTheme.SidebarItem[] {
     ] },
     { text: "扩展服务", items: [
       { text: "工具扩展", collapsed: true, items: [
+        { text: "工具检索", link: "/api/tool-search" },
         { text: "技能服务", link: "/api/skills" },
         { text: "MCP 客户端", link: "/api/mcp" },
         { text: "执行环境", link: "/api/computer" },
@@ -1186,10 +1192,14 @@ function sidebarApi(): DefaultTheme.SidebarItem[] {
       { text: "数据存储", collapsed: true, items: [
         { text: "数据库服务", link: "/api/database" },
         { text: "临时文件", link: "/api/files" },
+        { text: "文件监听服务", link: "/api/watcher" },
         { text: "向量检索", link: "/api/vector" },
       ] },
       { text: "控制台", collapsed: true, items: [
         { text: "控制台服务", link: "/api/webui" },
+        { text: "动态构型", link: "/api/ui-schema" },
+        { text: "控制台客户端", link: "/api/webui-client" },
+        { text: "网页聊天客户端", link: "/api/chat-ui" },
         { text: "客户端插槽", link: "/api/slots" },
         { text: "交互服务", link: "/api/interaction" },
         { text: "调用追踪", link: "/api/trace" },
@@ -1198,11 +1208,15 @@ function sidebarApi(): DefaultTheme.SidebarItem[] {
     { text: "事件参考", items: [
       { text: "聊天事件", link: "/api/chat-events" },
       { text: "代理事件", link: "/api/agent-events" },
+      { text: "引擎事件", link: "/api/engine-events" },
       { text: "运行时事件", link: "/api/runtime-events" },
+      { text: "控制台事件", link: "/api/webui-events" },
       { text: "扩展插件事件", link: "/api/plugin-events" },
     ] },
     { text: "实例管理", items: [
       { text: "插件配置", link: "/api/config" },
+      { text: "插件市场服务", link: "/api/market" },
+      { text: "包管理服务", link: "/api/installer" },
       { text: "认证服务", link: "/api/server" },
       { text: "HTTP 接口", collapsed: true, items: [
         { text: "请求认证", link: "/api/http" },

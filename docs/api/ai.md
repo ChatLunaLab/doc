@@ -3,15 +3,15 @@
 :::info 参考
 ChatLuna 的模型适配器实现 `@chatluna/ai` 定义的 `Provider` 接口。关于模型工厂、请求参数和响应流，请参阅以下文档。
 
-- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/ai/core/src/provider.ts)
-- [模型接口定义](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/ai/core/src/model.ts)
+- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/core/src/provider.ts)
+- [模型接口定义](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/core/src/model.ts)
 - [编写模型提供商](/guide/extend/provider)
 - [模型绑定](/architecture/models)
 :::
 
 `ctx.ai` 解析模型地址，选择提供商并绑定具体模型。`ctx.ai.chat(address)` 返回可复用的模型对象。直接提交消息可使用 [ctx.chatluna.chat()](./chatluna#chat)。
 
-**服务**　`ctx.ai`　**来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/ai/runtime/src/service.ts)
+**服务**　`ctx.ai`　**来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/service.ts)
 
 ## ctx.ai.model() {#model}
 
@@ -46,6 +46,65 @@ const model = ctx.ai.chat('@chat')
 const bound = await model.bind()
 console.log(bound.resolved.provider, bound.resolved.id)
 ```
+
+## model.bind() {#bind}
+
+解析模型地址，返回一次请求所用的绑定。绑定的 `resolved` 包含提供商 ID 和模型 ID，`caps` 描述模型能力。每个绑定只能调用一次 `call()`。
+
+**类型**
+
+```ts
+bind(options?: {
+  signal?: AbortSignal
+  owner?: object
+  timeout?: CallTimeout
+  keyTarget?: KeyTarget
+}): Promise<Bound<M>>
+
+interface CallTimeout {
+  first?: number
+  idle?: number
+  total?: number
+}
+```
+
+`first` 限制等待首个有效片段的时间，`idle` 限制相邻有效片段的间隔，`total` 限制整个请求的耗时，包含重试。单位均为毫秒，设为 `0` 可关闭对应的限制。
+
+### 指定密钥 {#key-target}
+
+使用内置密钥池的提供商支持为单次请求指定密钥。
+
+```ts
+interface KeyTarget {
+  readonly selector: string
+  readonly mode: 'strict' | 'prefer'
+}
+```
+
+- `selector` 为密钥标签或从 `0` 开始的数字索引，如 `'0'` 表示第一项。标签按完整名称匹配。
+- `strict` 只使用指定的密钥。`prefer` 优先使用它，在它处于冷却期或请求遇到限流等密钥错误时，可以改用其他可用密钥。
+
+两种模式都要求选择器能匹配到已配置的密钥。模型地址也可以携带选择条件，`@small#key=work` 对应 `strict`，`@small#key~=work` 和 `@small#key=work?` 对应 `prefer`。解析角色和别名时，最外层地址指定的条件优先于内层地址，地址上的条件优先于 `bind()` 的选项。
+
+**示例**
+
+```ts
+const model = ctx.ai.chat('@small')
+const bound = await model.bind({
+  keyTarget: { selector: 'work', mode: 'strict' }
+})
+```
+
+使用 [ChatLuna 服务](./chatluna)发起多次调用时，可以在派生的上下文中设置默认值。
+
+```ts
+const work = ctx.intercept('chatluna', {
+  keyTarget: { selector: 'work', mode: 'prefer' }
+})
+const result = await work.chatluna.ask({ model: '@small', prompt: '把「会议」译成英文。' })
+```
+
+**参考**　[密钥选择事件](./runtime-events#keys) · [配置多个密钥](/manual/usage/models#multiple-api-keys)
 
 ## ctx.ai.provide() {#provide}
 

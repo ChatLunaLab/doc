@@ -31,7 +31,14 @@ observatory/
 └─ tsconfig.client.json
 ```
 
-在 `devDependencies` 中保留脚手架添加的 `@chatluna/ui-client`、`react` 和 `react-dom`，并添加 `@chatluna/ui-server` 的类型依赖。使用 JSX 时还需要安装对应的 React 类型声明。以下示例的包版本与开发实例保持一致。
+脚手架已经声明了 React 和客户端的依赖。我们还需要服务端的类型声明，以及编写 JSX 时会用到的 React 类型。在项目根目录执行以下命令。
+
+```sh
+yarn workspace chatluna-plugin-observatory add -D @chatluna/ui-client@alpha @types/react@19 @types/react-dom@19
+yarn workspace chatluna-plugin-observatory add @chatluna/ui-server@alpha
+```
+
+这里的 `@chatluna/ui-client` 使用和实例相同的预发布版本。我们先从 `@chatluna/ui-server` 引入类型，下一节还会用到它导出的权限检查函数，因此直接把它放进 `dependencies`。
 
 ## 服务端入口 {#server}
 
@@ -94,7 +101,7 @@ export default function apply(ctx: Context) {
 }
 ```
 
-注意 `page` 接收的是一个函数。控制台加载时只需要知道页面的路径和标题，等用户打开页面才需要加载对应的组件。
+这里的 `page` 接收一个加载函数。`import('./page')` 会返回一个 Promise。构建时，Vite 会把页面组件放进单独的文件，这样浏览器就可以先显示导航，在需要时再加载页面。
 
 ## 页面组件 {#page}
 
@@ -110,12 +117,29 @@ export function ObservatoryPage() {
 }
 ```
 
-在已完成[首次构建](../develop/setup#source-workspace)的 ChatLuna 源码仓库里，运行 `yarn dev`，打开控制台。在「能力」一组中应该能找到「观测室」。切换控制台语言，侧边栏和页面内的标题也会一起变化。
+## 运行插件 {#running-the-plugin}
 
-这个页面现在总是显示「已关闭」。要让打开同一页面的两个人看到一致的状态，我们需要[从服务端读取数据](./webui-data)。
+回到项目根目录，[构建插件](../develop/publish#building)并启动实例。
 
-:::details 客户端入口的构建
-源码仓库的 `yarn build` 会在构建服务端后执行 WebUI 构建。它会查找依赖 `@chatluna/ui-client` 的包，默认从 `client/index.ts` 开始打包。在这种项目中，即使组件使用了 JSX，入口文件也应当保留为 `index.ts`，把组件放进单独的 `.tsx` 文件。
+```sh
+yarn build
+yarn chatluna start --dir .
+```
 
-发布前检查 `dist/client.js` 是否存在，以及 `client` 和 `dist` 是否都包含在[发布包](../develop/publish#inspect-package)里。单独运行 `tsc` 只会编译 TypeScript。
+打开控制台，点击「能力」分组下的「观测室」，你会看到「已关闭」。试着切换控制台的语言，侧边栏和页面中的标题也会随之变化。
+
+在 [ChatLuna 源码仓库](../develop/setup#source-workspace)中开发时，还可以在首次构建后运行 `yarn dev`。这时控制台会从 `source` 加载客户端入口，修改页面组件后就能直接看到效果。
+
+## 构建产物 {#build-output}
+
+打开 `external/observatory/dist/`。除了 `client.js` 和 `client.css` 外，`assets/` 下还有一个以 `page-` 开头的文件。它就是上面通过 `import()` 引入的页面组件。
+
+Vite 将这些文件的相对路径写入 `dist/.vite/manifest.json`。如果只复制了 `client.js` 和 `client.css`，控制台仍能显示「观测室」这个导航项，但点击它时，浏览器请求的页面组件会返回 `404`。因此，[发布插件](../develop/publish#inspect-package)时要包含整个 `dist/` 目录。
+
+:::details 自定义构建
+模板中的 Yakumo 任务会为依赖 `@chatluna/ui-client` 的包构建客户端。默认入口是 `client/index.ts`，使用 JSX 的组件可以放在单独的 `.tsx` 文件里。
+
+如果需要调整 Vite 的选项，可以在插件的 `package.json` 中将 `yakumo.client` 设为相对于插件目录的配置文件路径。配置文件默认导出一个 Vite 配置对象。如果这个包只引用了客户端类型，可以将 `yakumo.client` 设为 `false`，跳过客户端构建。
 :::
+
+现在，页面总是显示「已关闭」。接下来，我们来给它加一个按钮，并让不同窗口[共享观测室的开放状态](./webui-data)。

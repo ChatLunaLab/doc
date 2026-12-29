@@ -105,6 +105,8 @@ const Config = Schema.object({
 
 如果只需要给一个字段提供中英文标题，可以直接传入 `.label({ zh: '问候语', en: 'Greeting' })`。项目中已有翻译文件时，也可以像内置插件一样使用 `.i18n({ zh, en })`，从两个语言对象中读取说明。
 
+如果选项取决于正在运行的实例，比如让用户从已配置的机器中选择一台，可以将字段写为 `Schema.string().role('dynamic', { name: 'machine' })`。这里的 `machine` 由工作区插件注册。你也可以[提供自己的选项列表](/api/ui-schema#define)。
+
 ## 密钥字段 {#secrets}
 
 让用户在控制台里填写 API Key 时，可以给这个字段加上 `secret` 标记。

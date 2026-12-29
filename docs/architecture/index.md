@@ -11,10 +11,13 @@ flowchart TD
   P[平台适配器] <--> C[聊天服务 ctx.chat]
   W[网页聊天] <--> C
   C --> R[路由服务 ctx.routing]
-  C <-->|批量输入 / 回复| A[LoopAgent]
+  C <-->|批量输入 / 回复| A[AgentInstance]
   A <--> H[会话日志 Session]
-  A <--> M[模型服务 ctx.ai]
-  A <--> T[工具服务 ctx.tools]
+  A --> E{执行引擎选择运行时}
+  E --> L[内置循环 loop]
+  E --> X[自定义运行时]
+  L <--> M[模型服务 ctx.ai]
+  L <--> T[工具服务 ctx.tools]
 ```
 
 ## 执行流程 {#execution}
@@ -39,7 +42,7 @@ sequenceDiagram
 
 1. **接收消息**　`ctx.chat` 接收平台事件，读取 `ctx.routing` 解析出的[场景规则](./routing)，决定[是否唤醒](./activation)及[如何合并输入](./queue)。
 2. **打开会话**　`ctx.conversations` 根据[会话键](./conversations)找到当前日志。`ctx.agents` 复用已有 Agent，或打开日志并挂载[执行引擎](./engine)。
-3. **执行回合**　[Agent 循环](./agent-loop)按步骤组装[提示词](./prompts)、历史和工具声明，调用 [`ctx.ai`](./models)。本例中，第一步产生[工具调用](./tools)，通过[权限检查](./permissions)后执行。第二步的模型请求包含此次调用及其结果。
+3. **执行回合**　引擎绑定的[代理运行时](./engine#runtime)执行一轮对话。内置的 [Agent 循环](./agent-loop)按步骤组装[提示词](./prompts)、历史和工具声明，调用 [`ctx.ai`](./models)。本例中，第一步产生[工具调用](./tools)，通过[权限检查](./permissions)后执行。第二步的模型请求包含此次调用及其结果。
 4. **发送回复**　聊天服务将生成的内容转换成[平台消息](./delivery)，按平台能力发送、拆分或编辑。
 
 ## 源码结构 {#source}
@@ -50,4 +53,4 @@ sequenceDiagram
 - [子代理](./subagents)、[后台任务](./background)和[定时任务](./tasks)分别管理委派执行、异步结果和后续唤醒。
 - [会话存储](./storage)提供[请求重建](./reconstruction)所需的数据。[轨迹](./traces)记录每次执行的调用关系、耗时和用量。
 
-主调用路径见[ChatService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/service.ts)、[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/chat/core/src/dispatch.ts)、[LoopAgent](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/loop/agent.ts)和[AIService](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/ai/runtime/src/service.ts)。
+主调用路径见[ChatService](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/service.ts)、[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/dispatch.ts)、[AgentInstance](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/instance.ts)和[AIService](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/service.ts)。

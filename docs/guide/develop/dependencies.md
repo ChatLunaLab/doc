@@ -41,7 +41,7 @@ export default class Greeter extends Service {
 {
   "version": "0.1.0",
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.0",
+    "chatluna": "^2.0.0-alpha.2",
     "cordis": "^4.0.0-rc.12"
   },
   "cordis": {
@@ -80,7 +80,7 @@ export function apply(ctx: Context) {
 ```json{5,9,14} [external/welcome/package.json]
 {
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.0",
+    "chatluna": "^2.0.0-alpha.2",
     "cordis": "^4.0.0-rc.12",
     "chatluna-plugin-greeter": "^0.1.0"
   },

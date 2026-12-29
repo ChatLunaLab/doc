@@ -35,7 +35,7 @@ flowchart TD
 
 ```ts
 // 节选自 AgentRegistry
-impl = new LoopAgent(session, options, loopConfig)
+impl = new AgentInstance(session, options, runtime, capabilities)
 impl.attach(ctx.extend({ [kAgent]: impl }))
 await apply?.(impl.ctx, impl)
 await impl.start(impl.ctx)
@@ -53,8 +53,8 @@ await impl.start(impl.ctx)
 
 ## 事件的作用范围 {#events}
 
-运行 `agent/before-turn` 等事件时，Agent 的分发函数用 `Context.filter` 检查监听器所属的上下文。全局监听器和当前 Agent 的监听器可以参与，其他 Agent 上注册的监听器会被跳过。串行分发会在第一个非 `undefined` 的结果处停止。
+运行 `agent/before-turn` 等事件时，Agent 的分发函数用 `Context.filter` 检查监听器所属的上下文。全局监听器和当前 Agent 的监听器可以参与，其他 Agent 上注册的监听器会被跳过。`ctx.serial()` 在监听器返回 `undefined`、`null` 或 `false` 时继续分发。钩子可以返回的具体结果由[事件签名](/api/agent-events)决定。
 
 这里的三个标识各有用途。[会话键](./conversations)决定输入归属，日志 ID 标识一次可以重新打开的历史，Agent 对象则标识当前这次运行。空闲回收后重新打开同一份日志，局部注册会随新 Agent 重新建立。
 
-参见[核心服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/core/core/src/index.ts)、[AgentRegistry](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/service.ts)、[局部注册表](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/core/utils/src/agent-local.ts)和[Agent 事件分发](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/agent/core/src/dispatch.ts)。
+参见[核心服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/core/core/src/index.ts)、[AgentRegistry](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/service.ts)、[局部注册表](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/core/utils/src/agent-local.ts)和[Agent 事件分发](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/instance.ts)。

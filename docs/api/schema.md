@@ -5,6 +5,7 @@ ChatLuna 的配置构型基于 Schemastery。关于基础类型、字段约束�
 
 - [Koishi 配置构型](https://koishi.chat/zh-CN/schema/)
 - [配置构型](/guide/plugin/schema)
+- [动态构型](./ui-schema)
 - [工具注册](./tools#define)
 :::
 

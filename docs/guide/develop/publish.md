@@ -17,7 +17,7 @@
   "description": "Adds a greeting command to ChatLuna",
   "keywords": ["chatluna-plugin"],
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.0",
+    "chatluna": "^2.0.0-alpha.2",
     "cordis": "^4.0.0-rc.12"
   },
   "cordis": {
@@ -31,11 +31,59 @@
 
 ### 声明兼容的版本 {#peer-dependencies}
 
-`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.0` 版启动器时，生成的版本范围是 `^2.0.0-alpha.0`。
+`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.2` 版启动器时，生成的版本范围是 `^2.0.0-alpha.2`。
 
 ChatLuna 会结合这项声明和包名或 `cordis` 元数据识别插件。插件市场还会根据 `peerDependencies.cordis` 筛选与当前实例兼容的版本。
 
 如果你的插件运行时要调用另一个可安装插件提供的服务，请在 `peerDependencies` 中声明相应的包，并在插件入口[声明所需服务](../plugin/service#using-a-service)。前者供包管理器检查版本，后者决定什么时候可以运行插件。
+
+### 适配平台 {#platforms}
+
+问候插件只使用了通用的指令接口，因此可以在不同的聊天平台上使用。如果你的插件还要调用某个平台特有的接口，可以在 `chatluna.platforms` 中列出支持的平台。
+
+```json [package.json]
+{
+  "chatluna": {
+    "platforms": ["qq", "telegram"]
+  }
+}
+```
+
+开启[只看当前可用](/manual/usage/plugins#filtering-by-platform)时，只要有一个在线的机器人使用 QQ 或 Telegram，市场就会显示这个插件。可以用 `["*"]` 明确声明支持所有平台。省略这个字段时，插件也会通过「只看当前可用」的筛选。
+
+这项声明用于搜索和筛选。插件处理消息时，仍需根据当前平台提供的能力决定能否调用相应的接口。
+
+### 发布更新日志 {#changelog}
+
+假设我们在 `0.2.0` 中为问候指令添加了 `--formal` 选项。在插件根目录新建 `CHANGELOG.md`，以版本号作为标题。
+
+```md [CHANGELOG.md]
+## 0.2.0
+
+新增 `--formal` 选项。输入 `/hello --formal 小明` 会收到「您好，小明！」。
+
+## 0.1.0
+
+添加 `/hello` 指令，支持自定义问候语。
+```
+
+市场会按版本拆分这些记录。把文件名加到 `package.json` 的 `files` 里，打包时就能一起发布。如果已经在其他地方维护了更新日志，也可以把 `chatluna.changelog` 设为包内的相对路径或指向发布页的 URL。
+
+:::details 提供不同语言的更新说明
+只需要为当前版本写一段说明时，可以直接在 `package.json` 中按语言填写 Markdown。市场会把它和当前包的 `version` 关联起来。
+
+```json [package.json]
+{
+  "version": "0.2.0",
+  "chatluna": {
+    "changelog": {
+      "zh": "问候指令新增 --formal 选项。",
+      "en": "Added the --formal option to the greeting command."
+    }
+  }
+}
+```
+:::
 
 ## 构建插件 {#building}
 
@@ -47,7 +95,11 @@ yarn tsc -p external/hello --emitDeclarationOnly false
 
 这个命令足以编译上面的单文件插件。拆分模块后，如果直接用 `tsc` 输出 Node.js 要加载的 ES 模块，请在相对导入中写出编译后的文件扩展名，例如 `import { greet } from './greet.js'`。
 
-如果项目包含 YAML 翻译文件或浏览器端代码，还需要使用对应的打包工具。在 ChatLuna 源码仓库里，`yarn build` 会依次生成类型声明、打包服务端代码并构建 [WebUI](../extend/webui)。
+如果插件包含 YAML 翻译文件或浏览器端代码，可以在项目根目录运行 `yarn build`。当前模板和源码仓库都通过 Yakumo 依次生成类型声明、打包服务端代码并构建 [WebUI](../extend/webui)。
+
+:::details 构建时提示 Cordis 没有导出 FiberError
+项目模板使用 Cordis 4.0.0-rc.12。如果新项目解析到了 Yakumo 3.4.2，加载构建工具时可能出现这条错误。可以在项目根目录运行 `yarn add -D -E yakumo@3.2.1`，使用与源码仓库相同的版本，再运行 `yarn build`。
+:::
 
 ## 检查发布包 {#inspect-package}
 
@@ -69,7 +121,13 @@ lib/index.d.ts
 
 如果构建后在硬盘上能看到 `lib/index.js`，这里却找不到它，请检查 `files` 中是否包含 `lib`，再核对 [`exports` 中声明的入口](./debugging#entry-point)。脚手架还会导出 `./package.json`，便于其他程序读取包信息。
 
-用 `--webui` 创建的插件还会发布 `client/` 和 `dist/`。前者包含浏览器端源码，后者包含构建后的资源。可以在这个阶段检查有没有漏掉翻译文件、样式或图片。
+用 `--webui` 创建的插件还会发布 `client/` 和 `dist/`。以[观测室插件](../extend/webui#build-output)为例，`client/` 中包含入口、页面组件和翻译文件。`dist/` 中应该能找到以下构建产物。
+
+- `client.js` 是浏览器加载的入口，`client.css` 包含插件使用的样式。
+- `assets/` 包含动态导入的页面组件和单独输出的图片等资源。
+- `.vite/manifest.json` 列出了这些资源的路径。服务端通过这份清单查找插件的静态文件。
+
+如果使用自己的发布脚本，请检查压缩包中是否包含以 `.` 开头的目录。
 
 ### 在本地试装 {#installing-locally}
 
@@ -96,7 +154,7 @@ yarn npm whoami
 yarn npm publish --access public
 ```
 
-发布成功后，其他人就能用完整的包名安装这个版本了。内测期间，如果插件使用了模板附带的 `@chatluna/*` 包，安装它的项目也需要能解析这些依赖。
+发布成功后，其他人就能用完整的包名安装这个版本了。如果插件用到了预发布版的 `@chatluna/*` 包，请在依赖中写明兼容的预发布版本。比如，[问候插件](./first-plugin#dependencies)使用的 `@chatluna/schema` 版本是 `2.0.0-alpha.0`。
 
 ## 发布插件包 {#publishing-a-bundle}
 

@@ -41,7 +41,10 @@ export function apply(ctx: Context) {
 - [`ctx.chatluna`](./chatluna)　ChatLuna 服务，`@chatluna/core`
 - [`ctx.chatluna_adapters`](./adapters)　平台适配器，`@chatluna/platform`
 - [`ctx.chatluna_config`](./config)　插件配置，`@chatluna/runtime-config`
+- [`ctx.chatluna_installer`](./installer)　包管理服务，`@chatluna/runtime-packages`
+- [`ctx.chatluna_market`](./market)　插件市场服务，`@chatluna/market`
 - [`ctx.chatluna_interaction`](./interaction)　交互服务，`@chatluna/interaction`
+- [`ctx.chatluna_notify`](./webui#notifications)　控制台通知，`@chatluna/notify`
 - [`ctx.chatluna_providers`](./providers)　提供商配方，`@chatluna/provider-registry`
 - [`ctx.chatluna_server`](./server)　认证服务，`@chatluna/server`
 - [`ctx.chatluna_storage`](./files)　临时文件，`@chatluna/storage-files`
@@ -55,6 +58,7 @@ export function apply(ctx: Context) {
 - [`ctx.presets`](./presets)　预设服务，`@chatluna/preset`
 - [`ctx.prompt`](./prompt)　提示词渲染，`@chatluna/prompt`
 - [`ctx.routing`](./routing)　消息路由，`@chatluna/routing`
+- [`ctx.schemas`](./ui-schema)　动态构型，`@chatluna/ui-schema-registry`
 - [`ctx.sessions`](./sessions)　会话存储服务，`@chatluna/session`
 - [`ctx.tools`](./tools)　工具服务，`@chatluna/tool`
 - [`ctx.trace`](./trace)　调用追踪，`@chatluna/trace`
@@ -63,13 +67,18 @@ export function apply(ctx: Context) {
 ## 扩展插件服务 {#plugins}
 
 - [`ctx.background`](./background)　后台任务，`@chatluna/background`
+- [`ctx.chatluna_fs_history`](./computer#undo)　文件修改记录，`@chatluna/computer-history`
+- [`ctx.chatluna_panel`](./ui-schema#register-tab)　设置面板，`@chatluna/ui-panel-registry`
+- [`ctx.chatluna_watcher`](./watcher)　文件监听服务，`@chatluna/runtime-watcher`
 - [`ctx.computer`](./computer)　执行环境，`@chatluna/computer`
 - [`ctx.mcp`](./mcp)　MCP 客户端，`@chatluna/mcp`
 - [`ctx.memory`](./memory)　长期记忆，`@chatluna/memory`
 - [`ctx.schedule`](./schedule)　定时任务，`@chatluna/schedule`
 - [`ctx.search`](./search)　联网搜索，`@chatluna/search`
+- [`ctx.session_reference`](./session-reference)　会话引用，`@chatluna/session-reference`
 - [`ctx.skills`](./skills)　技能服务，`@chatluna/skill`
 - [`ctx.subagents`](./subagents)　子代理，`@chatluna/subagent`
+- [`ctx.tool_search`](./tool-search)　工具检索，`@chatluna/tool-search`
 - [`ctx.vector`](./vector)　向量检索，`@chatluna/vector`
 
 ## 客户端服务 {#client}

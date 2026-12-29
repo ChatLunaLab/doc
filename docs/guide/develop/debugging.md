@@ -61,14 +61,14 @@ yarn dev
 
 这取决于你改的是哪一份文件。
 
-**修改插件配置**时，打开「插件设置」，把 `greeting` 换成另一个值并保存。对上面的插件来说，你会再次看到 `hello loaded`，下一次执行指令时就会用到新值。如果直接编辑 `chatluna.yml`，则需要 `@chatluna/runtime-config` 的 `hotReload` 选项和 `chatluna_watcher` 服务。这个选项默认开启。
+**修改插件配置**时，打开「插件设置」，把 `greeting` 换成另一个值并保存。对上面的插件来说，你会再次看到 `hello loaded`，下一次执行指令时就会用到新值。如果直接编辑 `chatluna.yml`，则需要 `@chatluna/runtime-config` 的 `hotReload` 选项和 [`chatluna_watcher` 服务](/api/watcher)。这个选项默认开启。
 
 **修改 TypeScript 源码**时，自动重载由 `@cordisjs/plugin-hmr` 负责。源码仓库的默认清单在 `dev` 分组里配置了这个插件，监听 `packages/`、`plugins/` 和 `external/`。`dev` 命令会临时启用该分组。
 
 项目模板可能没有这个分组。此时可以直接重启 `yarn chatluna dev` 来读取新源码。
 
 :::tip 构建 WebUI
-模板附带了预先构建的控制台。要使用它，先按 `Ctrl+C` 停止开发实例，再按[第一个插件](./first-plugin#try-it)中的方式编译插件并运行 `yarn chatluna start --dir .`。如果你正在修改控制台本身，可以在[源码仓库](./setup#source-workspace)中启动开发模式。
+模板通过 npm 安装已构建的控制台。要使用它，先按 `Ctrl+C` 停止开发实例，再按[第一个插件](./first-plugin#try-it)中的方式编译插件并运行 `yarn chatluna start --dir .`。如果你正在修改控制台本身，可以在[源码仓库](./setup#source-workspace)中启动开发模式。
 :::
 
 停用再启用插件时，之前注册的指令会随插件一起移除。如果你发现每次重载之后都会多出一个计时器，可以看看[如何清理副作用](../plugin/lifecycle#cleanup)。

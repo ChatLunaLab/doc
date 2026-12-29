@@ -8,6 +8,12 @@
 
 机器的选择与访问权限分开判断。`usable()` 根据场景允许的机器范围和执行主体检查可用性。代表调用者执行操作时，还需要对应的 `machine:<name>` 权限。技能目录、历史记录等内部操作也要遵守路由限定的机器范围。
 
+## 默认工作目录 {#working-directory}
+
+`machine.root` 表示机器的工作区根目录。`bindCwd()` 为 Agent 指定默认工作目录。`bash` 未收到 `cwd` 时，以及 `glob` 和 `grep` 未指定搜索路径时，使用 `workdir(machine, agent)` 得到的目录。工具显式传入相对路径时，`path()` 从 `machine.root` 开始解析。
+
+子代理可以在同一台机器的不同项目目录里工作。创建子代理时，先检查本次委派指定的机器和目录，再检查 `profile`，最后继承父 Agent 的显式绑定。目录选择不会扩大工作区权限。详见[执行环境接口](/api/computer#workdir)。
+
 ## 连接复用 {#opening}
 
 ```mermaid
@@ -41,10 +47,18 @@ const key = session === undefined ? name : `${name}:${session}`
 
 不同后端由插件注册。机器名称存在、相应的后端已经加载、调用者有权使用该机器，是打开环境时分别检查的条件。
 
+## 聊天附件 {#attachments}
+
+消息中的文件引用和机器上的路径分属两个存储位置。`look` 按需读取附件，再通过 [`stageInbound()`](/api/computer#stage-inbound) 写入工作区。重复打开同一附件时，可以复用未过期的副本。`inspectFile()` 仅读取元数据和必要的文件头，生成大小、媒体类型和文本预览。
+
+如果下载程序只能写入本地文件，`writeViaLocalPath()` 会为远程机器创建一个中转文件。文件写入成功后，通过机器的文件接口上传。SSH 后端通过标准输入把字节写入远端临时文件，核对长度后再替换目标文件。E2B 后端使用沙箱的文件接口。
+
 ## 文件版本回退 {#history}
 
 启用 `computer-history` 后，受跟踪的文件操作会记录路径和修改前后的内容信息。执行撤销时，服务需要区分原始内容、工具写入后的内容和当前磁盘上的内容。
 
-撤销时，当前文件摘要与工具写入后的摘要一致才可还原先前的内容。用户在工具执行后再次编辑过的文件可能触发版本冲突。`/undo` 分别返回已恢复的文件和冲突路径。
+网页聊天的「改动」面板订阅 `fsHistory.changes`。一条记录发生变化时，服务只刷新对应会话的订阅。展开某一项后，客户端才会请求带有上下文的差异。`2.0.0-alpha.2` 之后的开发版[从最新记录开始读取](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/plugins/computer/fs-webui/src/history.ts)，默认最多返回最近 500 项改动。按工具调用 ID 或回合筛选时，返回该次调用或该回合中匹配的改动。
 
-源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/computer/computer/src/index.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/computer/computer/src/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/computer/computer-history/src/service.ts)。
+[`/chatluna.undo`](/manual/usage/machines#undo) 默认撤销最近一次仍有改动的工具调用。历史服务通过 `fs/file-change` 和 `fs/undo` 标记筛选待还原的操作。同一路径被修改多次时，服务用最后一次写入后的摘要检查冲突，用最早一次修改前的内容还原文件。
+
+源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/computer/computer/src/index.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/computer/computer/src/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/computer/computer-history/src/service.ts)。

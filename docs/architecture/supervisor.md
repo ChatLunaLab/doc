@@ -60,10 +60,18 @@ function exponentialBackoffMs(attempt: number, baseMs: number) {
 
 主动重启、主动停止和更新插件时的维护停机都有各自的分支。举例来说，维护期间如果监管器发现旧进程退出就立刻重启，包管理器就可能仍在替换它要读取的文件。因而监管器会暂停启动，等维护流程结束。如果维护期间已经验证了新进程，它可以直接接着监控这个进程。
 
+## 工作进程退出 {#worker-exit}
+
+插件可能启动额外的进程，例如用浏览器渲染图片。插件正常卸载时，应在[生命周期](/guide/plugin/lifecycle)内关闭它启动的进程。工作进程被强制终止时，插件可能没有机会执行清理函数。
+
+在 `2.0.0-alpha.2` 之后的开发版中，监管器强制终止工作进程前，会在 Linux 和 macOS 上先记录由它启动的后代进程，再一并终止这些进程。Windows 上由 `taskkill /T` 处理进程树。
+
+Linux 上，每次启动的工作进程还会获得独立的 `CHATLUNA_WORKER_TOKEN`。工作进程退出后，监管器可根据这个标记找到仍在运行的后代进程。正常退出时，监管器先请求它们结束，1.5 秒后再次检查。若监管器已强制终止工作进程，则直接清理残留进程。实现见[工作进程](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/cli/launcher/src/supervisor/worker.ts)和[进程树清理](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/cli/launcher/src/process-tree.ts)。
+
 ## 安全模式 {#safe-mode}
 
 无法恢复快照、恢复后依然启动失败，或者超时用完重试机会时，开启恢复的监管器会在数据目录生成 `safe-mode.yml`。这份清单保留诊断插件、安全模式通知和能够从原配置中提取的适配器条目。监管器用这份清单启动另一个子进程，原始业务清单留在原处。
 
 安全模式下可以通过仍能上线的机器人私聊诊断问题。可用的功能取决于这份精简清单。安全模式进程也无法就绪或意外退出时，监管器会将实例标记为 `failed`。
 
-具体分支见[Supervisor](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/cli/launcher/src/supervisor/supervisor.ts)中的 `launchAndWait()`、`monitorRunning()` 和 `handleStartupFailure()`。快照的选择和安全模式清单的生成见[recovery.ts](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/cli/launcher/src/supervisor/recovery.ts)。
+具体分支见[Supervisor](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/cli/launcher/src/supervisor/supervisor.ts)中的 `launchAndWait()`、`monitorRunning()` 和 `handleStartupFailure()`。快照的选择和安全模式清单的生成见[recovery.ts](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/cli/launcher/src/supervisor/recovery.ts)。

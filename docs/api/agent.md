@@ -3,12 +3,13 @@
 :::info 参考
 `Agent` 是 `@chatluna/agent` 提供的执行实例。要了解回合调度和步骤执行过程，请参阅以下章节。
 
+- [代理运行时](./agent-runtime)
 - [Agent 循环](/architecture/agent-loop)
 :::
 
 代理负责一个会话的输入队列和回合执行。`agent.ctx` 是该实例的上下文，`agent.session` 指向可写的[会话日志](./session)。
 
-**来源**　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/agent/core/src/agent.ts)
+**来源**　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/agent.ts)
 
 ## agent.status {#status}
 
@@ -18,8 +19,19 @@
 
 ```ts
 readonly status: AgentStatus
+readonly alive: boolean
 readonly turn: number
 readonly signal: AbortSignal
+```
+
+进入 `closing` 或 `closed` 时，`alive` 为 `false`。
+
+## agent.capabilities {#capabilities}
+
+当前代理实际使用的[运行时能力](./agent-runtime#capabilities)。插件可以在读取模型配置之前检查 `agent.capabilities.model`。使用自管模型的代理可能没有 `agent.options.config`。
+
+```ts
+readonly capabilities: RuntimeCapabilities
 ```
 
 ## agent.receive() {#receive}
@@ -66,6 +78,8 @@ admit(match: (message: ChatMessage) => boolean): Promise<void>
 cancel(match: (message: ChatMessage) => boolean): Promise<void>
 ```
 
+在 `2.0.0-alpha.2` 之后的开发版中，可选方法 `agent.hasWakePending?.()` 返回是否有等待唤醒代理的输入。只有 `observe` 消息排队时，`pending.length` 可以大于零，`hasWakePending()` 仍然返回 `false`。详见[会话回收](/architecture/conversations#eviction)。
+
 ## agent.principal() {#principal}
 
 返回当前回合的执行主体。多个发送者共同触发回合时，应检查 `mixed` 标志。
@@ -108,6 +122,17 @@ exclusive<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>
 ```ts
 idle(): Promise<void>
 close(): Promise<void>
+```
+
+## agent.reply() {#reply}
+
+消费事件流并返回完成原因和可选的步骤记录。第二个参数可以是引擎 ID，也可以是指定来源、步骤号及过渡帧的选项。编写运行时的 `execute()` 时可以直接用 [`turn.reply()`](./agent-runtime#turn) 取得 `Step`。
+
+```ts
+reply(
+  stream: AsyncIterable<ChatPart>,
+  options?: string | RuntimeReplyOptions
+): Promise<EmitSummary>
 ```
 
 ## agent.on() {#on}

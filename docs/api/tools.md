@@ -1,7 +1,7 @@
 # 工具服务 {#tools}
 
 :::info 参考
-`ctx.tools` 由 [`@chatluna/tool`](https://github.com/ChatLunaLab/v2/blob/72c8e6c4c18ce7ad251546dc85ac05ae7f5351ad/packages/tool/core/src/service.ts) 提供。
+`ctx.tools` 由 [`@chatluna/tool`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/tool/core/src/service.ts) 提供。
 
 - [工具开发](/guide/extend/tools)
 - [工具返回值](/guide/extend/tool-results)
@@ -39,6 +39,14 @@ const count = defineTool({
 ctx.tools.define(count)
 ```
 
+### 执行身份 {#authority}
+
+`traits.authority` 控制授权时如何确定执行人。`permission` 回调返回的 `authority` 可以为某次调用单独指定这个选项。
+
+- `'public'`　按当前路由执行，无需选出一名执行人。权限服务检查当前位置和唤醒者适用的规则。任一检查拒绝就会拒绝本次调用。
+- `'user'`　需要绑定用户身份，适用于读取个人数据等操作。无法确定执行人时，可能需要[身份认领](/manual/usage/permission-system#identity-claim)。
+- `'privileged'`　按常规工具权限检查。省略 `authority` 时也采用这种方式。是否允许复用同一会话中其他成员的权限，取决于[校验模式](/architecture/permissions#modes)和操作风险。
+
 ## ctx.tools.list() {#list}
 
 `list()` 返回工具定义。`catalog()` 同时保留注册来源等元数据。在 Agent 作用域内注册的工具需要在对应的作用域中查询。
@@ -48,6 +56,23 @@ ctx.tools.define(count)
 ```ts
 list(agent?: object | undefined): ToolDefinition[]
 catalog(agent?: object | undefined): readonly ToolCatalogEntry[]
+```
+
+## ctx.tools.has() {#has}
+
+检查指定作用域中是否注册了工具。要查询当前有无可用性限制，用 `unavailableFor()` 读取原因。实际执行时仍会检查[工具权限](./permissions#authorize)。
+
+```ts
+has(name: string, agent?: object): boolean
+unavailableFor(name: string, agent?: object, caps?: ChatCaps): string | undefined
+```
+
+## ctx.tools.batch() {#batch}
+
+把同步回调中多次注册或移除工具引起的 `chatluna/tool-change` 通知按所属作用域合并。返回值为回调的返回值。
+
+```ts
+batch<T>(fn: () => T): T
 ```
 
 ## ctx.tools.filter() {#filter}
@@ -73,7 +98,7 @@ ctx.tools.filter({ include: ['count_chars'] }, agent)
 
 ## ctx.tools.traitsOf() {#traits-of}
 
-根据工具名和参数计算执行特性。`parallel` 表示是否允许并行执行，`effect` 描述操作的副作用。
+根据工具名和参数计算执行特性。`parallel` 表示是否允许并行执行，`effect` 描述操作的副作用。`authority` 可选 `public`、`user` 或 `privileged`，用于声明[执行身份](/guide/extend/tool-permissions#authority)。
 
 **类型**
 
@@ -84,6 +109,15 @@ traitsOf(
   agent?: object | undefined
 ): Required<Pick<ToolTraits, 'parallel' | 'effect'>> & ToolTraits
 ```
+
+### 调用时限 {#timeouts}
+
+`traits.timeout` 的单位是毫秒。工具通过授权并开始执行后才开始计时。
+
+- `background: false` 或缺少后台服务时，到达 `timeout` 后中止 `call.signal`，调用返回 `TIMEOUT`。省略 `timeout` 时不额外设置计时器。
+- 允许转入后台时，`call.timeout` 表示本次前台等待时间。若[移交时间](./background#handoff-after)早于 `traits.timeout`，移交后仍按原定的 `traits.timeout` 中止执行。若 `traits.timeout` 更短或两者相等，则以它作为移交时间。
+
+已移交的调用返回包含 `background` 和 `status: 'running'` 的占位结果。用 `background` 中的任务 ID 查询 [`ctx.background.get()`](./background#get)。
 
 ## ctx.tools.use() {#use}
 
@@ -117,6 +151,31 @@ const result = await ctx.tools.execute({
 })
 if (result.ok) console.log(result.value) // { length: 2 }
 else console.error(result.error.code)
+```
+
+## ctx.tools.forAgent() {#for-agent}
+
+为一个正在运行的代理取得可用工具。适用于[自行处理工具调用的运行时](/guide/extend/agent-runtime#capabilities)。
+
+```ts
+forAgent(agent: ToolAgent, turnSignal?: AbortSignal): AgentToolFacade
+
+interface AgentToolFacade {
+  list(): readonly ToolDefinition[]
+  execute(input: AgentToolExecuteInput): Promise<ToolResultRecord>
+}
+```
+
+`list()` 应用工具过滤器，排除当前不可用的工具。`execute()` 接收 `name`、`args` 以及可选的 `callId` 和 `signal`。执行时从代理取得发起人、路由和权限来源，并合并本次调用和当前回合的取消信号。
+
+```ts
+const tools = turn.ctx.tools.forAgent(turn.agent, turn.signal)
+const result = await tools.execute({
+  name: 'count_chars',
+  args: { text: '望远镜' },
+  callId: 'count-1'
+})
+if (result.ok) console.log(result.value)
 ```
 
 ## ctx.tools.admit() {#admit}

@@ -35,12 +35,19 @@ export function apply(ctx: Context) {
 
 ## 代理执行 {#agent}
 
-`agent/prepare-turn` 和 `agent/before-turn` 在步骤循环前依次执行。一个回合可以触发多次 `agent/before-step` 和 `agent/before-request`。订阅执行结果时，可以分别监听 `chatluna/agent-step` 和 `chatluna/agent-turn`。详见[代理事件](./agent-events)。
+Agent 在调用[运行时](./agent-runtime)前依次分发 `agent/prepare-turn` 和 `agent/before-turn`。内置的 `loop` 运行时在一个回合中可以多次触发 `agent/before-step` 和 `agent/before-request`。
+
+- 要处理工具调用或观察每一步的执行结果，请参阅[代理事件](./agent-events)。
+- 要在引擎挂载、切换预设或开始回合时运行代码，请参阅[引擎事件](./engine-events)。
 
 ## 运行时 {#runtime}
 
-[会话索引](./runtime-events#conversation)、[配置变更](./runtime-events#configuration)、[模型请求](./runtime-events#model)和[工具授权](./runtime-events#tool)事件由相应的服务触发。监听配置变更时可按版本更新缓存，处理工具授权时则需要根据签名返回判定结果。
+[会话索引](./runtime-events#conversation)、[配置变更](./runtime-events#configuration)、[模型请求](./runtime-events#model)、[提供商密钥](./runtime-events#keys)、[文件引用](./runtime-events#files)、[上下文压缩](./runtime-events#compaction)和[工具授权](./runtime-events#tool)事件由相应的服务触发。监听配置变更时可根据受影响的条目更新缓存，处理工具授权时则需要根据签名返回判定结果。
+
+## 控制台 {#webui}
+
+[控制台事件](./webui-events)包括设置表单、通知和用量统计等状态变化。要在浏览器中接收模型的实时输出，请参阅[事件流](./http-streams#live)。
 
 ## 扩展插件 {#plugin}
 
-[扩展插件事件](./plugin-events)涵盖定时任务、后台任务、长期记忆、技能和伪装引擎。需要等待某个服务就绪后再注册监听器时，使用 [ctx.inject()](./cordis#inject)。
+[扩展插件事件](./plugin-events)涵盖定时任务、后台任务、长期记忆、技能、[媒体生成](./plugin-events#generation)、[工作区](./plugin-events#workspace)、[轨迹回放](./plugin-events#replay)和伪装引擎。需要等待某个服务就绪后再注册监听器时，使用 [ctx.inject()](./cordis#inject)。

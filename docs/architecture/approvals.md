@@ -33,12 +33,22 @@ sequenceDiagram
 
 `once` 和 `reject` 只处理当前问题。允许记住的答复可以限定在 `turn`、`session` 或 `day` 范围，`day` 从回答时起计算 24 小时。`always` 和 `never` 分别表示长期允许和长期拒绝。
 
-这些选项取决于问题能否安全地再次匹配。例如复合操作中有子项缺少能保存的匹配目标时，问题就不能复用。`reusable: false` 的问题只接受 `once` 和 `reject`。缺少具名用户的授权也不能直接保存为某个用户的永久规则。
+这些选项取决于问题能否安全地再次匹配。例如复合操作中有子项缺少能保存的匹配目标时，问题就不能复用。`reusable: false` 的问题可以选择 `once` 或 `reject`。除混合消息确认外，`answer()` 还允许提交 `never`。身份认领由聊天平台单独处理。缺少具名用户的授权也不能直接保存为某个用户的永久规则。
 
 ## 审批超时 {#timeouts}
 
-审批端可以通过 `delivered()` 通知权限服务启动答复计时。默认 `askTimeout` 为 180 秒。超时、取消和无法投递都可能结束等待，返回值包含对应的拒绝原因。仍在等待审批的 Agent 会被[空闲回收](./conversations#eviction)跳过。
+权限服务先为尚未投递的请求保留 1 分钟。审批端调用 [`delivered()`](/api/permissions#delivered) 后，答复计时从投递时刻开始，默认 `askTimeout` 为 15 秒。超时、取消和无法投递都可能结束等待，返回值包含对应的拒绝原因。仍在等待审批的 Agent 会被[空闲回收](./conversations#eviction)跳过。
+
+### 无人答复时的处理 {#unanswered}
+
+在 `2.0.0-alpha.2` 之后的开发版中，[权限服务](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/permission/core/src/approvals.ts)按路由依次投递请求。如果请求没有路由 ID，则使用会话 ID。一个请求等待答复时，同一路由上的后续请求会排队，轮到它们时再检查取消信号和等待期限。
+
+- 一次超时或投递失败后，服务会暂停询问同一路由上的同一项权限。连续发生时，暂停时间依次为 5、15、30 分钟，最长为 30 分钟。
+- 同一路由连续两次无人答复后，暂停范围扩大到整条路由。暂停期间需要发卡的请求会直接以 `timeout` 结束。
+- 收到人工答复时，服务会解除这条路由上的暂停状态。权限规则改变或新审批端注册时，也会重新允许询问。
+
+在内置 `loop` 运行时中，`timeout` 和 `unreachable` 会在本步结束时触发停止条件，本轮以 `stalled` 结束。普通的权限拒绝则需要同一工具或同一权限累计两次。
 
 启用数据库时，保存的规则和审批记录分别使用 `chatluna_permission_rule` 与 `chatluna_permission_log`。可以用后者核对一次操作的判定来源和回答者。
 
-参见[审批生命周期](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/approvals.ts)、[等级策略](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/modes/src/index.ts)和[权限存储](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/packages/permission/core/src/database.ts)。
+参见[审批生命周期](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/approvals.ts)、[等级策略](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/modes/src/index.ts)和[权限存储](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/database.ts)。

@@ -44,7 +44,7 @@ chatluna unlink chatluna-plugin-hello --dir .
 
 ## chatluna new {#new}
 
-在 `external/<name>` 下创建插件或插件包集合。
+在 `external/<name>` 中创建[插件](/guide/develop/first-plugin)或[插件包](/guide/develop/bundles)。
 
 ```sh
 chatluna new plugin hello --dir . --service
@@ -56,5 +56,6 @@ chatluna new bundle club --dir . --members chatluna-plugin-hello,chatluna-plugin
 - `--webui`　生成客户端入口及中英文语言文件。
 - `--scope <scope>`　使用带作用域的 npm 包名。
 - `--group <group>`　按分组 ID 或标签选择插件树中的目标分组。
-- `--description <text>`、`--icon <name>`　声明插件描述及图标。
+- `--description <text>`　填写插件说明。
+- `--icon <name>`　指定插件图标。
 - `--members <names>`　为 `bundle` 指定成员包名，以逗号分隔。

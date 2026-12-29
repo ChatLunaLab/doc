@@ -13,6 +13,17 @@ const weekly: JobTrigger = { kind: 'cron', cron: '0 9 * * 1-5', tz: 'Asia/Shangh
 
 这两种周期的含义不同。前者的单位是毫秒，后者表示指定时区内工作日的上午九点。调度器还会检查截止时间、允许迟到的时长以及剩余触发次数。
 
+### 模型判定 {#judge}
+
+`watch` 表达式中的 `judge()` 可以根据最近的发言判断一个条件。比如，`judge('大家已经确定开会时间了吗？')` 会将问题和最近最多 12 条消息交给[判定模型](/api/defaults#schedule)。模型给出的肯定概率达到 `0.5` 时，结果为 `true`。
+
+[`WatchJudge`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/schedule/schedule/src/judge.ts) 按路由 ID 和问题缓存结果。在默认的 30 秒间隔内，再次求值时会比较发给模型的消息内容。
+
+- 内容相同，复用已有的判定。如果这次判定已经触发过当前任务，返回 `false`，避免重复触发。
+- 内容发生变化，返回 `false`。下一次求值时，如果间隔已过，就可以重新请求模型。
+
+每日预算在所有任务之间共享，按本地日期重置。预算用尽、模型调用失败或服务不可用时，`judge()` 返回 `false`。
+
 ## 任务使用的会话 {#execution}
 
 `wake` 把唤醒原因交给目标会话。`run` 则带有任务提示词，可以选择在哪里执行。
@@ -42,8 +53,14 @@ flowchart TD
 
 一批到期任务可以共同发起一次唤醒，但每个参与的任务仍分别更新触发次数、记录本次结果并计算下一次运行时间。周期任务本次因策略被阻止时可以继续推进到下个周期。执行器在 `finally` 中释放运行标记并重新安排计时器。
 
+## 失败重试 {#retry}
+
+[`retryRun()`](/api/schedule#retry-run) 根据任务 ID 和运行记录 ID 定位一次失败的独立任务。执行器沿用记录中的 `window.since` 和 `window.until`，并按当前任务定义执行。这样，修正模型或提示词之后，仍能处理上次选中的那段消息。
+
+重试和正常触发共用 `firing` 集合。重试生成的记录通过 `retryOf` 指向原记录。它不会消耗下一次定时触发的机会。
+
 ## 任务持久化 {#persistence}
 
 启用数据库时，`chatluna_schedule` 保存任务定义，`chatluna_schedule_run` 保存每次运行的时间、耗时和结果。服务恢复时读取任务并重新设置计时器。插件通过 `register()` 临时注册的任务由插件生命周期管理，运行记录保存在内存中。
 
-源码见[任务类型](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/schedule/schedule/src/types.ts)、[调度服务](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/schedule/schedule/src/service.ts)、[触发过程](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/schedule/schedule/src/executor.ts)和[运行器](https://github.com/ChatLunaLab/v2/blob/d77052e93bed7e26e673125b2baf3589b37ac35e/plugins/schedule/schedule/src/actions/run.ts)。
+源码见[任务类型](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/schedule/schedule/src/types.ts)、[调度服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/schedule/schedule/src/service.ts)、[触发过程](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/schedule/schedule/src/executor.ts)和[运行器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/schedule/schedule/src/actions/run.ts)。
