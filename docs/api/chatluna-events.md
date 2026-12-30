@@ -11,7 +11,7 @@ ChatLuna 事件通过 Cordis 的 `ctx.on()` 订阅。关于分发方式和聊天
 
 事件名决定监听器的参数和返回类型。以下示例为每轮对话的第一条普通回复添加前缀。
 
-```ts
+```ts twoslash
 import type { Context } from 'cordis'
 import type {} from '@chatluna/chat'
 import { h } from '@satorijs/core'
@@ -24,6 +24,8 @@ export function apply(ctx: Context) {
 ```
 
 这里的 `reply.index` 是回复在当前回合中的序号。监听器修改的是拆分前的普通回复。逐个处理实际投递的片段时，使用 [`chat/before-send`](./chat-events#chat-before-send)。
+
+有些事件不携带参数。例如，在 [`ctx.on('presets/change', listener)`](./runtime-events#presets-change) 中，`listener` 只会收到预设目录发生变化的通知。要取得最新的预设列表，可以在回调中调用 `ctx.chatluna.presets.list()`。
 
 ## 消息处理 {#chat}
 

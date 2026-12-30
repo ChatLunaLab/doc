@@ -5,12 +5,15 @@
 
 - [代理实例](./agent)
 - [会话管理](/architecture/conversations)
-- [运行时类型声明](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/conversations/core/src/live.ts)
+- [运行时类型声明](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/conversations/core/src/live.ts)
 :::
 
 [会话服务](./conversations)通过 `ctx.conversations.open()` 将当前日志关联到一个代理实例。返回的 `LiveConversation` 包含运行记录 `record` 和正在使用的 `agent`。
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type { LiveRecord } from '@chatluna/conversations'
+// ---cut---
 interface LiveConversation {
   readonly record: LiveRecord
   readonly agent: Agent
@@ -21,8 +24,13 @@ interface LiveConversation {
 
 打开会话并挂载执行引擎。同一个会话键已经指向另一份日志时，服务会先释放原来的活跃实例。归档的会话需要先恢复。
 
-```ts
+```ts twoslash
+import type { LiveConversation, OpenInput } from '@chatluna/conversations'
+interface ConversationsService {
+// ---cut---
 open(input: OpenInput): Promise<LiveConversation>
+// ---cut-after---
+}
 ```
 
 **必填参数**
@@ -43,14 +51,26 @@ open(input: OpenInput): Promise<LiveConversation>
 
 通过会话键读取活跃实例，或用 `session()` 直接按日志 ID 查找。日志已经存在但代理尚未运行时，返回 `undefined`。
 
-```ts
+```ts twoslash
+import type { LiveConversation } from '@chatluna/conversations'
+interface ConversationsService {
+// ---cut---
 live(key: string): LiveConversation | undefined
 session(sessionId: string): LiveConversation | undefined
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@chatluna/conversations'
+import type { Session } from '@satorijs/core'
+import type { Context } from 'cordis'
+declare const session: Session
+declare const ctx: Context
+// ---cut---
 const live = ctx.conversations.live(session.conversation.key)
 if (live) {
   const { engineId, sessionId } = live.record
@@ -62,13 +82,20 @@ if (live) {
 
 按 `lastActiveAt` 从新到旧列出活跃记录。查询包含已释放实例的历史时，使用 [ctx.conversations.history()](./conversations#history)。
 
-```ts
+```ts twoslash
+import type { LiveRecord } from '@chatluna/conversations'
+interface ConversationsService {
+// ---cut---
 lives(): readonly LiveRecord[]
+// ---cut-after---
+}
 ```
 
 **记录类型**
 
-```ts
+```ts twoslash
+import type { SessionId } from '@chatluna/symbol'
+// ---cut---
 interface LiveRecord {
   sessionId: SessionId
   conversationKey?: string
@@ -84,6 +111,10 @@ interface LiveRecord {
 
 按日志 ID 释放活跃实例。会话服务保留持久化记录，后续可以重新打开日志。默认在空闲 10 分钟后允许回收。关闭空闲回收后，活跃实例仍受数量上限约束。
 
-```ts
+```ts twoslash
+interface ConversationsService {
+// ---cut---
 release(sessionId: string): Promise<void>
+// ---cut-after---
+}
 ```

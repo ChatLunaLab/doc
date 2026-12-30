@@ -11,7 +11,7 @@
 
 `ctx.chat` 按会话调度输入，并将回复投递到指定路由。本页的 `Session` 指[平台事件对象](./platform-session)。
 
-**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/service.ts)
+**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/service.ts)
 
 ## ctx.chat.receive() {#receive}
 
@@ -19,13 +19,25 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatDispatchReceipt } from '@chatluna/chat'
+import type { Session } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 receive(session: Session): Promise<boolean>
 submit(
   session: Session,
   validate?: () => Promise<void>
 ): Promise<ChatDispatchReceipt | undefined>
+// ---cut-after---
+}
 ```
+
+`submit()` 返回的 `id` 标识这条输入。`state` 可以是以下几个值。
+
+- `accepted`、`merged` 和 `queued` 分别表示已接收、并入当前回合和排队等待。详见 [Agent 的输入队列](./agent#receive)。
+- `cancelled` 表示已写入的输入被标记为取消。
+- `aside` 表示[旁路提问](#ask-aside)已接管本次请求。回复信息在 `aside` 字段中。
 
 `receive()` 将回执转换为布尔值。没有回执时返回 `false`。若回执状态为 `queued`，仅当该消息已标记为写入时返回 `true`。要获取最终回复，请监听[聊天事件](./chat-events)。
 
@@ -35,16 +47,27 @@ submit(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Session, h } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 normalize(session: Session): Promise<{ elements: h[]; blocked: boolean }>
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.sanitizeElements() {#sanitize-elements}
 
 同步派发 [`chat/sanitize-elements`](./chat-events#chat-sanitize-elements)，返回处理后的元素。适用于从平台取得的引用内容、历史消息和编辑后的消息。
 
-```ts
+```ts twoslash
+import type { RouteIdentity } from '@chatluna/satori'
+import type { Session, h } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 sanitizeElements(elements: readonly h[], target: RouteIdentity | Session, routeId?: string): readonly h[]
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.canSpeak() {#can-speak}
@@ -53,8 +76,13 @@ sanitizeElements(elements: readonly h[], target: RouteIdentity | Session, routeI
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatSpeakCheck } from '@chatluna/chat'
+interface ChatService {
+// ---cut---
 canSpeak(context: ChatSpeakCheck): Promise<boolean | string>
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.decider() {#decider}
@@ -63,12 +91,20 @@ canSpeak(context: ChatSpeakCheck): Promise<boolean | string>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ActivationDecider, ActivationPolicy } from '@chatluna/chat'
+import type { Session } from '@satorijs/core'
+import type { Context, Disposable } from 'cordis'
+type ActivationDeciderEntry = ReturnType<Context['chat']['activationDeciders']>[number]
+interface ChatService {
+// ---cut---
 decider<C>(id: string, decider: ActivationDecider<C>): Disposable
 activationDeciders(): readonly ActivationDeciderEntry[]
 isDeciderEnabled(session: Session, id: string): boolean
 onDecidersChange(listener: () => void): Disposable
 activationPolicy(policy: ActivationPolicy): Disposable
+// ---cut-after---
+}
 ```
 
 `isDeciderEnabled()` 查询当前会话是否启用指定判断器。`onDecidersChange()` 订阅注册项的变化。要参与判断策略的选择，可以使用 `activationPolicy()`。
@@ -79,8 +115,14 @@ activationPolicy(policy: ActivationPolicy): Disposable
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Decision } from '@chatluna/chat'
+import type { Session } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 dispatch(session: Session, decision?: Decision): Promise<boolean>
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.steer() {#steer}
@@ -89,9 +131,16 @@ dispatch(session: Session, decision?: Decision): Promise<boolean>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type { WakeOptions, WakeTarget } from '@chatluna/chat'
+import type { ChatMessage } from '@chatluna/message'
+interface ChatService {
+// ---cut---
 steer(agent: Agent, message: ChatMessage): Promise<void>
 wake(target: WakeTarget, options: WakeOptions): Promise<void>
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.askAside() {#ask-aside}
@@ -100,12 +149,18 @@ wake(target: WakeTarget, options: WakeOptions): Promise<void>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatAsideReply } from '@chatluna/chat'
+import type { Session } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 canAskAside(session: Session): Promise<boolean>
 askAside(
   session: Session,
   question: string
 ): Promise<ChatAsideReply | undefined>
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.stop() {#stop}
@@ -114,8 +169,13 @@ askAside(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+interface ChatService {
+// ---cut---
 stop(agent: Agent, actor?: { route: string; user: string }): Promise<void>
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.reset() {#reset}
@@ -124,7 +184,12 @@ stop(agent: Agent, actor?: { route: string; user: string }): Promise<void>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatResetOptions } from '@chatluna/chat'
+import type { SessionId } from '@chatluna/symbol'
+import type { Session } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 reset(
   conversationKey: string,
   options?: ChatResetOptions
@@ -133,19 +198,28 @@ fork(
   session: Session,
   options?: { at?: number; title?: string }
 ): Promise<SessionId>
+// ---cut-after---
+}
 ```
 
 **详细信息**
 
 `reset()` 在同一个会话中串行执行。传入 `{ clean: true }` 时，新日志会记录切换时间，之后补齐平台历史时会跳过这个时间点以前的消息。切换完成后会触发 [`chat/reset`](./chat-events#chat-reset)。
 
-在 `2.0.0-alpha.2` 之后的开发版中，[`options.reason`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/chat/core/src/types.ts#L504) 可以是 `'manual'` 或 `'idle'`，默认为 `'manual'`。要配置自动切换，请设置 [`chat.session.idleReset`](./defaults#chat-session)。
+[`options.reason`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts#L496) 可以是 `'manual'` 或 `'idle'`，默认为 `'manual'`。要配置自动切换，请设置 [`chat.session.idleReset`](./defaults#chat-session)。
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@cordisjs/logger'
+import type { Session } from '@satorijs/core'
+import type { Context } from 'cordis'
+declare const session: Session
+declare const ctx: Context
+// ---cut---
 const { previous, current } = await ctx.chat.reset(session.conversation.key)
-ctx.logger.info('%s -> %s', previous, current)
+ctx.std.logger.info('%s -> %s', previous, current)
 ```
 
 ## ctx.chat.platform() {#platform}
@@ -154,12 +228,17 @@ ctx.logger.info('%s -> %s', previous, current)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Component, Disposable } from 'cordis'
+interface ChatService {
+// ---cut---
 platform<T>(
   platforms: string | string[],
-  plugin: Plugin<T>,
+  plugin: Component<T>,
   ...args: undefined extends T ? [config?: T] : [config: T]
 ): Disposable
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.capabilities() {#capabilities}
@@ -168,8 +247,14 @@ platform<T>(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { DeliveryCapabilities } from '@chatluna/chat'
+import type { ConversationRoute } from '@chatluna/protocol'
+interface ChatService {
+// ---cut---
 capabilities(route: ConversationRoute): DeliveryCapabilities
+// ---cut-after---
+}
 ```
 
 ## ctx.chat.send() {#send}
@@ -178,19 +263,84 @@ capabilities(route: ConversationRoute): DeliveryCapabilities
 
 **类型**
 
-```ts
+```ts twoslash
+import type { DeliverSendOptions, DeliverSendResult } from '@chatluna/chat'
+import type { ConversationRoute } from '@chatluna/protocol'
+import type { Fragment } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 send(
   route: ConversationRoute,
   content: Fragment,
   options?: DeliverSendOptions
 ): Promise<DeliverSendResult>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type { Session } from '@satorijs/core'
+import type { Context } from 'cordis'
+declare const session: Session
+declare const ctx: Context
+// ---cut---
 await ctx.chat.send(session.route, '处理完成。')
 ```
+
+## ctx.chat.onStreamReply() {#on-stream-reply}
+
+监听流式主回复的首次可见输出或最终编辑。回调按注册顺序执行，返回的函数用于取消订阅。插件卸载时，订阅会自动取消。
+
+```ts twoslash
+import type { StreamReplyListener } from '@chatluna/chat'
+import type { Disposable } from 'cordis'
+interface ChatService {
+// ---cut---
+onStreamReply(listener: StreamReplyListener): Disposable
+// ---cut-after---
+}
+```
+
+**示例**
+
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/chat'
+declare const ctx: Context
+// ---cut---
+ctx.chat.onStreamReply(event => {
+  if (event.isCompletion) {
+    console.log(event.routeId, event.messageId, event.deliveredAt)
+  }
+})
+```
+
+`event.elements` 是本次投递的消息元素。`messageId` 取决于平台是否返回了消息 ID。需要记录每次普通发送时，请监听 [`chat/sent`](./chat-events#chat-sent)。
+
+## ctx.chat.deliveryOf() {#delivery-of}
+
+等待指定回合的回复队列处理完毕，返回该回合的投递结果。`sessionId` 是会话日志 ID，`turn` 是回合号。
+
+```ts twoslash
+import type { ChatTurnDelivery } from '@chatluna/chat'
+interface ChatService {
+// ---cut---
+deliveryOf(sessionId: string, turn: number): Promise<ChatTurnDelivery | undefined>
+drain(sessionId: string): Promise<number | undefined>
+// ---cut-after---
+}
+```
+
+- `sent` 是确认发送成功的消息条数。进度提示单独处理。
+- `failed` 表示投递过程中是否出现发送失败。
+- `actions` 列出本轮执行的动作，`hidden` 保存状态、思考等隐藏元素。
+
+没有挂载渲染器时，`deliveryOf()` 返回 `undefined`。渲染器记录的是当前回合，传入其他回合号会得到条数为 0 的空结果。在 [`agent/after-turn`](./agent-events#agent-after-turn) 中读取本轮结果的例子见[伪装引擎](/architecture/character#settlement)。
+
+`drain()` 则返回自上一次调用以来成功发送的消息条数，并清空计数。调用 `deliveryOf()` 不会消耗这个计数。
 
 ## ctx.chat.edit() {#edit}
 
@@ -198,7 +348,11 @@ await ctx.chat.send(session.route, '处理完成。')
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ConversationRoute } from '@chatluna/protocol'
+import type { Fragment } from '@satorijs/core'
+interface ChatService {
+// ---cut---
 edit(
   route: ConversationRoute,
   messageId: string,
@@ -209,4 +363,6 @@ recall(
   messageId: string,
   options?: { notice?: boolean }
 ): Promise<void>
+// ---cut-after---
+}
 ```

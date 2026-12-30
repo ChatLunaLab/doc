@@ -16,7 +16,7 @@ flowchart TD
 
 `packages/desktop/core` 定义实例、运行时选择、控制消息和深度链接等共享契约。`packages/apps/desktop/app` 包含 Electron 主进程和预加载脚本。`packages/apps/desktop/bridge` 随受管实例加载，负责向主进程报告状态。`packages/desktop/webui` 为网页控制台提供桌面端专用设置。
 
-主进程在 `app.whenReady()` 后创建自己的 Cordis 上下文。它先挂载启动器、实例注册表、Node.js 运行时和控制通道服务，再依次挂载实例服务与窗口服务。托盘、IPC、深度链接等插件就绪后才打开窗口。
+主进程在 `app.whenReady()` 后通过 `installNamespace(new Context())` 创建独立的 Cordis 上下文。它先挂载日志、启动器和目录迁移插件，再依次加载实例注册表、Node.js 运行时和控制通道服务。`await ctx.use(DesktopInstances)` 和 `await ctx.use(DesktopWindow)` 分别取得实例服务和窗口服务。托盘、IPC、深度链接等插件就绪后才打开窗口。
 
 ## 实例的连接方式 {#instances}
 
@@ -40,4 +40,4 @@ flowchart TD
 
 `chatluna://open/<instanceId>/…` 用于打开已登记实例中的页面。解析器检查协议、主机和实例 ID，并拒绝包含内嵌凭据或令牌类查询参数的链接。退出应用时，主进程还会汇总受管实例报告的活跃任务数，供用户确认是否中止运行。
 
-源码见[桌面启动入口](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/app/src/main/index.ts)、[窗口管理](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/app/src/main/services/window.ts)、[IPC](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/app/src/main/plugins/ipc.ts)和[深度链接](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/desktop/core/src/deep-link.ts)。
+源码见[桌面启动入口](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/apps/desktop/app/src/main/index.ts)、[窗口管理](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/apps/desktop/app/src/main/services/window.ts)、[IPC](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/apps/desktop/app/src/main/plugins/ipc.ts)和[深度链接](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/desktop/core/src/deep-link.ts)。

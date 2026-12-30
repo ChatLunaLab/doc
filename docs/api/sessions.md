@@ -1,13 +1,17 @@
 # 会话存储服务 {#sessions}
 
 :::info 参考
-`ctx.sessions` 由 [`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/service.ts) 提供。
+`ctx.sessions` 由 [`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/service.ts) 提供。
 
 - [会话运行时](./conversation-runtime)
 - [持久化存储](/architecture/storage)
 :::
 
-会话存储服务按 ID 创建、打开和查询[会话日志](./session)。显式传入的 `store` 优先于 `ctx.session_store`。没有注册存储后端时，日志保存在进程内存中。
+会话存储服务按 ID 创建、打开和查询[会话日志](./session)。显式传入的 `store` 优先于 `ctx.chatluna.session_store`。没有注册存储后端时，日志保存在进程内存中。
+
+## ctx.chatluna.session_store {#store}
+
+`@chatluna/session` 在上下文中声明了可选的 `chatluna:session_store` 服务。[数据库存储插件](/architecture/storage)提供了它的默认实现。插件通常只需要使用 `ctx.sessions` 读写会话。需要指定后端时，可以将实现了 `SessionStore` 的对象传给 `view()`、`head()` 等方法。
 
 ## ctx.sessions.view() {#view}
 
@@ -15,17 +19,30 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ReadonlySession, SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 view(
   id: SessionId | string,
   store?: SessionStore
 ): Promise<ReadonlySession | undefined>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+import type { Context } from 'cordis'
+declare const id: SessionId
+declare const ctx: Context
+// ---cut---
 const log = await ctx.sessions.view(id)
+//    ^?
 const recent = await log?.read({ kind: 'message', last: 10 })
 ```
 
@@ -35,36 +52,52 @@ const recent = await log?.read({ kind: 'message', last: 10 })
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SessionHead, SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 head(
   id: SessionId | string,
   store?: SessionStore
 ): Promise<SessionHead | undefined>
+// ---cut-after---
+}
 ```
 
 ## ctx.sessions.getLocal() {#get-local}
 
 按日志 ID 读取[会话局部数据](./session#local)。即使代理已被回收，也可以直接查询。日志不存在、没有写入该键或已删除时返回 `undefined`。
 
-```ts
+```ts twoslash
+import type { SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 getLocal<T = unknown>(
   id: SessionId | string,
   key: string,
   store?: SessionStore
 ): Promise<T | undefined>
+// ---cut-after---
+}
 ```
 
 ## ctx.sessions.appendMark() {#append-mark}
 
-:::info 开发版
-本节的[三个写入方法](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/session/core/src/service.ts)在 `2.0.0-alpha.2` 之后加入。已打开的会话仍然通过 [`session.mark()`](./session#mark) 或 `session.write()` 写入。
+:::info 写入已关闭的会话
+本节的[三个写入方法](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/service.ts)可以在会话关闭时使用。已打开的会话仍然通过 [`session.mark()`](./session#mark) 或 `session.write()` 写入。
 :::
 
 向一份已存在且当前没有打开的会话日志追加标记。只读取日志头就可以确定新标记的序号，无需加载整段历史。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MarkEntry, MarkName, Marks, QueuedInput, SessionEntryInput, SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 appendMark<K extends MarkName>(
   id: SessionId | string,
   name: K,
@@ -83,6 +116,8 @@ enqueueCold(
   input: QueuedInput,
   options?: { time?: number; store?: SessionStore }
 ): Promise<MarkEntry<'agent/input-enqueued'> | undefined>
+// ---cut-after---
+}
 ```
 
 **详细信息**
@@ -95,7 +130,11 @@ enqueueCold(
 
 `batchHeaders()` 批量查询日志头。`batchLatestMark()` 返回每份日志中指定名称的最后一个标记。结果以日志 ID 为键。存储后端没有实现对应批量接口时，方法返回 `undefined`，调用方可以改用逐条查询。
 
-```ts
+```ts twoslash
+import type { MarkEntry, MarkName, SessionHeader, SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 batchHeaders(
   ids: readonly (SessionId | string)[],
   store?: SessionStore
@@ -105,6 +144,8 @@ batchLatestMark<K extends MarkName>(
   name: K,
   store?: SessionStore
 ): Promise<ReadonlyMap<string, MarkEntry<K>> | undefined>
+// ---cut-after---
+}
 ```
 
 ## ctx.sessions.open() {#open}
@@ -113,7 +154,11 @@ batchLatestMark<K extends MarkName>(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Session, SessionOpenOptions, SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 open(
   id: SessionId | string,
   options?: SessionOpenOptions
@@ -122,6 +167,8 @@ openExisting(
   id: SessionId | string,
   store?: SessionStore
 ): Promise<Session | undefined>
+// ---cut-after---
+}
 ```
 
 ## ctx.sessions.create() {#create}
@@ -130,16 +177,26 @@ openExisting(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Session, SessionOpenOptions } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 create(
   id?: SessionId | string,
   options?: SessionOpenOptions
 ): Promise<Session>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/session'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const log = await ctx.sessions.create()
 const header = await ctx.sessions.head(log.id)
 ```
@@ -150,17 +207,28 @@ const header = await ctx.sessions.head(log.id)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Session, SessionBranchOptions, SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 branch(
   source: Session | SessionId | string,
   at?: number,
   options?: SessionBranchOptions & { store?: SessionStore }
 ): Promise<Session>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type { Session } from '@chatluna/session'
+import type { Context } from 'cordis'
+declare const log: Session
+declare const ctx: Context
+// ---cut---
 const child = await ctx.sessions.branch(log, 0)
 ```
 
@@ -170,11 +238,19 @@ const child = await ctx.sessions.branch(log, 0)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Schema } from '@chatluna/schema'
+import type { MarkEntry, MarkName, Marks } from '@chatluna/session'
+import type { Disposable } from 'cordis'
+interface SessionsService {
+// ---cut---
 define<K extends MarkName>(name: K, schema: Schema<Marks[K]>): Disposable
 define(name: string, schema: Schema<unknown>): Disposable
 retain(name: string, options?: RetainOptions): Disposable
 
+// ---cut-start---
+}
+// ---cut-end---
 interface RetainOptions {
   readonly latest?: true | ((entry: MarkEntry) => string | undefined)
 }
@@ -190,12 +266,18 @@ interface RetainOptions {
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SessionHeader, SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 list(options?: {
   parent?: SessionId
   limit?: number
   store?: SessionStore
 }): Promise<readonly SessionHeader[]>
+// ---cut-after---
+}
 ```
 
 ## ctx.sessions.updateTitle() {#update-title}
@@ -204,11 +286,17 @@ list(options?: {
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SessionStore } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+interface SessionsService {
+// ---cut---
 updateTitle(
   id: SessionId | string,
   title: string,
   store?: SessionStore
 ): Promise<boolean>
 delete(id: SessionId | string, store?: SessionStore): Promise<boolean>
+// ---cut-after---
+}
 ```

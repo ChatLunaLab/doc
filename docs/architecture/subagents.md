@@ -1,6 +1,6 @@
 # 子代理 {#subagents}
 
-`ctx.subagents` 管理委派任务。一次委派由任务内容、执行配置 (`profile`)、父 Agent 和运行选项组成。内置后端创建独立的 Agent 和会话日志，外部后端则把任务交给对应的执行程序。
+`ctx.chatluna.subagents` 管理委派任务。一次委派由任务内容、执行配置 (`profile`)、父 Agent 和运行选项组成。内置后端创建独立的 Agent 和会话日志，外部后端则把任务交给对应的执行程序。
 
 ```mermaid
 flowchart TD
@@ -48,4 +48,4 @@ flowchart TD
 
 子任务的执行环境和身份从委派信息中解析。父级来源会记录在权限上下文里，后续工具仍按[当前调用主体](./permissions#principal)授权。
 
-源码见[子代理服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/subagent/subagent/src/service.ts)、[运行配置](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/subagent/subagent/src/types.ts)、[子代理创建](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/subagent/subagent/src/spawn.ts)和[外部后端](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/subagent/subagent/src/external.ts)。
+源码见[子代理服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/service.ts)、[运行配置](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/types.ts)、[子代理创建](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/spawn.ts)和[外部后端](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/external.ts)。

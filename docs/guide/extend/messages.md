@@ -14,7 +14,7 @@ ChatLuna 使用 Satori 的会话对象和消息元素。关于通用消息字段
 
 `chat/before-receive` 事件的参数是一个 Satori `Session` 对象，包含发送者、频道和消息内容等信息。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/chat'
 
@@ -36,7 +36,11 @@ export function apply(ctx: Context) {
 
 监听器返回字符串时，聊天服务会将返回值作为新的输入。例如，可以把以「校对：」开头的消息展开为完整的校对请求。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.on('chat/before-receive', (session) => {
   const prefix = '校对：'
   if (!session.content?.startsWith(prefix)) return undefined
@@ -50,7 +54,11 @@ ctx.on('chat/before-receive', (session) => {
 
 一条回复可能拆成多条平台消息。要给本轮的第一条普通回复添加一次前缀，可以在拆分前修改 `reply.content`。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 import { h } from '@satorijs/core'
 
 ctx.on('chat/before-reply', (reply) => {
@@ -62,11 +70,16 @@ ctx.on('chat/before-reply', (reply) => {
 
 `chat/before-reply` 处理的是尚未拆分的模型回复。`index` 从 `0` 开始，表示这条回复在当前回合中的位置。已经显示出来的流式片段、后续编辑以及插件自己发送的消息会走其他路径。
 
-要逐个处理发送或编辑的消息片段，可以监听 `chat/before-send`。
+要逐个处理发送或编辑的消息片段，可以监听 `chat/before-send`。下面的例子会输出调试日志，请先引入 `@cordisjs/logger` 的类型，并在 `inject` 中加入 `std:logger`。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@cordisjs/logger'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.on('chat/before-send', async (payload, next) => {
-  ctx.logger.debug('%s on %s', payload.kind, payload.session.platform)
+  ctx.std.logger.debug('%s on %s', payload.kind, payload.session.platform)
   return next()
 })
 ```
@@ -81,10 +94,15 @@ ctx.on('chat/before-send', async (payload, next) => {
 
 如果要记录平台最终分配的消息 ID，可以监听 `chat/sent`。例如，下面的插件只记录指令回复。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@cordisjs/logger'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.on('chat/sent', ({ source, command, routeId, messageIds }) => {
   if (source !== 'command') return
-  ctx.logger.debug('%s %s %s', routeId, command, messageIds.join(', '))
+  ctx.std.logger.debug('%s %s %s', routeId, command, messageIds.join(', '))
 })
 ```
 

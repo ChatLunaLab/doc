@@ -6,9 +6,9 @@
 
 一个词有草稿和已发布两个版本。例如，编辑修改了草稿中的「朔」，读者仍然应该查到已经发布的释义。我们用 `edition` 和 `word` 一起确定一条记录。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
-import type {} from '@cordisjs/plugin-database'
+import type {} from '@cordisjs/database'
 
 interface Entry {
   edition: string
@@ -17,7 +17,7 @@ interface Entry {
   updatedAt: number
 }
 
-declare module '@cordisjs/plugin-database' {
+declare module '@cordisjs/database' {
   interface Tables {
     club_dictionary: Entry
   }
@@ -44,7 +44,24 @@ export function apply(ctx: Context) {
 
 把下面的函数放在 `apply` 中，就可以在[修改词条的工具](./tool-permissions#permission-target)里调用它。工具也在这个插件中注册时，记得把 `tools` 加入 `inject`。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/database'
+
+interface Entry {
+  edition: string
+  word: string
+  meaning: string
+  updatedAt: number
+}
+
+declare module '@cordisjs/database' {
+  interface Tables {
+    club_dictionary: Entry
+  }
+}
+declare const ctx: Context
+// ---cut---
 async function saveEntry(edition: string, word: string, meaning: string) {
   await ctx.database.upsert('club_dictionary', [
     { edition, word, meaning, updatedAt: Date.now() }
@@ -60,7 +77,24 @@ async function saveEntry(edition: string, word: string, meaning: string) {
 
 普通读者只能查到已经发布的词条。因此，查词工具可以把版本固定下来。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/database'
+
+interface Entry {
+  edition: string
+  word: string
+  meaning: string
+  updatedAt: number
+}
+
+declare module '@cordisjs/database' {
+  interface Tables {
+    club_dictionary: Entry
+  }
+}
+declare const ctx: Context
+// ---cut---
 async function lookup(word: string) {
   const [entry] = await ctx.database.get('club_dictionary', {
     edition: 'published', word
@@ -73,8 +107,26 @@ async function lookup(word: string) {
 
 如果想在控制台中列出最近修改的十条草稿，可以使用查询构造器。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/database'
+
+interface Entry {
+  edition: string
+  word: string
+  meaning: string
+  updatedAt: number
+}
+
+declare module '@cordisjs/database' {
+  interface Tables {
+    club_dictionary: Entry
+  }
+}
+declare const ctx: Context
+// ---cut---
 const recent = await ctx.database
+//    ^?
   .select('club_dictionary', { edition: 'draft' })
   .orderBy('updatedAt', 'desc')
   .limit(10)
@@ -85,7 +137,24 @@ const recent = await ctx.database
 
 ## 删除 {#removing}
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/database'
+
+interface Entry {
+  edition: string
+  word: string
+  meaning: string
+  updatedAt: number
+}
+
+declare module '@cordisjs/database' {
+  interface Tables {
+    club_dictionary: Entry
+  }
+}
+declare const ctx: Context
+// ---cut---
 await ctx.database.remove('club_dictionary', { edition: 'draft', word: '朔' })
 ```
 

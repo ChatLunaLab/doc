@@ -32,17 +32,27 @@ flowchart TD
 
 启用 `tool-search` 后，默认的 `crowded` 策略根据工具声明占用的 token 数决定是否需要推迟加载。其核心计算可以简化为以下形式。
 
-```ts
+```ts twoslash
+import { ToolDefinition, resolveToolSpec } from '@chatluna/tool'
+import type {} from '@chatluna/tool-search'
+import { estimateTokens } from '@chatluna/utils'
+import type { Context } from 'cordis'
+declare const definitions: readonly ToolDefinition[]
+declare const owner: object
+declare const policy: 'crowded' | 'allowlist'
+const threshold = 12_000
+declare const ctx: Context
+// ---cut---
 const totalTokens = definitions
-  .filter(definition => !isSearchTool(definition.name))
+  .filter(definition => !ctx.chatluna.tool_search.isSearchTool(definition.name))
   .reduce((sum, definition) => {
     return sum + estimateTokens(JSON.stringify(resolveToolSpec(definition, owner)))
   }, 0)
 
-const crowded = totalTokens > threshold
+const crowded = policy === 'crowded' && totalTokens > threshold
 ```
 
-`2.0.0-alpha.2` 的默认阈值为 5,000 个 token，后续开发版改为 12,000。参数构型越复杂，工具声明占用的空间通常就越大。超过阈值后，插件还会根据常驻列表、延迟列表和 `traits.deferred` 等选项逐项决定[加载方式](/api/tool-search#explain-loading)。
+默认阈值为 12,000 个 token。参数构型越复杂，工具声明占用的空间通常就越大。超过阈值后，插件还会根据常驻列表、延迟列表和 `traits.deferred` 等选项逐项决定[加载方式](/api/tool-search#explain-loading)。
 
 延迟加载的前提是模型仍有途径找到并调用该工具。一般的工具调用模式下，需要提供 `tool_search`。支持原生延迟工具的模型可以取得工具引用，其他模型还需要 `tool_invoke` 代为调用。代码模式则检查 `run_code` 是否可用。缺少相应入口时，搜索插件会放弃这项优化。
 
@@ -50,7 +60,7 @@ const crowded = totalTokens > threshold
 
 ### 按需加载的工具列表 {#deferred-catalog}
 
-在 `2.0.0-alpha.2` 中，Agent 通过一条带有 `[tool update]` 的消息告诉模型还有哪些工具可用。后续开发版在生成工具声明时，将这些工具[按名称排序](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/agent/core/src/loop/tools.ts#L392)，写入系统提示词末尾的 `<deferred-tools>`。如果提供商使用分段的系统提示词，这份列表会单独占用最后一段。
+生成工具声明时，运行时会把按需加载的工具[按名称排序](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/tools.ts#L393)，写入系统提示词末尾的 `<deferred-tools>`。如果提供商使用分段的系统提示词，这份列表会单独占用最后一段。
 
 列表中的每一项包含工具名和描述的首行，描述最多保留 80 个字符。列表超过 8,000 个字符时只列出名称。如果名称列表仍超过 24,000 个字符，剩余工具可以通过 `tool_search` 或代码模式下的 `tools.list()` 查找。
 
@@ -78,4 +88,4 @@ const crowded = totalTokens > threshold
 
 `Promise.all()` 按原始调用顺序返回一批结果，但每个调用完成时，`onSettled` 就能把它的工具消息和附带通知写进[会话日志](./session)。因此历史里的写入顺序可以与请求顺序不同。配对时使用 `toolCallId`。
 
-相关源码见[步骤的工具列表](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/tools.ts)、[延迟加载](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/tool/tool-search/src/index.ts)、[工具运行时](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/tool/core/src/run.ts)和[调度器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/tool/core/src/schedule.ts)。
+相关源码见[步骤的工具列表](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/tools.ts)、[延迟加载](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/tool/tool-search/src/index.ts)、[工具运行时](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/tool/core/src/run.ts)和[调度器](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/tool/core/src/schedule.ts)。

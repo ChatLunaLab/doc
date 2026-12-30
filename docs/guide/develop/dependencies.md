@@ -1,6 +1,6 @@
 # 跨插件依赖 {#plugin-dependencies}
 
-在[服务注入](../plugin/service#conditional-injection)一节中，问候服务和使用它的指令都在同一个插件里。把问候服务单独发布后，其他插件也能通过 `ctx.greeter` 使用它。
+在[服务注入](../plugin/service#conditional-injection)一节中，问候服务和使用它的指令都在同一个插件里。把问候服务单独发布后，其他插件也能通过 `ctx.chatluna.greeter` 使用它。
 
 下面我们来创建两个插件。`greeter` 提供问候服务，`welcome` 使用这个服务注册一条 `/welcome` 指令。
 
@@ -9,24 +9,26 @@ yarn chatluna new plugin greeter --dir .
 yarn chatluna new plugin welcome --dir .
 ```
 
-如果你试过前面的例子，请先将 `hello` 恢复为[只注册指令的版本](./first-plugin#adding-configuration)，以免同一个实例注册两次 `greeter` 服务。
+如果你试过前面的例子，请先将 `hello` 恢复为[只注册指令的版本](./first-plugin#adding-configuration)，以免同一个实例注册两次 `chatluna:greeter` 服务。
 
 ## 导出服务 {#exporting-a-service}
 
 把问候服务移到 `greeter` 的入口文件中。Cordis 可以直接加载一个导出服务类的插件。
 
-```ts [external/greeter/src/index.ts]
+```ts twoslash [external/greeter/src/index.ts]
 import { Service, type Context } from 'cordis'
+
+export type {} from 'chatluna/namespace'
 
 declare module 'cordis' {
   interface Context {
-    greeter: Greeter
+    'chatluna:greeter': Greeter
   }
 }
 
 export default class Greeter extends Service {
   constructor(ctx: Context) {
-    super(ctx, 'greeter')
+    super(ctx, 'chatluna:greeter')
   }
 
   greet(target: string) {
@@ -41,33 +43,55 @@ export default class Greeter extends Service {
 {
   "version": "0.1.0",
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.2",
-    "cordis": "^4.0.0-rc.12"
+    "chatluna": "^2.0.0-alpha.3",
+    "cordis": "^4.0.0-rc.16"
   },
   "cordis": {
     "description": { "zh": "提供问候服务。" },
-    "service": { "implements": ["greeter"] }
+    "service": { "implements": ["chatluna:greeter"] }
   }
 }
 ```
 
-这里的 `greeter` 和传给 `super()` 的名字相同。插件市场可以在安装前读取这份声明，了解哪个插件能提供 `greeter` 服务。
+这里的 `chatluna:greeter` 和传给 `super()` 的服务名相同。插件市场通过这份声明查找提供问候服务的插件。
 
 ## 从另一个包引入类型 {#importing-types}
 
 接下来，在 `welcome` 中使用问候服务。
 
-```ts{3,6} [external/welcome/src/index.ts]
+```ts{3,6} twoslash [external/welcome/src/index.ts]
+// @filename: node_modules/chatluna-plugin-greeter/index.ts
+import { Service, type Context } from 'cordis'
+
+export type {} from 'chatluna/namespace'
+
+declare module 'cordis' {
+  interface Context {
+    'chatluna:greeter': Greeter
+  }
+}
+
+export default class Greeter extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'chatluna:greeter')
+  }
+
+  greet(target: string) {
+    return '你好，' + target + '！'
+  }
+}
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 import type {} from 'chatluna-plugin-greeter'
 
 export const name = 'welcome'
-export const inject = ['koishi', 'greeter']
+export const inject = ['koishi', 'chatluna:greeter']
 
 export function apply(ctx: Context) {
   ctx.command('welcome', '欢迎新成员')
-    .action(() => ctx.greeter.greet('新朋友'))
+    .action(() => ctx.chatluna.greeter.greet('新朋友'))
 }
 ```
 
@@ -80,18 +104,18 @@ export function apply(ctx: Context) {
 ```json{5,9,14} [external/welcome/package.json]
 {
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.2",
-    "cordis": "^4.0.0-rc.12",
+    "chatluna": "^2.0.0-alpha.3",
+    "cordis": "^4.0.0-rc.16",
     "chatluna-plugin-greeter": "^0.1.0"
   },
   "devDependencies": {
-    "cordis": "^4.0.0-rc.12",
+    "cordis": "^4.0.0-rc.16",
     "chatluna-plugin-greeter": "workspace:*",
     "koishi": "npm:@koishijs/core@4.18.11",
     "typescript": "*"
   },
   "cordis": {
-    "service": { "required": ["koishi", "greeter"] }
+    "service": { "required": ["koishi", "chatluna:greeter"] }
   }
 }
 ```

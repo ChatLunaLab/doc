@@ -17,14 +17,21 @@ ChatLuna 使用 Cordis 加载插件。关于清单中的配置字段和运行时
 
 ```yaml [cordis.yml]
 - id: cli-cordis
-  name: '@cordisjs/plugin-cli-cordis'
+  name: '@cordisjs/cli-cordis'
   config:
     path: ./chatluna.yml
     daemon:
       enabled: false
+    prelude:
+      - name: chatluna/namespace
+      - name: '@cordisjs/logger-console'
+      - name: '@cordisjs/env'
+      - name: '@chatluna/runtime-koishi'
+      - name: '@chatluna/runtime-credentials'
+      - name: '@chatluna/runtime-dynamic/local'
 ```
 
-`prelude` 按顺序加载日志、环境变量、Koishi 兼容层、凭据服务和本地模块支持。实例进程由 ChatLuna 启动器监管，因此模板关闭加载器自己的守护进程。
+`prelude` 先加载 `chatluna/namespace` 注册 `ctx.chatluna`，再依次加载日志、环境变量、Koishi 兼容层、凭据服务和本地模块支持。实例进程由 ChatLuna 启动器监管，因此模板关闭加载器自己的守护进程。
 
 ## chatluna.yml {#plugin-tree}
 
@@ -32,10 +39,9 @@ ChatLuna 使用 Cordis 加载插件。关于清单中的配置字段和运行时
 
 ```yaml [chatluna.yml]
 - id: extensions
-  name: '@cordisjs/plugin-group'
-  group: true
+  name: '@cordisjs/group'
   label: 扩展
-  config:
+  config: !!raw
     - id: hello
       name: chatluna-plugin-hello
       config:
@@ -46,10 +52,12 @@ ChatLuna 使用 Cordis 加载插件。关于清单中的配置字段和运行时
 - `name`　加载的包名或模块路径。
 - `disabled`　设为 `true` 时跳过加载。
 - `label`　控制台中的显示名称。
-- `group`　标识分组节点。`bundle` 可标明该分组所属的插件包集合。
+- `bundle`　分组所属的[插件包](/guide/develop/bundles)的包名。
 - `config`　插件选项。默认值由对应的 [Schema](./schema) 提供。
 
-插件可以通过 [ctx.chatluna_config](./config) 修改清单。若配置需要按会话变化，应通过 [ctx.routing](./routing) 声明命名空间。
+`@cordisjs/group` 的 `config` 使用 `!!raw`，以便将子条目原样交给分组插件。在同一份清单中，分组下的 `hello` 仍由 `hello` 标识。通过 `@cordisjs/include` 加载其他文件时，子清单的条目 ID 带有[文件前缀](./config#entries)。
+
+插件可以通过 [ctx.chatluna.config](./config) 修改清单。若配置需要按会话变化，应通过 [ctx.chatluna.routing](./routing) 声明命名空间。
 
 ## 启动器目录 {#home}
 

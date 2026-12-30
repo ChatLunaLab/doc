@@ -6,8 +6,17 @@
 
 以下示例使用[问候插件](./routing#registering-settings)中的 `Greetings` 构型。只需在服务端声明一次命名空间。
 
-```ts
-ctx.routing.define('greetings', { schema: Greetings })
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/routing'
+import { Schema } from '@chatluna/schema'
+const Greetings = Schema.object({
+  greeting: Schema.string().default('你好'),
+  punctuation: Schema.enum(['！', '。']).default('！')
+})
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.routing.define('greetings', { schema: Greetings })
 ```
 
 省略 `ui.tab` 时，表单位于「对话设置 → 插件」中。控制台使用构型的根标签作为表单标题，默认顺序为 `100`。
@@ -30,8 +39,17 @@ ctx.routing.define('greetings', { schema: Greetings })
 
 设置 `ui.tab` 可以将整个表单移到已有的标签页。例如，将问候表单移到「回复」中，并将排列顺序设为 `30`。
 
-```ts{3}
-ctx.routing.define('greetings', {
+```ts{3} twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/routing'
+import { Schema } from '@chatluna/schema'
+const Greetings = Schema.object({
+  greeting: Schema.string().default('你好'),
+  punctuation: Schema.enum(['！', '。']).default('！')
+})
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.routing.define('greetings', {
   schema: Greetings,
   ui: { tab: 'rules.reply', order: 30 }
 })
@@ -43,16 +61,25 @@ ctx.routing.define('greetings', {
 
 ## 自定义标签页 {#tabs}
 
-`ctx.routing.tab()` 注册一个标签页。将多个命名空间的 `ui.tab` 设为同一个 ID，可以在该标签页中集中显示它们的表单。
+`ctx.chatluna.routing.tab()` 注册一个标签页。将多个命名空间的 `ui.tab` 设为同一个 ID，可以在该标签页中集中显示它们的表单。
 
-```ts{2,9}
-ctx.routing.tab({
+```ts{2,9} twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/routing'
+import { Schema } from '@chatluna/schema'
+const Greetings = Schema.object({
+  greeting: Schema.string().default('你好'),
+  punctuation: Schema.enum(['！', '。']).default('！')
+})
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.routing.tab({
   id: 'club',
   label: { zh: '社团', en: 'Club' },
   order: 55
 })
 
-ctx.routing.define('greetings', {
+ctx.chatluna.routing.define('greetings', {
   schema: Greetings,
   ui: { tab: 'club', order: 10 }
 })
@@ -62,29 +89,34 @@ ctx.routing.define('greetings', {
 
 ## 同一命名空间的多个视图 {#views}
 
-`ctx.routing.view()` 为已有的命名空间注册一个视图。每个视图可以使用不同的构型选取要编辑的字段。比如，在「回复」中编辑问候语，在「高级」中编辑句末标点。
+`ctx.chatluna.routing.view()` 为已有的命名空间注册一个视图。每个视图可以使用不同的构型选取要编辑的字段。比如，在「回复」中编辑问候语，在「高级」中编辑句末标点。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/routing'
+import { Schema } from '@chatluna/schema'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const greeting = Schema.string().default('你好').label('问候语')
 const punctuation = Schema.enum(['！', '。']).default('！').label('句末标点')
 
-ctx.routing.define('greetings', {
+ctx.chatluna.routing.define('greetings', {
   schema: Schema.object({ greeting, punctuation }),
   ui: { hidden: true }
 })
 
-ctx.routing.view('greetings', {
+ctx.chatluna.routing.view('greetings', {
   schema: Schema.object({ greeting }).label('问候'),
   ui: { tab: 'rules.reply', viewId: 'text' }
 })
 
-ctx.routing.view('greetings', {
+ctx.chatluna.routing.view('greetings', {
   schema: Schema.object({ punctuation }).label('问候格式'),
   ui: { tab: 'rules.advanced', viewId: 'format' }
 })
 ```
 
-这里的 `define()` 声明完整构型，`ui.hidden` 隐藏默认表单。两个 `view()` 复用相应的字段定义。修改任意视图后，插件仍通过 `ctx.routing.get(session, 'greetings')` 读取完整的配置。
+这里的 `define()` 声明完整构型，`ui.hidden` 隐藏默认表单。两个 `view()` 复用相应的字段定义。修改任意视图后，插件仍通过 `ctx.chatluna.routing.get(session, 'greetings')` 读取完整的配置。
 
 同一标签页中的多个视图应使用不同的 `viewId`，以便控制台定位搜索结果。插件详情页的「按会话设置」仅列出可见的命名空间主声明，不会为每个视图重复生成链接。
 
@@ -100,8 +132,17 @@ ctx.routing.view('greetings', {
 
 将 `ui.place` 设为 `'page'`，控制台会为当前命名空间生成独立的编辑页面。
 
-```ts{3}
-ctx.routing.define('greetings', {
+```ts{3} twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/routing'
+import { Schema } from '@chatluna/schema'
+const Greetings = Schema.object({
+  greeting: Schema.string().default('你好'),
+  punctuation: Schema.enum(['！', '。']).default('！')
+})
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.routing.define('greetings', {
   schema: Greetings,
   ui: { place: 'page' }
 })

@@ -4,7 +4,7 @@
 
 ## 实例锁 {#starting-an-instance}
 
-包含配置、依赖和数据的工作目录称为**实例**。启动本地实例时，命令行和[桌面客户端](./desktop)都调用 `startSupervisedInstance()`。
+包含配置、依赖和数据的工作目录称为**实例**。启动本地实例时，命令行和[桌面客户端](./desktop)都通过 `Launcher.start()` 调用 `startSupervisedInstance()`。
 
 ```mermaid
 flowchart TD
@@ -27,21 +27,21 @@ flowchart TD
 
 ```yaml{4,7} [cordis.yml]
 - id: cli-cordis
-  name: '@cordisjs/plugin-cli-cordis'
+  name: '@cordisjs/cli-cordis'
   config:
     path: ./chatluna.yml
     daemon:
       enabled: false
     prelude:
-      - name: '@cordisjs/plugin-logger'
-      - name: '@cordisjs/plugin-logger-console'
-      - name: '@cordisjs/plugin-env'
+      - name: chatluna/namespace
+      - name: '@cordisjs/logger-console'
+      - name: '@cordisjs/env'
       - name: '@chatluna/runtime-koishi'
       - name: '@chatluna/runtime-credentials'
       - name: '@chatluna/runtime-dynamic/local'
 ```
 
-`path` 指向真正要加载的应用配置。`prelude` 中的插件则要更早运行。举例来说，读取某个提供商的配置时，加载器就需要能够解析环境变量和[凭据引用](./configuration#credentials)。如果等提供商加载完再安装这些钩子就太晚了。
+`path` 指定应用清单。在加载它之前，`prelude` 先用 `chatluna/namespace` 注册 [`ctx.chatluna`](./context#services)，再依次加载日志、环境变量、Koishi 兼容层、凭据服务和本地模块支持。这样，加载器在解析提供商配置时就可以读取环境变量和[凭据引用](./configuration#credentials)。
 
 这里关闭了 Cordis 自带的守护功能。子进程退出后，由持有实例锁的[监管器](./supervisor)决定是否重新启动。
 
@@ -51,13 +51,12 @@ flowchart TD
 
 ```yaml [chatluna.yml]
 - id: base
-  name: '@cordisjs/plugin-group'
-  group: true
-  config:
+  name: '@cordisjs/group'
+  config: !!raw
     - id: database
-      name: '@cordisjs/plugin-database'
+      name: '@cordisjs/database'
     - id: database-driver
-      name: '@cordisjs/plugin-database-sqlite'
+      name: '@cordisjs/database-sqlite'
       config:
         path: ./data/chatluna.db
 ```
@@ -72,12 +71,12 @@ flowchart TD
 
 Koishi 插件可以通过 `package.json` 或模块导出的 `inject` 声明服务依赖。
 
-`@chatluna/runtime-koishi` 在预加载阶段安装模块解析钩子，并包装加载器的 `EntryTree.import`。识别出 Koishi 插件后，`wrapKoishiPlugin()` 会合并两处声明，把必需服务交给 Cordis。通常它还会补上 `koishi` 依赖，已经显式依赖 `koishi` 或 `satori` 的插件除外。可选服务只在可用时提供给插件。
+`@chatluna/runtime-koishi` 在预加载阶段安装模块解析钩子，通过 `@cordisjs/spec` 的 `setImporter()` 包装原有的模块导入函数。识别出 Koishi 插件后，`wrapKoishiPlugin()` 会合并两处声明，把必需服务交给 Cordis。通常它还会补上 `koishi` 依赖，已经显式依赖 `koishi` 或 `satori` 的插件除外。可选服务只在可用时提供给插件。
 
-例如，一个声明了必需服务 `database` 和可选服务 `server` 的 Koishi 指令插件，可以在数据库可用后开始注册指令。用到旧式服务器接口时，兼容层还会把相应调用转交给 Cordis 的服务器服务。
+例如，一个声明了必需服务 `database` 和可选服务 `server` 的 Koishi 指令插件，可以在数据库可用后开始注册指令。用到旧式服务器接口时，兼容层还会把相应调用转交给 `ctx.std.server`。
 
 :::details 模块导入的串行化
 不同分组可以并行加载。如果一个 CommonJS 插件用 `require()` 读取一个正由 `import()` 加载的 ES 模块，Node.js 可能报告 `ERR_REQUIRE_ESM_RACE_CONDITION`，还会在进程中缓存这次失败。兼容层把相关的模块导入串行化。插件运行后的消息处理仍然可以并发进行。
 :::
 
-可以从启动器的[实例启动函数](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/cli/launcher/src/supervisor/run.ts)开始读，再对照[引导清单](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/cli/launcher/resources/cordis.yml)、[应用清单](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/cli/launcher/resources/chatluna.yml)和[Koishi 插件包装器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/runtime/koishi/src/wrap.ts)。
+可以从启动器的[实例启动函数](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/cli/launcher/src/supervisor/run.ts)开始读，再对照[引导清单](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/cli/launcher/resources/cordis.yml)、[应用清单](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/cli/launcher/resources/chatluna.yml)和[Koishi 插件包装器](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/runtime/koishi/src/wrap.ts)。

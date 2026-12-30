@@ -30,16 +30,22 @@ ChatLuna 通过 `@chatluna/satori` 和 `@chatluna/chat` 为平台事件对象补
 
 ## session.rules {#rules}
 
-本次事件的路由解析结果。读取具体命名空间时可以使用 [ctx.routing.get()](./routing#get)。
+本次事件的路由解析结果。读取具体命名空间时可以使用 [ctx.chatluna.routing.get()](./routing#get)。
 
 ## session.conversation.key {#conversation-key}
 
 当前消息所属的逻辑会话键。按此键查询当前指针，可以取得对应日志的 ID。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@chatluna/conversations'
+import type {} from '@cordisjs/logger'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.on('chat/before-receive', async session => {
   const head = await ctx.conversations.current(session.conversation.key)
-  if (head) ctx.logger.debug('session %s', head.sessionId)
+  if (head) ctx.std.logger.debug('session %s', head.sessionId)
 })
 ```
 

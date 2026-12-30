@@ -1,7 +1,7 @@
 # 调用追踪 {#trace}
 
 :::info 参考
-`ctx.trace` 由 [`@chatluna/trace`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/trace/core/src/index.ts) 提供。
+`ctx.trace` 由 [`@chatluna/trace`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/trace/core/src/index.ts) 提供。
 
 - [调用追踪](/architecture/traces)
 - [追踪事件](./runtime-events#trace)
@@ -16,8 +16,14 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Span } from '@chatluna/trace'
+import type { Context } from 'cordis'
+interface TraceService {
+// ---cut---
 current(ctx: Context): Span | undefined
+// ---cut-after---
+}
 ```
 
 ## ctx.trace.span() {#span}
@@ -26,16 +32,27 @@ current(ctx: Context): Span | undefined
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Span, SpanInput } from '@chatluna/trace'
+import type { Context } from 'cordis'
+interface TraceService {
+// ---cut---
 span(ctx: Context, input: SpanInput): Span
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/prompt'
+import type {} from '@chatluna/trace'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const span = ctx.trace.span(ctx, { name: 'render' })
 try {
-  const prompt = await ctx.prompt.render()
+  const prompt = await ctx.chatluna.prompt.render()
   span.set('sections', prompt.sectionNames.length)
 } finally {
   span.end()
@@ -48,7 +65,10 @@ try {
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ProviderExchangeAttempt } from '@chatluna/ai'
+interface TraceService {
+// ---cut---
 savePayload(
   spanId: string,
   traceId: string,
@@ -57,14 +77,26 @@ savePayload(
 getPayload(
   spanId: string
 ): Promise<readonly ProviderExchangeAttempt[] | undefined>
+// ---cut-after---
+}
 ```
 
 ## spansOfTrace() {#spans-of-trace}
 
 从 `@chatluna/trace` 导入此函数，按追踪 ID 读取已保存的 Span。一次可以传入一个 ID 或一组 ID。没有可用的数据库时返回空数组。
 
-```ts
-function spansOfTrace(ctx: Context, traceId: string | string[]): Promise<TraceSpanRow[]>
+```ts twoslash
+import type { TraceSpanRow } from '@chatluna/trace'
+import type { Context } from 'cordis'
+declare namespace Trace {
+// ---cut---
+function spansOfTrace(
+  ctx: Context,
+  traceId: string | string[],
+  limit?: number
+): Promise<TraceSpanRow[]>
+// ---cut-after---
+}
 ```
 
-在 `2.0.0-alpha.2` 之后的[开发版](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/trace/core/src/database.ts#L236)中，还可以传入第三个参数 `limit`，默认值为 `2000`。多个 ID 共用这一次查询的条数上限。
+[查询上限](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/trace/core/src/database.ts#L236)由第三个参数 `limit` 指定，默认值为 `2000`。多个 ID 共用这一次查询的条数上限。

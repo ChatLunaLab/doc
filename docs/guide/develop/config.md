@@ -2,16 +2,18 @@
 
 [项目模板](./setup)使用两个 YAML 文件。`cordis.yml` 指定启动参数，`chatluna.yml` 声明实例要加载的插件及其配置。
 
-打开 `cordis.yml`，找到 `@cordisjs/plugin-cli-cordis` 这一项。下面省略了和当前示例无关的设置。
+打开 `cordis.yml`，找到 `@cordisjs/cli-cordis` 这一项。下面省略了和当前示例无关的设置。
 
 ```yaml{4} [cordis.yml]
 - id: cli-cordis
-  name: '@cordisjs/plugin-cli-cordis'
+  name: '@cordisjs/cli-cordis'
   config:
     path: ./chatluna.yml
 ```
 
 启动器会先读取 `cordis.yml`。这里的 `path` 指向插件树所在的文件，所以添加插件、调整分组或修改插件配置时，我们通常只需要改 **`chatluna.yml`**。
+
+同一份文件中的 `prelude` 指定了先于插件树加载的模块。其中的第一项 `chatluna/namespace` 注册了 `ctx.chatluna`，后面的插件就可以在这个命名空间中[提供服务](../plugin/service)。完整的加载顺序见[实例清单](/api/configuration#boot)。
 
 ## 插件条目 {#plugin-entries}
 
@@ -35,10 +37,9 @@
 
 ```yaml [chatluna.yml]
 - id: runtime
-  name: '@cordisjs/plugin-group'
-  group: true
+  name: '@cordisjs/group'
   label: 运行时
-  config:
+  config: !!raw
     - id: koishi
       name: koishi
       config:
@@ -46,10 +47,9 @@
     # 其他运行时插件……
 
 - id: extensions
-  name: '@cordisjs/plugin-group'
-  group: true
+  name: '@cordisjs/group'
   label: 扩展
-  config:
+  config: !!raw
     # 其他扩展……
     - id: hello
       name: chatluna-plugin-hello
@@ -57,13 +57,16 @@
         greeting: 早上好
 ```
 
-分组本身也是插件。它的 `config` 是一组子条目，其中还可以包含其他分组。`label` 是你在控制台里看到的分组名称。停用一个分组时，组内的插件也会一起停用。
+分组本身也是插件。`!!raw` 让 Cordis 将这组子条目原样交给 `@cordisjs/group`，再由它依次加载。子条目还可以是另一个分组。`label` 是你在控制台里看到的分组名称。停用一个分组时，组内的插件也会一起停用。
 
 上面的 `hello` 是我们[下一节](./first-plugin)要创建的插件，现在先不用把它写进文件。加载这个条目时，Cordis 会把 `config` 中的内容交给插件。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+interface Config { greeting: string }
+// ---cut---
 export function apply(ctx: Context, config: Config) {
-  ctx.logger.info(config.greeting) // 早上好
+  console.log(config.greeting) // 早上好
 }
 ```
 
@@ -91,13 +94,17 @@ export function apply(ctx: Context, config: Config) {
 
 可以用 `@chatluna/utils` 提供的 `resolveDataPath()` 解析路径。下面假设插件允许用户指定一个存放笔记的目录。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+declare const ctx: Context
+declare const config: { directory?: string }
+// ---cut---
 import { resolveDataPath } from '@chatluna/utils'
 
 const directory = resolveDataPath(ctx, config.directory, 'notes')
 ```
 
-如果填写了 `./notes`，它会根据 `ctx.baseUrl` 解析相对路径。在上面的项目中，结果是 `my-bot/notes/`。留空时，它会把最后一个参数拼到实例的[数据目录](/api/configuration)下，默认是 `my-bot/data/chatluna/notes/`。绝对路径则直接使用。
+如果填写了 `./notes`，它会根据 `ctx.std.fs.baseUrl` 解析相对路径。在上面的项目中，结果是 `my-bot/notes/`。留空时，它会把最后一个参数拼到实例的[数据目录](/api/configuration)下，默认是 `my-bot/data/chatluna/notes/`。绝对路径则直接使用。
 
 ## 凭据 {#credentials}
 

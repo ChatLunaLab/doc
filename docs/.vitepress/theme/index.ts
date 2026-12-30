@@ -98,7 +98,13 @@ export default {
 
         app.use(NolebaseInlineLinkPreviewPlugin);
         app.use(NolebaseGitChangelogPlugin);
-        app.use(TwoslashFloatingVue);
+        // A touchend cancels the default delayed popup before a tap can show it.
+        const touch = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+        const twoslash = touch
+            ? { triggers: ["click"], popperTriggers: [], delay: 0, flip: true }
+            : { flip: true };
+        const legacy = typeof document !== "undefined" && document.documentElement.classList.contains("v1");
+        app.use(TwoslashFloatingVue, legacy ? {} : { themes: { twoslash } });
         app.use(
             NolebasePagePropertiesPlugin<{
                 progress: number;

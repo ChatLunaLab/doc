@@ -39,7 +39,7 @@ flowchart TD
 
 下面是计算等待时间的逻辑，`attempt` 从 1 开始。
 
-```ts
+```ts twoslash
 function exponentialBackoffMs(attempt: number, baseMs: number) {
   return Math.min(baseMs * 2 ** (attempt - 1), 30_000)
 }
@@ -62,11 +62,13 @@ function exponentialBackoffMs(attempt: number, baseMs: number) {
 
 ## 工作进程退出 {#worker-exit}
 
+启动器为工作进程传入 `--expose-internals`。物理内存小于 3 GiB 或显式启用低内存模式时，它还会传入 `--optimize-for-size`。如果没有指定老生代上限，内存不超过 1.5 GiB 时使用 256 MiB，其余低内存实例使用 384 MiB。这组设置优先于[普通桌面模式](./desktop-runtime#node)。
+
 插件可能启动额外的进程，例如用浏览器渲染图片。插件正常卸载时，应在[生命周期](/guide/plugin/lifecycle)内关闭它启动的进程。工作进程被强制终止时，插件可能没有机会执行清理函数。
 
-在 `2.0.0-alpha.2` 之后的开发版中，监管器强制终止工作进程前，会在 Linux 和 macOS 上先记录由它启动的后代进程，再一并终止这些进程。Windows 上由 `taskkill /T` 处理进程树。
+监管器强制终止工作进程前，会在 Linux 和 macOS 上先记录由它启动的后代进程，再一并终止这些进程。Windows 上由 `taskkill /T` 处理进程树。
 
-Linux 上，每次启动的工作进程还会获得独立的 `CHATLUNA_WORKER_TOKEN`。工作进程退出后，监管器可根据这个标记找到仍在运行的后代进程。正常退出时，监管器先请求它们结束，1.5 秒后再次检查。若监管器已强制终止工作进程，则直接清理残留进程。实现见[工作进程](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/cli/launcher/src/supervisor/worker.ts)和[进程树清理](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/cli/launcher/src/process-tree.ts)。
+Linux 上，每次启动的工作进程还会获得独立的 `CHATLUNA_WORKER_TOKEN`。工作进程退出后，监管器可根据这个标记找到仍在运行的后代进程。正常退出时，监管器先请求它们结束，1.5 秒后再次检查。若监管器已强制终止工作进程，则直接清理残留进程。实现见[工作进程](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/cli/launcher/src/supervisor/worker.ts)和[进程树清理](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/cli/launcher/src/process-tree.ts)。
 
 ## 安全模式 {#safe-mode}
 
@@ -74,4 +76,4 @@ Linux 上，每次启动的工作进程还会获得独立的 `CHATLUNA_WORKER_TO
 
 安全模式下可以通过仍能上线的机器人私聊诊断问题。可用的功能取决于这份精简清单。安全模式进程也无法就绪或意外退出时，监管器会将实例标记为 `failed`。
 
-具体分支见[Supervisor](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/cli/launcher/src/supervisor/supervisor.ts)中的 `launchAndWait()`、`monitorRunning()` 和 `handleStartupFailure()`。快照的选择和安全模式清单的生成见[recovery.ts](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/cli/launcher/src/supervisor/recovery.ts)。
+具体分支见[Supervisor](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/cli/launcher/src/supervisor/supervisor.ts)中的 `launchAndWait()`、`monitorRunning()` 和 `handleStartupFailure()`。快照的选择和安全模式清单的生成见[recovery.ts](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/cli/launcher/src/supervisor/recovery.ts)。

@@ -1,7 +1,7 @@
 # MCP 客户端 {#mcp}
 
 :::info 参考
-`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/mcp/mcp/src/index.ts) 提供。
+`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/mcp/mcp/src/index.ts) 提供。
 
 - [MCP](/manual/usage/mcp)
 :::
@@ -14,12 +14,18 @@ MCP 服务按服务器 ID 管理连接。调用远端工具时需要同时指定
 
 **类型**
 
-```ts
+```ts twoslash
+import type { McpServerSpec, McpTransportHandler } from '@chatluna/mcp'
+import type { Disposable } from 'cordis'
+interface McpService {
+// ---cut---
 registerTransport(
   transport: McpServerSpec['transport'],
   handler: McpTransportHandler
 ): Disposable
 transportsAvailable(): readonly McpServerSpec['transport'][]
+// ---cut-after---
+}
 ```
 
 连接实现可提供 `onClose` 和 `onToolsChanged` 两个回调入口。MCP 服务会在连接建立后设置它们。传输层发现连接断开时调用 `onClose?.()`，收到 `notifications/tools/list_changed` 时调用 `onToolsChanged?.()`。
@@ -30,10 +36,16 @@ transportsAvailable(): readonly McpServerSpec['transport'][]
 
 **类型**
 
-```ts
+```ts twoslash
+import type { McpServerSpec } from '@chatluna/mcp'
+import type { Disposable } from 'cordis'
+interface McpService {
+// ---cut---
 registerServer(spec: McpServerSpec): Disposable
 servers(): readonly McpServerSpec[]
 getServer(id: string): McpServerSpec | undefined
+// ---cut-after---
+}
 ```
 
 ## ctx.mcp.listServers() {#list-servers}
@@ -42,13 +54,18 @@ getServer(id: string): McpServerSpec | undefined
 
 **类型**
 
-```ts
+```ts twoslash
+import type { McpServerSpec, McpServerStatus, McpToolInfo } from '@chatluna/mcp'
+interface McpService {
+// ---cut---
 listServers(): McpServerStatus[]
 reconnect(id: string): Promise<void>
 probe(
   spec: McpServerSpec,
   signal?: AbortSignal
 ): Promise<readonly McpToolInfo[]>
+// ---cut-after---
+}
 ```
 
 ## ctx.mcp.listTools() {#list-tools}
@@ -57,9 +74,14 @@ probe(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { McpToolInfo } from '@chatluna/mcp'
+interface McpService {
+// ---cut---
 listTools(id: string, signal?: AbortSignal): Promise<readonly McpToolInfo[]>
 listAllTools(): Promise<readonly McpToolInfo[]>
+// ---cut-after---
+}
 ```
 
 内置 SDK 传输会逐页请求工具列表。收到列表变更通知后，服务会重新查询工具并在成功后触发 [`mcp/servers-change`](./plugin-events#mcp-servers-change)。刷新失败时保留上一次的列表。连接断开时清除该连接的缓存。
@@ -70,7 +92,10 @@ listAllTools(): Promise<readonly McpToolInfo[]>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { JsonValue } from '@chatluna/message'
+interface McpService {
+// ---cut---
 callTool(
   id: string,
   name: string,
@@ -78,6 +103,9 @@ callTool(
   signal?: AbortSignal
 ): Promise<McpToolResult>
 
+// ---cut-start---
+}
+// ---cut-end---
 interface McpToolResult {
   content: JsonValue
   structuredContent?: JsonValue
@@ -87,7 +115,11 @@ interface McpToolResult {
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/mcp'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const result = await ctx.mcp.callTool('docs', 'search', { query: 'Session' })
 if (result.isError) throw new Error(JSON.stringify(result.content))
 console.log(result.structuredContent ?? result.content)
@@ -101,10 +133,15 @@ console.log(result.structuredContent ?? result.content)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { McpResourceContent } from '@chatluna/mcp'
+interface McpService {
+// ---cut---
 readResource(
   id: string,
   uri: string,
   signal?: AbortSignal
 ): Promise<readonly McpResourceContent[]>
+// ---cut-after---
+}
 ```

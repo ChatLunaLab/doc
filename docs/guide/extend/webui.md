@@ -42,15 +42,15 @@ yarn workspace chatluna-plugin-observatory add @chatluna/ui-server@alpha
 
 ## 服务端入口 {#server}
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/ui-server'
 
 export const name = 'observatory'
-export const inject = ['chatluna_webui']
+export const inject = ['chatluna:webui']
 
 export function apply(ctx: Context) {
-  ctx.chatluna_webui.addEntry({
+  ctx.chatluna.webui.addEntry({
     baseUrl: import.meta.url,
     source: '../client/index.ts',
     bundle: '../dist/client.js'
@@ -82,7 +82,12 @@ closed: Closed
 
 在浏览器中加载插件时，先注册这些文字，再用 `ctx.slots.route()` 添加页面。
 
-```ts [client/index.ts]
+```ts twoslash [client/index.ts]
+// @filename: page.tsx
+import type { ReactElement } from 'react'
+export declare function ObservatoryPage(): ReactElement
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import type {} from '@chatluna/ui-client/client'
 import zh from './locales/zh.yml'
@@ -105,7 +110,7 @@ export default function apply(ctx: Context) {
 
 ## 页面组件 {#page}
 
-```tsx [client/page.tsx]
+```tsx twoslash [client/page.tsx]
 import { useTranslate } from '@chatluna/ui-client/client'
 
 export function ObservatoryPage() {
@@ -135,6 +140,14 @@ yarn chatluna start --dir .
 打开 `external/observatory/dist/`。除了 `client.js` 和 `client.css` 外，`assets/` 下还有一个以 `page-` 开头的文件。它就是上面通过 `import()` 引入的页面组件。
 
 Vite 将这些文件的相对路径写入 `dist/.vite/manifest.json`。如果只复制了 `client.js` 和 `client.css`，控制台仍能显示「观测室」这个导航项，但点击它时，浏览器请求的页面组件会返回 `404`。因此，[发布插件](../develop/publish#inspect-package)时要包含整个 `dist/` 目录。
+
+只修改了客户端代码时，可以在项目根目录单独运行 `yarn yakumo chatluna-webui`。构建器会复用输入和产物都没有变化的构建结果。要重新构建所有客户端，使用 `--force`。
+
+```sh
+yarn yakumo chatluna-webui --force --concurrency 2
+```
+
+这里的 `2` 表示最多同时运行两个构建任务。`--concurrency` 也可以写成百分比，如 `50%`。
 
 :::details 自定义构建
 模板中的 Yakumo 任务会为依赖 `@chatluna/ui-client` 的包构建客户端。默认入口是 `client/index.ts`，使用 JSX 的组件可以放在单独的 `.tsx` 文件里。

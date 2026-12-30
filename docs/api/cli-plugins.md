@@ -47,12 +47,12 @@ chatluna unlink chatluna-plugin-hello --dir .
 在 `external/<name>` 中创建[插件](/guide/develop/first-plugin)或[插件包](/guide/develop/bundles)。
 
 ```sh
-chatluna new plugin hello --dir . --service
+chatluna new plugin word-list --dir . --service
 chatluna new plugin observatory --dir . --webui
-chatluna new bundle club --dir . --members chatluna-plugin-hello,chatluna-plugin-observatory
+chatluna new bundle club --dir . --members chatluna-plugin-word-list,chatluna-plugin-observatory
 ```
 
-- `--service`　生成服务类文件。
+- `--service`　生成 `src/service.ts`，在插件入口中用 `ctx.use(PluginService)` 挂载服务。上例中 `word-list` 对应的服务名是 `chatluna:word_list`，访问方式为 `ctx.chatluna.word_list`。
 - `--webui`　生成客户端入口及中英文语言文件。
 - `--scope <scope>`　使用带作用域的 npm 包名。
 - `--group <group>`　按分组 ID 或标签选择插件树中的目标分组。

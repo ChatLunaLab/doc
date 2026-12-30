@@ -12,13 +12,18 @@ ChatLuna 可以为每个工具分别设置权限。例如，允许所有成员�
 
 假设词典对整个社团开放。两位成员同时提问时，工具只需要知道查哪个词，可以将 `lookup_word` 的 `traits` 改成下面这样。
 
-```ts
+```ts twoslash
+import type { ToolDefinition } from '@chatluna/tool'
+const options: Pick<ToolDefinition<{ word: string }>, 'traits'> = {
+// ---cut---
 traits: { effect: 'read', authority: 'public', parallel: true }
+// ---cut-after---
+}
 ```
 
 这里的 `effect` 描述工具做什么，`authority` 决定是否需要确认调用者的身份。`public` 允许工具在多人共同触发的回合中运行。权限服务仍会检查当前会话和参与者适用的规则，包括封禁和明确要求审批的规则。
 
-在 `2.0.0-alpha.2` 之后的开发版中，内置的[记忆工具](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/plugins/memory/memory/src/tools.ts)也使用了 `public`。例如，`memory_create` 可以写入当前群的记忆。写入前，它会根据当前 Agent 的可见范围检查指定的记忆归属。
+内置的[记忆工具](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/memory/memory/src/tools.ts)也使用了 `public`。例如，`memory_create` 可以写入当前群的记忆。写入前，它会根据当前 Agent 的可见范围检查指定的记忆归属。
 
 如果词典还提供了「查看我的生词本」，就需要用 `authority: 'user'` 声明它依赖个人身份。即使这也是一次只读操作，工具也要知道该读取谁的生词本。群聊中的身份认领见[权限系统](/manual/usage/permission-system#identity-claim)。
 
@@ -26,7 +31,9 @@ traits: { effect: 'read', authority: 'public', parallel: true }
 
 如果词典分为草稿和已发布两个版本，编辑可能希望在修改已发布的词条之前先确认一次。可以在写入工具的定义中根据参数提供权限目标。
 
-```ts
+```ts twoslash
+declare function saveEntry(edition: string, word: string, meaning: string): Promise<void>
+// ---cut---
 import { Schema, type InferOutput } from '@chatluna/schema'
 import { defineTool } from '@chatluna/tool'
 
@@ -59,7 +66,7 @@ const edit = defineTool<InferOutput<typeof EditArgs>>({
 
 其他插件也可以通过 `chatluna/tool-before` 事件读到刚刚生成的权限目标。例如，下面的插件只在修改已发布的词条时请求确认。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/tool'
 
@@ -79,7 +86,12 @@ export function apply(ctx: Context) {
 
 如果词典还在加载，查词请求即使获得授权也执行不了。可以给工具提供一个可用性判断，在加载完成前返回原因。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/tool'
+import type { Context } from 'cordis'
+declare const dictionary: Map<string, string>
+declare const ctx: Context
+// ---cut---
 ctx.tools.available({
   tools: ['lookup_word'],
   when: () => dictionary.size ? undefined : '词典尚未载入'

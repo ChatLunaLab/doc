@@ -10,7 +10,7 @@
 
 在 `src/types.ts` 中声明浏览器能订阅的状态 (State) 和发起的操作 (Action)。两个接口都通过[模块增强](../plugin/service#providing-a-service)来扩展。
 
-```ts [src/types.ts]
+```ts twoslash [src/types.ts]
 import type {} from '@chatluna/ui-client/client'
 
 declare module '@chatluna/ui-client/client' {
@@ -36,17 +36,30 @@ yarn workspace chatluna-plugin-observatory add -D @chatluna/ui-kit@alpha
 
 用下面的代码替换服务端入口。这里我们用 [`requireActionLevel()`](/api/webui#require-action-level) 将修改开放状态的权限限定为 4 级及以上。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
+// @filename: types.ts
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import { Schema } from '@chatluna/schema'
 import { requireActionLevel } from '@chatluna/ui-server'
 import type {} from './types.js'
 
 export const name = 'observatory'
-export const inject = ['chatluna_webui', 'permissions']
+export const inject = ['chatluna:webui', 'permissions']
 
 export function apply(ctx: Context) {
-  const ui = ctx.chatluna_webui
+  const ui = ctx.chatluna.webui
   ui.addEntry({
     baseUrl: import.meta.url,
     source: '../client/index.ts',
@@ -92,7 +105,20 @@ stop: Close observatory
 
 :::
 
-```tsx [client/page.tsx]
+```tsx twoslash [client/page.tsx]
+// @filename: src/types.ts
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+// @filename: client/page.tsx
+// ---cut---
 import { useAction, useLive, useTranslate } from '@chatluna/ui-client/client'
 import { Button } from '@chatluna/ui-kit'
 import type {} from '../src/types'
@@ -105,6 +131,7 @@ export function ObservatoryPage() {
   if (!status.data || status.status !== 'ready') return <p>{t('unavailable')}</p>
 
   const { open } = status.data
+//        ^?
   return <main className="space-y-4 p-(--page-gutter)">
     <h1>{t('title')}</h1>
     <p>{t(open ? 'open' : 'closed')}</p>
@@ -130,13 +157,40 @@ export function ObservatoryPage() {
 
 假设现在有了两间观测室。我们可以把房间编号作为第二个参数传给 `useLive()`。
 
-```ts
+```ts twoslash
+import { useLive } from '@chatluna/ui-client/client'
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+// ---cut---
 const status = useLive('observatory.status', { room: 'east' })
 ```
 
 相应地，把服务端的 `open` 换成一组按编号保存的状态，并用 `params` 声明订阅参数。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+import type {} from '@chatluna/ui-server'
+import type { Context } from 'cordis'
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+declare const ui: Context['chatluna:webui']
+// ---cut---
 const rooms = new Map<string, boolean>()
 
 ui.state('observatory.status', {
@@ -147,7 +201,23 @@ ui.state('observatory.status', {
 
 这样，订阅 `east` 和 `west` 的窗口就可以分别显示各自的开放状态。记得给 `observatory.setOpen` 的共享类型、输入构型和按钮传入的参数也加上 `room`。写入 `rooms` 后，可以只刷新对应房间的订阅。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/ui-server'
+import type { Context } from 'cordis'
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+declare const ui: Context['chatluna:webui']
+declare const rooms: Map<string, boolean>
+declare const input: { room: string; open: boolean }
+// ---cut---
 rooms.set(input.room, input.open)
 ui.refresh('observatory.status', params =>
   typeof params === 'object' && params !== null &&

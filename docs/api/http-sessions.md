@@ -36,7 +36,7 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 
 创建网页会话。所有请求字段均可省略。支持[幂等请求](./http#idempotency)。如果选中的[引擎](./http-models#engines)自行管理模型，即使实例尚未添加模型提供商，也可以创建会话并提交消息。
 
-```ts
+```ts twoslash
 interface CreateSessionBody {
   title?: string
   engine?: string

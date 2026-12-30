@@ -8,7 +8,10 @@ Cordis 管理插件从启动到卸载的整个生命周期。例如，[第一个
 
 试着把 `hello` 的 `apply` 换成下面的写法。为了看清实例的变化，我们先用一个变量记录这条指令被调用了多少次。
 
-```ts{2,4}
+```ts{2,4} twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+// ---cut---
 export function apply(ctx: Context) {
   let count = 0
   ctx.command('hello').action(() => {
@@ -50,14 +53,17 @@ flowchart TD
 
 我们可以把创建监听器的代码放进 `ctx.effect()`，并返回一个清理函数。
 
-```ts{5,9} [src/index.ts]
+```ts{8,12} twoslash [src/index.ts]
 import { watch } from 'node:fs'
 import type { Context } from 'cordis'
+import type {} from '@cordisjs/logger'
+
+export const inject = ['std:logger']
 
 export function apply(ctx: Context) {
   ctx.effect(() => {
     const watcher = watch(new URL('./', import.meta.url), (_, filename) => {
-      ctx.logger.debug('changed: %s', filename)
+      ctx.std.logger.debug('changed: %s', filename)
     })
     return () => watcher.close()
   })
@@ -66,13 +72,17 @@ export function apply(ctx: Context) {
 
 这里监听的是入口模块所在的目录。`ctx.effect()` 会立即调用传入的函数。稍后停用或重新加载插件时，Cordis 会调用它返回的函数，关闭这个监听器。
 
-如果实例加载了 `@chatluna/runtime-watcher`，也可以直接使用 [`ctx.chatluna_watcher.watch()`](/api/watcher#watch)。这个方法已经将监听器注册到当前插件的生命周期中。
+如果实例加载了 `@chatluna/runtime-watcher`，也可以直接使用 [`ctx.chatluna.watcher.watch()`](/api/watcher#watch)。这个方法已经将监听器注册到当前插件的生命周期中。
 
 ### 异步清理 {#async-cleanup}
 
 有些资源需要等写入完成后才能关闭。清理函数可以返回一个 Promise，Cordis 在卸载时会等待它完成。例如，假设 `connect()` 返回的客户端有一个异步的 `close()` 方法。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+declare function connect(): { close(): Promise<void> }
+declare const ctx: Context
+// ---cut---
 ctx.effect(() => {
   const client = connect()
   return () => client.close()
@@ -81,24 +91,54 @@ ctx.effect(() => {
 
 如果关闭前还要刷新缓冲区，并且两个操作有先后顺序，就把它们写在同一个清理函数里。不同的 `ctx.effect()` 注册之间没有这样的顺序保证。
 
+## 响应配置变化 {#updating-config}
+
+默认情况下，修改配置会让 Cordis 重新运行插件。例如，保存新的问候语后，前面例子中的 `count` 就会回到 `0`。如果希望保留计数，可以在当前实例上监听 `update`，只替换指令要读取的问候语。
+
+```ts{4-6} twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+interface Config { greeting: string }
+// ---cut---
+export function apply(ctx: Context, config: Config) {
+  let count = 0
+  let greeting = config.greeting
+  ctx.fiber.on('update', (nextConfig: Config) => {
+    greeting = nextConfig.greeting
+  })
+
+  ctx.command('hello').action(() => {
+    count += 1
+    return greeting + '！这是第 ' + count + ' 次问好。'
+  })
+}
+```
+
+这里沿用[第一个插件](../develop/first-plugin#adding-configuration)的 `Config` 和 `inject`。监听器收到的是通过校验的新配置。省略第二个参数 `next` 时，当前实例就地应用这次更新。如果改动需要重新注册指令，可以调用并返回 `next()`，交给 Cordis 重新加载。
+
 ## 挂载子插件 {#child-plugins}
 
 随着插件逐渐变大，你可能想把一组指令移到自己的文件中。我们可以把注册指令的代码写成一个单独的插件，再从入口加载它。
 
 ::: code-group
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
+// @filename: commands.ts
+import type { Context } from 'cordis'
+export declare function apply(ctx: Context): void
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import * as commands from './commands.js'
 
 export const name = 'hello'
 
 export function apply(ctx: Context) {
-  ctx.plugin(commands)
+  ctx.use(commands)
 }
 ```
 
-```ts [src/commands.ts]
+```ts twoslash [src/commands.ts]
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 
@@ -112,6 +152,8 @@ export function apply(ctx: Context) {
 
 :::
 
-这里使用了整个 `commands` 模块，这样 Cordis 就能读到它的 `inject` 声明。`ctx.plugin()` 返回子插件的 Fiber。子插件有自己的 `ctx`，只有它需要等待 `koishi`。停用父插件时，子插件也会一起卸载。
+这里使用了整个 `commands` 模块，这样 Cordis 就能读到它的 `inject` 声明。`ctx.use()` 返回子插件的 Fiber。子插件有自己的 `ctx`，只有它需要等待 `koishi`。停用父插件时，子插件也会一起卸载。
+
+如需提前卸载子插件，请保留 [`ctx.use()`](/api/cordis#plugin) 返回的 Fiber。直接 `await ctx.use(commands)` 得到的是组件加载的结果。上面的 `commands` 是函数式插件，加载成功时这个结果为 `undefined`。
 
 如果指令只在另一个插件提供的服务可用时才有意义，还可以直接使用 [`ctx.inject()`](./service#conditional-injection)。

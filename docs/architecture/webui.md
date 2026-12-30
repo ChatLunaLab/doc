@@ -57,7 +57,7 @@ sequenceDiagram
 
 离开观测室页面后，如果当前窗口中没有其他组件使用 `observatory.status`，客户端就会取消订阅。为了让用户切回页面时能立即看到上一次的结果，客户端会暂存完整快照，最多保留 16 份，有效期为 60 秒。重新订阅后，界面会随服务器返回的最新结果更新。
 
-日志、插件市场、轨迹和用量明细等较大的状态会跳过暂存。`2.0.0-alpha.2` 之后的[开发版](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/ui/client/client/api/live.ts)还会跳过文件改动、轨迹索引和上下文详情。浏览器中的[聊天记录缓存](/api/chat-ui#cache)由消息查询单独管理。
+[客户端](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/client/client/api/live.ts)会跳过日志、插件市场、轨迹、用量明细、文件改动和上下文详情等较大的状态。浏览器中的[聊天记录缓存](/api/chat-ui#cache)由消息查询单独管理。
 
 ## 操作请求 {#actions}
 
@@ -65,4 +65,4 @@ sequenceDiagram
 
 操作返回和状态刷新是两次独立通信。即使操作已经成功，浏览器也可能要等到下一次发布才能收到更新。一个状态如果同时受聊天指令和控制台操作影响，可以用 `refreshOn` 订阅两者共同发出的事件。
 
-源码见[入口清单](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/server/src/manifest.ts)、[静态资源](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/server/src/assets.ts)、[WebUI 服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/server/src/index.ts)、[LiveHub](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/server/src/live.ts)和[客户端插槽](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/client/client/plugins/slots.ts)。
+源码见[入口清单](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/manifest.ts)、[静态资源](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/assets.ts)、[WebUI 服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/index.ts)、[LiveHub](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/live.ts)和[客户端插槽](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/client/client/plugins/slots.ts)。

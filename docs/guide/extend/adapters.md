@@ -14,9 +14,10 @@ ChatLuna 的平台适配器基于 Satori。关于机器人、平台连接和事�
 
 先把网络连接放到一边。下面的机器人从 `receive()` 接收私聊消息，把回复写到终端。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import { randomUUID } from 'node:crypto'
 import type { Context } from 'cordis'
+import type {} from '@cordisjs/logger'
 import { Bot, h, type Fragment } from '@satorijs/core'
 import { Schema, type InferOutput } from '@chatluna/schema'
 
@@ -26,7 +27,7 @@ const Config = Schema.object({
 
 export default class LocalBot extends Bot<Context, InferOutput<typeof Config>> {
   static override name = 'adapter-local'
-  static override inject = ['satori']
+  static override inject = ['satori', 'std:logger']
   static Config = Config
 
   constructor(ctx: Context, config: InferOutput<typeof Config>) {
@@ -47,7 +48,7 @@ export default class LocalBot extends Bot<Context, InferOutput<typeof Config>> {
 
   override async sendMessage(channelId: string, content: Fragment) {
     const elements = h.normalize(content)
-    this.ctx.logger.info('%s: %s', channelId, elements.join(''))
+    this.ctx.std.logger.info('%s: %s', channelId, elements.join(''))
     return [randomUUID()]
   }
 }
@@ -61,10 +62,14 @@ export default class LocalBot extends Bot<Context, InferOutput<typeof Config>> {
 
 收到群消息时，发言者和频道就不能共用一个 ID 了。例如，同一位 Alice 在天文社发言时，事件中的这几项可以写成这样。
 
-```ts
+```ts twoslash
+const event = {
+// ---cut---
 channel: { id: 'observations', type: 0 },
 guild: { id: 'astronomy', name: '天文社' },
 user: { id: 'alice', name: 'Alice' }
+// ---cut-after---
+}
 ```
 
 在有子频道的平台上，`guild.id` 和 `channel.id` 可以不同。接入真实事件时还要沿用平台提供的消息 ID，这样引用、撤回和历史记录才能指向同一条消息。上例每次都生成新 ID，因为每次调用都代表一条新消息。

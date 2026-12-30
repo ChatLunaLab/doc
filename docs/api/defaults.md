@@ -11,7 +11,7 @@
 
 ## HTTP 服务 {#http}
 
-默认清单中的 `@cordisjs/plugin-server` 监听 `127.0.0.1:5028`。认证由 `@chatluna/server` 提供。
+默认清单中的 `@cordisjs/server` 监听 `127.0.0.1:5028`。认证由 `@chatluna/server` 提供。
 
 - `protectedPrefixes`　`string[]`，构型默认为 `['/api']`。默认实例清单设为 `['/api', '/console']`。
 - `publicPaths`　`string[]`，默认包含 `/api/auth/login` 和 `/api/health`。公开路径按完整路径匹配。
@@ -30,7 +30,7 @@
 
 - `ownership`　默认 `'shared'`。选用 `'personal'` 时每名群成员各有一段对话。选用 `'custom'` 时需提供 `customKey` 模板。参见[会话键的计算](/architecture/conversations#keys)。
 - `lane`　默认 `'default'`。指定[对话存档](/manual/usage/groupchat#sharing-a-conversation)的名称。
-- `idleReset`　在 `2.0.0-alpha.2` 之后的开发版中加入。指定[空闲后新开会话](/architecture/conversations#idle-reset)的时长，单位为分钟。默认 `0`，表示关闭。
+- `idleReset`　指定[空闲后新开会话](/architecture/conversations#idle-reset)的时长，单位为分钟。默认 `0`，表示关闭。
 
 ## 代理执行 {#agent}
 
@@ -64,7 +64,7 @@
 
 `@chatluna/tool-search` 默认使用 `search: 'auto'` 和 `policy: 'crowded'`。当候选工具声明的 token 总量超过 `threshold` 时，低频工具和匹配 `autoDefer` 的工具会[按需加载](./tool-search#explain-loading)。
 
-`threshold` 的最小值为 `1`。`2.0.0-alpha.2` 的[默认值](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/tool/tool-search/src/settings.ts)为 `5000`，[后续开发版](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/plugins/tool/tool-search/src/settings.ts)将其调整为 `12000`。
+`threshold` 的[默认值](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/tool/tool-search/src/settings.ts)为 `12000`，最小值为 `1`。
 
 `autoDefer` 默认为 `['mcp__*']`。单次检索的 `limit` 默认为 `5`，范围为 1 到 20。
 

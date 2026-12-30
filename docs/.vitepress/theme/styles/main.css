@@ -4,6 +4,24 @@ html, body {
   -webkit-tap-highlight-color: transparent; /* 避免触屏下的点击高亮颜色 */
 }
 
+html:not(.v1) .twoslash-floating {
+  z-index: var(--vp-z-index-layout-top);
+}
+
+html:not(.v1) .twoslash-floating .twoslash-popup-code {
+  max-width: min(600px, 100vw - 24px);
+}
+
+html:not(.v1) .twoslash-floating .twoslash-popup-docs {
+  max-height: none;
+}
+
+html:not(.v1) .twoslash-floating pre,
+html:not(.v1) .twoslash-floating code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 /* 参考 Vitest */
 /* fix height ~ 2 lines of text: 3 or more cards per row */
 .VPTeamMembersItem.small .profile .data .affiliation {

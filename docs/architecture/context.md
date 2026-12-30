@@ -4,18 +4,21 @@ ChatLuna 的服务通过 Cordis 上下文 (`Context`) 协作。`ctx` 既提供�
 
 ## 调用方上下文 {#services}
 
-`@chatluna/core` 注册 `ctx.chatluna`，管理数据目录、根指令等实例级功能。模型、会话和工具各有自己的服务。`ctx.chatluna.ask()` 等方法则由 `@chatluna/ai-runtime/ops` 通过 `defineVerb()` 注册。
+`chatluna/namespace` 在[预加载阶段](./boot#manifests)注册 `ctx.chatluna`。`@chatluna/core` 提供 `chatluna:core` 服务，并将数据目录暴露为 `ctx.chatluna.dataDir`。预设、提示词和路由分别通过 `ctx.chatluna.presets`、`ctx.chatluna.prompt` 和 `ctx.chatluna.routing` 访问。
 
-`defineVerb()` 在注册插件的生命周期内安装访问器。读取 `ctx.chatluna.ask` 时，访问器捕获调用方上下文并将其作为第一个参数传入实现函数。以下代码省略类型声明和清理逻辑。
+同一个命名空间里还可以注册方法。例如，`@chatluna/ai-runtime/ops` 在加载时注册了 `ask()`。
 
-```js
-ctx.reflect.accessor('chatluna.ask', {
-  get() {
-    const caller = this
-    return (...args) => ask(caller, ...args)
-  }
-})
+```ts twoslash
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+import { defineVerb } from '@chatluna/core'
+import { ask } from '@chatluna/ai-runtime/ops'
+
+defineVerb(ctx, 'ask', ask)
 ```
+
+`defineVerb()` 通过 `ctx[Context.services].accessor()` 注册 `chatluna:ask`。读取 `ctx.chatluna.ask` 时，访问器捕获当前调用方的上下文。调用这个方法时，`ask` 的第一个参数就是该上下文。注册方法的插件卸载后，访问器也会移除。
 
 摘要插件和翻译插件可以共用 `ask()` 实现。运行时从各自的调用上下文读取用途和标签，写入相应的[调用轨迹](./traces#parenting)。
 
@@ -33,15 +36,26 @@ flowchart TD
 
 `AgentRegistry` 按 `sessionId` 串行处理打开请求。已有可用的 Agent 时，`open()` 会复用它。如果旧 Agent 正在关闭，则先等待关闭完成。新的 Agent 由一个名为 `chatluna-agent:<sessionId>` 的子插件创建。
 
-```ts
-// 节选自 AgentRegistry
-impl = new AgentInstance(session, options, runtime, capabilities)
-impl.attach(ctx.extend({ [kAgent]: impl }))
-await apply?.(impl.ctx, impl)
-await impl.start(impl.ctx)
+子插件通过 `ctx.extend({ [kAgent]: impl })` 在上下文中关联 Agent。`kAgent` 是各个包共用的 Symbol。`AgentRegistry` 会先执行调用方提供的 `apply`，再启动 Agent。下面的监听器只在新建的 Agent 作用域中注册。
+
+```ts twoslash
+import type { AgentOptions } from '@chatluna/agent'
+import type { SessionId } from '@chatluna/symbol'
+import type { Context } from 'cordis'
+declare const sessionId: SessionId
+declare const options: AgentOptions
+declare const ctx: Context
+// ---cut---
+const agent = await ctx.agents.open(sessionId, options, {
+  apply(scope) {
+    scope.on('agent/before-turn', () => {
+      console.log('Starting a turn')
+    })
+  }
+})
 ```
 
-`kAgent` 是一个共享的 Symbol。子上下文通过它关联到具体 Agent。挂载引擎时，`apply` 可以在 `start()` 前注册本会话的工具、提示词和钩子。关闭 Agent 时，Cordis 会清理这个作用域拥有的注册项。
+复用活跃的 Agent 时，`open()` 直接返回已有实例。关闭 Agent 时，Cordis 会清理这个作用域里的工具、提示词和事件监听器。
 
 ### 同名覆盖 {#agent-local}
 
@@ -53,8 +67,8 @@ await impl.start(impl.ctx)
 
 ## 事件的作用范围 {#events}
 
-运行 `agent/before-turn` 等事件时，Agent 的分发函数用 `Context.filter` 检查监听器所属的上下文。全局监听器和当前 Agent 的监听器可以参与，其他 Agent 上注册的监听器会被跳过。`ctx.serial()` 在监听器返回 `undefined`、`null` 或 `false` 时继续分发。钩子可以返回的具体结果由[事件签名](/api/agent-events)决定。
+运行 `agent/before-turn` 等事件时，Agent 的分发函数用 `Context.filter` 检查监听器所属的上下文。全局监听器和当前 Agent 的监听器可以参与，其他 Agent 上注册的监听器会被跳过。Agent 自己的分发函数在监听器返回 `undefined` 时继续分发。Cordis 的 [`ctx.serial()`](/api/events#serial) 则会跳过 `undefined` 和 `null`，遇到 `false` 也会停止。各个钩子允许返回的结果见[代理事件](/api/agent-events)。
 
 这里的三个标识各有用途。[会话键](./conversations)决定输入归属，日志 ID 标识一次可以重新打开的历史，Agent 对象则标识当前这次运行。空闲回收后重新打开同一份日志，局部注册会随新 Agent 重新建立。
 
-参见[核心服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/core/core/src/index.ts)、[AgentRegistry](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/service.ts)、[局部注册表](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/core/utils/src/agent-local.ts)和[Agent 事件分发](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/instance.ts)。
+参见[核心服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/core/core/src/index.ts)、[AgentRegistry](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/service.ts)、[局部注册表](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/core/utils/src/agent-local.ts)和[Agent 事件分发](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/runtime/instance.ts)。

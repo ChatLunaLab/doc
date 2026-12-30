@@ -6,12 +6,13 @@
 
 先在 `src/title.ts` 中定义一个 `titleOf()` 函数。它接收插件上下文、模型地址和通知原文，返回生成的标题。
 
-```ts [src/title.ts]
+```ts twoslash [src/title.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/ai-runtime'
 
 export async function titleOf(ctx: Context, address: string, text: string) {
   const bound = await ctx.ai.chat(address).bind()
+//      ^?
   const parts = bound.call({
     messages: [{
       role: 'user',
@@ -40,7 +41,35 @@ export async function titleOf(ctx: Context, address: string, text: string) {
 
 ## 在指令中使用 {#in-a-command}
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
+// @filename: title.ts
+import type { Context } from 'cordis'
+import type {} from '@chatluna/ai-runtime'
+
+export async function titleOf(ctx: Context, address: string, text: string) {
+  const bound = await ctx.ai.chat(address).bind()
+  const parts = bound.call({
+    messages: [{
+      role: 'user',
+      content: [{ type: 'text', text: '给下面的通知拟一个标题，只返回标题。\n' + text }]
+    }]
+  })
+
+  const words: string[] = []
+  for await (const part of parts) {
+    if (part.type === 'block-end' && part.block.type === 'text') {
+      words.push(part.block.text)
+    }
+    if (part.type === 'finish' && part.reason.kind !== 'stop') {
+      throw new Error('生成标题中断：' + part.reason.kind)
+    }
+  }
+  const title = words.join('').trim()
+  if (!title) throw new Error('模型没有返回标题')
+  return title
+}
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 import { titleOf } from './title.js'
@@ -63,8 +92,14 @@ export function apply(ctx: Context) {
 
 假设我们为同一家[自定义提供商](/manual/usage/models#multiple-api-keys)添加了两个密钥。其中一个标记为 `work`，专门用于处理通知。要让 `/title` 使用这个密钥，只需改动调用 `titleOf()` 的那一行。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+declare function titleOf(ctx: Context, address: string, text: string): Promise<string>
+function title(ctx: Context, text: string) {
+// ---cut---
 return titleOf(ctx, '@small#key=work', text)
+// ---cut-after---
+}
 ```
 
 这样，`@small` 仍然决定使用哪个模型，`#key=work` 则指定了向提供商发出请求时使用的密钥。如果这个密钥的额度用完了，生成标题就会失败。
@@ -75,7 +110,10 @@ return titleOf(ctx, '@small#key=work', text)
 
 如果想在文字到达时立即显示，可以在循环中处理 `text` 事件。
 
-```ts
+```ts twoslash
+import type { ChatPart } from '@chatluna/ai'
+declare const parts: AsyncIterable<ChatPart>
+// ---cut---
 for await (const part of parts) {
   if (part.type === 'text') process.stdout.write(part.delta)
 }

@@ -1,7 +1,7 @@
 # 会话服务 {#conversations}
 
 :::info 参考
-`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/conversations/core/src/service.ts) 提供。
+`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/conversations/core/src/service.ts) 提供。
 
 - [会话管理](/architecture/conversations)
 :::
@@ -14,16 +14,31 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ConversationHead } from '@chatluna/conversations'
+import type { SessionId } from '@chatluna/symbol'
+interface ConversationsService {
+// ---cut---
 current(key: string): Promise<ConversationHead | undefined>
 peek(key: string): SessionId | undefined
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@chatluna/conversations'
+import type {} from '@cordisjs/logger'
+import type { Session } from '@satorijs/core'
+import type { Context } from 'cordis'
+declare const session: Session
+declare const ctx: Context
+// ---cut---
 const head = await ctx.conversations.current(session.conversation.key)
-if (head) ctx.logger.debug('session %s', head.sessionId)
+//    ^?
+if (head) ctx.std.logger.debug('session %s', head.sessionId)
 ```
 
 ## ctx.conversations.head() {#head}
@@ -32,12 +47,17 @@ if (head) ctx.logger.debug('session %s', head.sessionId)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SessionId } from '@chatluna/symbol'
+interface ConversationsService {
+// ---cut---
 head(
   key: string,
   initial: SessionId,
   options?: { peer?: string; presetId?: string; identity?: string }
 ): Promise<SessionId>
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.reset() {#reset}
@@ -46,7 +66,10 @@ head(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SessionId } from '@chatluna/symbol'
+interface ConversationsService {
+// ---cut---
 reset(
   key: string,
   next: SessionId
@@ -56,6 +79,8 @@ fork(
   key: string,
   options?: { at?: number; title?: string; engineId?: string; signal?: AbortSignal }
 ): Promise<SessionId>
+// ---cut-after---
+}
 ```
 
 `fork()` 默认从日志末尾创建分支。`engineId` 决定采用哪一个引擎的[分叉策略](./agent-runtime#fork)，`signal` 会传给运行时的分叉钩子。
@@ -68,7 +93,10 @@ fork(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Page, PageResult, SessionRow } from '@chatluna/conversations'
+interface ConversationsService {
+// ---cut---
 history(key: string, page?: Page): Promise<PageResult<SessionRow>>
 list(
   page?: Page & {
@@ -78,6 +106,8 @@ list(
     archived?: boolean
   }
 ): Promise<PageResult<SessionRow>>
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.updateTitle() {#update-title}
@@ -86,7 +116,10 @@ list(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { TitleSource } from '@chatluna/conversations'
+interface ConversationsService {
+// ---cut---
 updateTitle(
   sessionId: string,
   title: string,
@@ -96,6 +129,8 @@ updateTitle(
   }
 ): Promise<boolean>
 titleSourceOf(sessionId: string): Promise<TitleSource | undefined>
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.archive() {#archive}
@@ -104,10 +139,14 @@ titleSourceOf(sessionId: string): Promise<TitleSource | undefined>
 
 **类型**
 
-```ts
+```ts twoslash
+interface ConversationsService {
+// ---cut---
 archive(sessionId: string, options?: { allowHead?: boolean }): Promise<void>
 unarchive(sessionId: string): Promise<void>
 isArchived(sessionId: string): Promise<boolean>
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.open() {#open}
@@ -116,11 +155,16 @@ isArchived(sessionId: string): Promise<boolean>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { LiveConversation, LiveRecord, OpenInput } from '@chatluna/conversations'
+interface ConversationsService {
+// ---cut---
 open(input: OpenInput): Promise<LiveConversation>
 live(key: string): LiveConversation | undefined
 session(sessionId: string): LiveConversation | undefined
 lives(): readonly LiveRecord[]
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.release() {#release}
@@ -129,8 +173,12 @@ lives(): readonly LiveRecord[]
 
 **类型**
 
-```ts
+```ts twoslash
+interface ConversationsService {
+// ---cut---
 release(sessionId: string): Promise<void>
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.setPreset() {#set-preset}
@@ -139,12 +187,16 @@ release(sessionId: string): Promise<void>
 
 **类型**
 
-```ts
+```ts twoslash
+interface ConversationsService {
+// ---cut---
 setPreset(key: string, presetId: string | undefined): Promise<void>
 switchSessionPreset(
   sessionId: string,
   presetId: string | undefined
 ): Promise<void>
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.reasoningEffortOf() {#reasoning-effort-of}
@@ -153,12 +205,16 @@ switchSessionPreset(
 
 **类型**
 
-```ts
+```ts twoslash
+interface ConversationsService {
+// ---cut---
 reasoningEffortOf(sessionId: string): string | undefined
 setReasoningEffort(
   sessionId: string,
   effort: string | undefined
 ): Promise<string | undefined>
+// ---cut-after---
+}
 ```
 
 ## ctx.conversations.remove() {#remove}
@@ -167,9 +223,13 @@ setReasoningEffort(
 
 **类型**
 
-```ts
+```ts twoslash
+interface ConversationsService {
+// ---cut---
 remove(sessionId: string): Promise<void>
 removeConversation(
   conversationKey: string
 ): Promise<{ sessionsRemoved: number }>
+// ---cut-after---
+}
 ```

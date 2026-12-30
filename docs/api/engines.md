@@ -11,7 +11,7 @@ ChatLuna 使用 Cordis 子插件为每个代理挂载执行引擎。关于插件
 
 一个引擎定义一类会话使用的配置、预设和执行钩子。引擎注册在实例上，挂载时为具体的 Agent 创建运行作用域。
 
-**服务**　`ctx.engines`　**来源**　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/engine/core/src/service.ts)
+**服务**　`ctx.engines`　**来源**　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/service.ts)
 
 ## ctx.engines.register() {#register}
 
@@ -19,7 +19,11 @@ ChatLuna 使用 Cordis 子插件为每个代理挂载执行引擎。关于插件
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Engine, EngineExtension } from '@chatluna/engine'
+import type { Disposable } from 'cordis'
+interface EnginesService {
+// ---cut---
 register<C = unknown>(
   engine: Engine<C>,
   options?: { replace?: boolean }
@@ -28,7 +32,11 @@ extend<C = unknown>(
   engineId: string,
   extension: EngineExtension<C>
 ): Disposable
+// ---cut-after---
+}
 ```
+
+`extend()` 的第二个参数可以声明 `inject`。每个 Agent 挂载引擎时，Cordis 会在扩展自己的子插件中解析这些依赖，并将子上下文传给 `apply`。扩展仅在部分功能中使用某项服务时，也可以在 `apply` 里调用 `ctx.inject()`。示例见[扩展已有引擎](/guide/extend/engines#extending-an-engine)。
 
 ## ctx.engines.list() {#list}
 
@@ -36,16 +44,25 @@ extend<C = unknown>(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Engine } from '@chatluna/engine'
+interface EnginesService {
+// ---cut---
 list(): readonly Engine<any>[]
 enabled(): readonly Engine<any>[]
 isEnabled(id: string): boolean
 resolve(id: string): Engine<any> | undefined
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/engine'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const ids = ctx.engines.enabled().map(engine => engine.id)
 ```
 
@@ -53,9 +70,14 @@ const ids = ctx.engines.enabled().map(engine => engine.id)
 
 读取引擎绑定的运行时 ID，或取得经过引擎限制的[运行时能力](./agent-runtime#capabilities)。省略 `Engine.runtime` 时使用 `loop`。查询未注册的引擎也会得到默认值，需要确认引擎存在时先调用 `resolve()`。
 
-```ts
+```ts twoslash
+import type { RuntimeCapabilities } from '@chatluna/agent'
+interface EnginesService {
+// ---cut---
 runtimeOf(id: string): string
 capabilitiesOf(id: string): RuntimeCapabilities
+// ---cut-after---
+}
 ```
 
 `ctx.agents.capabilitiesOf()` 接收**运行时 ID**，`ctx.engines.capabilitiesOf()` 接收**引擎 ID**。例如，两个引擎都使用 `loop`，其中一个可以单独关闭分叉。浏览器通过 [GET /api/engines](./http-models#engines) 取得各引擎的实际能力。
@@ -66,9 +88,15 @@ capabilitiesOf(id: string): RuntimeCapabilities
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type { Schema } from '@chatluna/schema'
+interface EnginesService {
+// ---cut---
 configOf(engineId: string): Schema | undefined
 agentConfigOf(agent: Agent, engineId?: string | undefined): unknown
+// ---cut-after---
+}
 ```
 
 ## ctx.engines.presetsFor() {#presets-for}
@@ -77,10 +105,16 @@ agentConfigOf(agent: Agent, engineId?: string | undefined): unknown
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type { PresetRecord } from '@chatluna/preset'
+interface EnginesService {
+// ---cut---
 presetsFor(id: string): readonly PresetRecord[]
 presetOf(agent: Agent): string | undefined
 switchPreset(agent: Agent, presetId: string | undefined): void
+// ---cut-after---
+}
 ```
 
 ## ctx.engines.mount() {#mount}
@@ -89,7 +123,11 @@ switchPreset(agent: Agent, presetId: string | undefined): void
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type { Context, Disposable } from 'cordis'
+interface EnginesService {
+// ---cut---
 mount(
   ctx: Context,
   agent: Agent,
@@ -97,4 +135,6 @@ mount(
   rawConfig?: unknown,
   presetId?: string | undefined
 ): Promise<Disposable>
+// ---cut-after---
+}
 ```

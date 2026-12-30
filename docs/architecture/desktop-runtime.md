@@ -8,7 +8,9 @@
 
 在完整候选列表中，显式指定且兼容的可执行文件优先。其余候选优先使用 Node.js 26，再按随应用打包、由桌面端管理、系统安装、版本管理器的顺序比较来源，最后比较版本号。
 
-这两步解释了为何桌面端选中的 Node.js 可能不同于终端里的 `node`。快速路径已有可复用的版本时，无需启动登录 Shell 完整扫描所有安装目录。
+如果快速查找已经选中一个兼容版本，桌面端就会直接用它启动实例。因此，桌面端和终端里的 `node` 可能来自不同目录。
+
+在常规桌面模式下，[启动器](./supervisor#worker-exit)为工作进程设置 `--max-semi-space-size=8`，老生代的上限交给 V8 决定。显式指定的内存参数优先。
 
 ## 同步实例模板 {#template}
 
@@ -36,7 +38,7 @@ sequenceDiagram
   M->>W: 加载 WebUI
 ```
 
-控制通道的握手凭据和浏览器登录会话分别用于两个地方。前者让主进程识别连接进来的子进程。后者由实例中的 `chatluna_server.auth.issue()` 签发，经控制通道交给主进程。窗口服务在加载页面前尝试将 `chatluna_session` 写入该实例的 Cookie 分区。
+控制通道的握手凭据和浏览器登录会话分别用于两个地方。前者让主进程识别连接进来的子进程。后者由实例中的 `ctx.chatluna.server.auth.issue()` 签发，经控制通道交给主进程。窗口服务在加载页面前尝试将 `chatluna_session` 写入该实例的 Cookie 分区。
 
 页面请求领取启动会话时，主进程核对 `WebContents`、窗口所属实例和发起请求的页面来源。`consumeSession()` 取出后即清除主进程保存的这份启动会话。
 
@@ -46,4 +48,4 @@ sequenceDiagram
 
 目标端口被占用时，受管本地实例可以改用临时端口。窗口最终使用实例报告的实际地址。[目录锁、崩溃重启和安全模式](./supervisor)由启动器负责。
 
-参见[运行时选择](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/desktop/core/src/node-selection.ts)、[模板同步](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/app/src/main/services/template-sync.ts)、[实例服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/app/src/main/services/instances.ts)与[桥接插件](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/apps/desktop/bridge/src/service.ts)。
+参见[运行时选择](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/desktop/core/src/node-selection.ts)、[模板同步](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/apps/desktop/app/src/main/services/template-sync.ts)、[实例服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/apps/desktop/app/src/main/services/instances.ts)与[桥接插件](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/apps/desktop/bridge/src/service.ts)。

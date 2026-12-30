@@ -1,7 +1,7 @@
 # 技能服务 {#skills}
 
 :::info 参考
-`ctx.skills` 由 [`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/skill/skill/src/service.ts) 提供。
+`ctx.skills` 由 [`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/skill/skill/src/service.ts) 提供。
 
 - [技能](/manual/usage/skills)
 :::
@@ -14,13 +14,20 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SkillSource } from '@chatluna/skill'
+import type { Registrant } from '@chatluna/utils'
+import type { Disposable } from 'cordis'
+interface SkillService {
+// ---cut---
 source(source: SkillSource): Disposable
 addSource(
   source: SkillSource,
   owner: object | undefined,
   registrant?: Registrant
 ): Disposable
+// ---cut-after---
+}
 ```
 
 ## ctx.skills.list() {#list}
@@ -29,13 +36,18 @@ addSource(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SkillCatalogEntry, SkillCatalogSnapshot, SkillObservation } from '@chatluna/skill'
+interface SkillService {
+// ---cut---
 list(
   agent?: object | undefined
 ): Promise<SkillCatalogSnapshot | SkillObservation>
 catalog(
   agent?: object | undefined
 ): Promise<readonly SkillCatalogEntry[] | SkillObservation>
+// ---cut-after---
+}
 ```
 
 ## ctx.skills.read() {#read}
@@ -44,7 +56,10 @@ catalog(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SkillDefinition } from '@chatluna/skill'
+interface SkillService {
+// ---cut---
 read(
   name: string,
   file: string | undefined,
@@ -55,11 +70,19 @@ readFile(
   file: string,
   agent?: object | undefined
 ): Promise<Uint8Array | undefined>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type {} from '@chatluna/skill'
+import type { Context } from 'cordis'
+declare const agent: Agent
+declare const ctx: Context
+// ---cut---
 const skill = await ctx.skills.read('translation', undefined, agent)
 if (skill) console.log(skill)
 ```
@@ -70,13 +93,20 @@ if (skill) console.log(skill)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ExecResult } from '@chatluna/computer'
+import type { PermissionSubject } from '@chatluna/permission'
+import type { SkillRunInput } from '@chatluna/skill'
+interface SkillService {
+// ---cut---
 runScript(
   name: string,
   input: SkillRunInput,
   agent?: object | undefined,
   actor?: PermissionSubject
 ): Promise<ExecResult>
+// ---cut-after---
+}
 ```
 
 ## ctx.skills.enable() {#enable}
@@ -85,7 +115,9 @@ runScript(
 
 **类型**
 
-```ts
+```ts twoslash
+interface SkillService {
+// ---cut---
 enable(
   name: string,
   where: 'agent' | 'global',
@@ -97,6 +129,8 @@ disable(
   agent: object | undefined
 ): Promise<void>
 setPreload(name: string, preload: boolean): Promise<void>
+// ---cut-after---
+}
 ```
 
 ## ctx.skills.install() {#install}
@@ -105,8 +139,13 @@ setPreload(name: string, preload: boolean): Promise<void>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SkillRecord } from '@chatluna/skill'
+interface SkillService {
+// ---cut---
 install(id: string, options?: { by?: string }): Promise<SkillRecord>
+// ---cut-after---
+}
 ```
 
 实际写入文件后，服务会请求[技能检查](./plugin-events#chatluna-skill-check)。如果报告中有错误，已写入的文件会保留，技能在全局范围内停用。没有注册检查器时，`check.errors` 也会为空。
@@ -115,8 +154,13 @@ install(id: string, options?: { by?: string }): Promise<SkillRecord>
 
 按技能名更新从市场安装的技能。
 
-```ts
+```ts twoslash
+import type { SkillRecord } from '@chatluna/skill'
+interface SkillService {
+// ---cut---
 update(name: string, options?: { by?: string }): Promise<SkillRecord>
+// ---cut-after---
+}
 ```
 
 上游内容未变时，返回 `upToDate: true`。更新时，已在本地修改的文件会保留，下载的新版本写到同目录下带 `.local` 后缀的文件中。例如，本地改过 `SKILL.md` 时，可以从 `SKILL.md.local` 读取上游内容。

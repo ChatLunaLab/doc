@@ -3,24 +3,30 @@
 :::info 参考
 `@chatluna/runtime-watcher` 为插件提供本地文件监听。监听器的生命周期由 Cordis 管理。
 
-- [文件监听服务实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/runtime/runtime-watcher/src/service.ts)
+- [文件监听服务实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/runtime/runtime-watcher/src/service.ts)
 - [插件的生命周期](/guide/plugin/lifecycle#cleanup)
 - [开发时的自动重载](/guide/develop/debugging#reloading)
 :::
 
-## ctx.chatluna_watcher.watch() {#watch}
+## ctx.chatluna.watcher.watch() {#watch}
 
 监听一个文件或目录。文件发生变化时调用 `listener`，返回的函数可以提前取消监听。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Disposable } from 'cordis'
+interface WatcherService {
+// ---cut---
 watch(
   path: string,
   options: WatchOptions | undefined,
   listener: (change: WatchChange) => void
 ): Disposable
 
+// ---cut-start---
+}
+// ---cut-end---
 interface WatchOptions {
   recursive?: boolean
   debounce?: number
@@ -39,21 +45,22 @@ interface WatchChange {
 
 假设[查词工具](/guide/extend/tools)将词典保存在实例[数据目录](/guide/develop/config#file-paths)的 `dictionary/` 下，每个分类对应一个 JSON 文件。下面的插件会在这些文件发生变化时记录文件名和操作类型。
 
-```ts
+```ts twoslash
 import type { Context } from 'cordis'
 import type {} from '@chatluna/runtime-watcher'
-import { mkdir } from 'node:fs/promises'
+import type {} from '@cordisjs/fs'
+import type {} from '@cordisjs/logger'
 import { resolveDataPath } from '@chatluna/utils'
 
-export const inject = ['chatluna_watcher']
+export const inject = ['chatluna:watcher', 'std:fs', 'std:logger']
 
 export async function apply(ctx: Context) {
   const dir = resolveDataPath(ctx, undefined, 'dictionary')
-  await mkdir(dir, { recursive: true })
-  ctx.chatluna_watcher.watch(
+  await ctx.std.fs.mkdir(dir, { recursive: true })
+  ctx.chatluna.watcher.watch(
     dir,
     { filter: path => path.endsWith('.json') },
-    ({ path, kind }) => ctx.logger.info('%s %s', kind, path)
+    ({ path, kind }) => ctx.std.logger.info('%s %s', kind, path)
   )
 }
 ```
@@ -69,28 +76,40 @@ export async function apply(ctx: Context) {
 
 相同根路径、递归和轮询设置的注册会共用一个底层监听器。停用插件时，它注册的回调会自动移除。最后一个回调移除后，服务会关闭底层监听器。
 
-## ctx.chatluna_watcher.ready() {#ready}
+## ctx.chatluna.watcher.ready() {#ready}
 
 等待当前已挂载的监听器完成初始扫描，记录已有文件的版本。初始扫描找到的文件不会逐个触发 `add`。
 
-```ts
+```ts twoslash
+interface WatcherService {
+// ---cut---
 ready(): Promise<void>
+// ---cut-after---
+}
 ```
 
-## ctx.chatluna_watcher.ignore() {#ignore}
+## ctx.chatluna.watcher.ignore() {#ignore}
 
 忽略一次由插件自身写入引起的通知。标记在 10 秒后失效。
 
-```ts
+```ts twoslash
+interface WatcherService {
+// ---cut---
 ignore(path: string, content?: Uint8Array | string): void
+// ---cut-after---
+}
 ```
 
 插件保存词典时，可以在写入前调用 `ignore(path, content)`，其中 `content` 是即将写入的完整内容。这样，即使用户紧接着又在编辑器里修改了文件，只要最终内容不同，监听器仍然会收到通知。省略 `content` 时只按路径匹配。
 
 ## fileRevisionOf() {#file-revision-of}
 
-在 `2.0.0-alpha.2` 之后的开发版中，可以从 [`@chatluna/runtime-watcher`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/plugins/runtime/runtime-watcher/src/service.ts#L51) 导入这个函数。它按流读取文件，返回内容的 SHA-256 十六进制摘要。读取失败时返回 `undefined`。
+可以从 [`@chatluna/runtime-watcher`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/runtime/runtime-watcher/src/service.ts#L51) 导入这个函数。它按流读取文件，返回内容的 SHA-256 十六进制摘要。读取失败时返回 `undefined`。
 
-```ts
+```ts twoslash
+declare namespace Watcher {
+// ---cut---
 function fileRevisionOf(file: string): Promise<string | undefined>
+// ---cut-after---
+}
 ```

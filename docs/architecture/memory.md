@@ -1,13 +1,15 @@
 # 长期记忆 {#memory}
 
-`ctx.memory` 将可以跨回合使用的信息保存为独立的记忆条目。会话日志按发生顺序记录事件，长期记忆按作用域和主题组织。切换会话或压缩日志后，仍可检索当前作用域内的条目。
+`ctx.chatluna.memory` 将可以跨回合使用的信息保存为独立的记忆条目。会话日志按发生顺序记录事件，长期记忆按作用域和主题组织。切换会话或压缩日志后，仍可检索当前作用域内的条目。
 
 ## 作用域 {#scopes}
 
 `MemoryScope` 包含预设 ID，以及可选的平台、群、用户或会话标识。`scopeKindOf()` 根据这些字段识别共享、预设、群、用户和会话五种范围。
 
-```js
-const scopes = [
+```ts twoslash
+import type { MemoryScope } from '@chatluna/memory'
+// ---cut---
+const scopes: MemoryScope[] = [
   { presetId: '*' },                                      // 共享
   { presetId: 'assistant', platform: 'qq', userId: '42' }, // 用户
   { presetId: 'assistant', conversationId: 'group-a' }     // 会话
@@ -38,7 +40,7 @@ flowchart TD
 
 ## 记忆索引的增量注入 {#injection}
 
-`memory:index` 在 `prepareStep` 中调用 `ctx.memory.lines(agent)`，通过 `announceChanges()` 对比当前压缩窗口内已经展示过的索引项。
+`memory:index` 在 `prepareStep` 中调用 `ctx.chatluna.memory.lines(agent)`，通过 `announceChanges()` 对比当前压缩窗口内已经展示过的索引项。
 
 - 第一次注入时，可以列出当前索引和受篇幅限制而省略的条目数。
 - 后续步骤只补充新出现的键。只移除了条目时，无需再生成一条通知。
@@ -50,4 +52,4 @@ flowchart TD
 
 自动提取、主动回忆和整理各有独立的触发条件。基础路由配置默认关闭自动提取和主动回忆。启用后，提取根据新增消息间隔检查是否需要写入，回忆按配置搜索相关条目。整理可以在空闲、达到条目阈值或指定时间运行。主后端声明自行调度某类任务时，内置调度会跳过相应的自动工作。
 
-源码见[作用域](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/memory/memory/src/scope.ts)、[记忆服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/memory/memory/src/service.ts)、[索引注入](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/memory/memory/src/inject.ts)与[路由配置](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/memory/memory/src/routing.ts)。
+源码见[作用域](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/memory/memory/src/scope.ts)、[记忆服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/memory/memory/src/service.ts)、[索引注入](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/memory/memory/src/inject.ts)与[路由配置](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/memory/memory/src/routing.ts)。

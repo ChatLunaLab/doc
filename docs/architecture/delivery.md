@@ -6,7 +6,7 @@
 
 模型运行时把提供商的响应转换成[内容块](./streaming)。在聊天服务中，渲染逻辑再将可以展示的内容转换为 Satori 能处理的消息片段 (`Fragment`)。文字、图片、提及和引用都可以用消息元素表示。
 
-```ts
+```ts twoslash
 import { h } from '@satorijs/core'
 
 const content = [h.at('alice'), h.text(' 会议改到九点。')]
@@ -46,10 +46,16 @@ edit  m1 会议改到九点。 → 更新 m1
 
 渲染端按流引用查找已发送的内容。发送端串行执行编辑请求，防止较早提交的更新覆盖较新的内容。长回复拆分发送时，一次发送操作可能返回多个平台消息 ID。取得 ID 后，聊天服务通过 [`chat/sent`](/api/chat-events#chat-sent) 通知观察器和其他插件，事件中包含实际投递内容、路由和来源。
 
+在上面的例子里，判断器需要知道机器人何时开始回复，以及最后一条编辑完成的时间。聊天服务通过 [`onStreamReply()`](/api/chat#on-stream-reply) 通知订阅者，并使用开始流式回复时的入站会话筛选监听器。普通发送和流式编辑共用一份主回复状态。统计每小时的回复数量时，只计入已送达且有可见内容的消息。
+
+## 回合投递结果 {#turn-delivery}
+
+[`deliveryOf(sessionId, turn)`](/api/chat#delivery-of) 等待回复队列清空，再返回本轮确认发送的消息数、动作、隐藏元素和失败标记。[伪装引擎](./character#settlement)根据这份结果决定是否更新状态。这里按回合读取结果，和用于累计发送条数的 `drain()` 各自计数。
+
 ## 投递失败 {#failure}
 
 语音元素带有备用文字时，投递逻辑可以在语音发送失败后改发文字。备用文字也会经过 `chat/before-send`，重新执行内容检查。
 
 [轨迹](./traces)中的模型请求记录反映的是生成结果。判断回复是否已投递，还需检查渲染端输出的片段及适配器返回的消息 ID。
 
-对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/reply/deliver.ts)。
+对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/reply/deliver.ts)。

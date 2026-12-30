@@ -17,8 +17,8 @@
   "description": "Adds a greeting command to ChatLuna",
   "keywords": ["chatluna-plugin"],
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.2",
-    "cordis": "^4.0.0-rc.12"
+    "chatluna": "^2.0.0-alpha.3",
+    "cordis": "^4.0.0-rc.16"
   },
   "cordis": {
     "description": {
@@ -31,9 +31,11 @@
 
 ### 声明兼容的版本 {#peer-dependencies}
 
-`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.2` 版启动器时，生成的版本范围是 `^2.0.0-alpha.2`。
+`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.3` 版启动器时，生成的版本范围是 `^2.0.0-alpha.3`。
 
-ChatLuna 会结合这项声明和包名或 `cordis` 元数据识别插件。插件市场还会根据 `peerDependencies.cordis` 筛选与当前实例兼容的版本。
+ChatLuna 会结合这项声明和包名或 `cordis` 元数据识别插件。如果你声明了 `peerDependencies.cordis`，插件市场还会检查当前实例的 Cordis 版本是否在这个范围内。
+
+Cordis 的不同候选版本之间可能有不兼容的改动。对于候选版本，匹配的版本范围的下限还必须等于当前版本。例如，实例使用 `4.0.0-rc.16` 时，`^4.0.0-rc.16` 符合要求，`^4.0.0-rc.12` 会被过滤。如果用 `||` 列出多个范围，只要其中一个满足这两个条件即可。
 
 如果你的插件运行时要调用另一个可安装插件提供的服务，请在 `peerDependencies` 中声明相应的包，并在插件入口[声明所需服务](../plugin/service#using-a-service)。前者供包管理器检查版本，后者决定什么时候可以运行插件。
 
@@ -95,11 +97,7 @@ yarn tsc -p external/hello --emitDeclarationOnly false
 
 这个命令足以编译上面的单文件插件。拆分模块后，如果直接用 `tsc` 输出 Node.js 要加载的 ES 模块，请在相对导入中写出编译后的文件扩展名，例如 `import { greet } from './greet.js'`。
 
-如果插件包含 YAML 翻译文件或浏览器端代码，可以在项目根目录运行 `yarn build`。当前模板和源码仓库都通过 Yakumo 依次生成类型声明、打包服务端代码并构建 [WebUI](../extend/webui)。
-
-:::details 构建时提示 Cordis 没有导出 FiberError
-项目模板使用 Cordis 4.0.0-rc.12。如果新项目解析到了 Yakumo 3.4.2，加载构建工具时可能出现这条错误。可以在项目根目录运行 `yarn add -D -E yakumo@3.2.1`，使用与源码仓库相同的版本，再运行 `yarn build`。
-:::
+如果插件包含 YAML 翻译文件或浏览器端代码，可以在项目根目录运行 `yarn build`。当前模板和源码仓库都通过 Yakumo 6 依次生成类型声明、打包服务端代码并构建 [WebUI](../extend/webui)。
 
 ## 检查发布包 {#inspect-package}
 
@@ -154,7 +152,7 @@ yarn npm whoami
 yarn npm publish --access public
 ```
 
-发布成功后，其他人就能用完整的包名安装这个版本了。如果插件用到了预发布版的 `@chatluna/*` 包，请在依赖中写明兼容的预发布版本。比如，[问候插件](./first-plugin#dependencies)使用的 `@chatluna/schema` 版本是 `2.0.0-alpha.0`。
+发布成功后，其他人就能用完整的包名安装这个版本了。如果插件用到了预发布版的 `@chatluna/*` 包，请在依赖中写明兼容的预发布版本。比如，[问候插件](./first-plugin#dependencies)使用的 `@chatluna/schema` 版本是 `2.0.0-alpha.3`。
 
 ## 发布插件包 {#publishing-a-bundle}
 

@@ -8,9 +8,9 @@
 
 在[插件](../develop/first-plugin#creating-a-plugin)中添加 `@chatluna/schema` 和 `@chatluna/tool` 作为运行时依赖。为了便于演示，我们先把两个词条直接写在代码里。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
-import { Schema } from '@chatluna/schema'
+import { Schema, type InferOutput } from '@chatluna/schema'
 import { defineTool } from '@chatluna/tool'
 
 const dictionary = new Map([
@@ -18,14 +18,17 @@ const dictionary = new Map([
   ['望', '月球和太阳的地心视黄经相差 180° 的时刻。']
 ])
 
-export const lookup = defineTool({
+const LookupArgs = Schema.args({
+  word: Schema.string().min(1).description('One term, e.g. 朔')
+})
+
+export const lookup = defineTool<InferOutput<typeof LookupArgs>>({
   name: 'lookup_word',
   description: 'Look up a Chinese astronomy term in the club dictionary.',
-  args: Schema.args({
-    word: Schema.string().min(1).description('One term, e.g. 朔')
-  }),
+  args: LookupArgs,
   traits: { effect: 'read', parallel: true },
   run({ word }) {
+//      ^?
     return { word, meaning: dictionary.get(word) ?? null }
   }
 })
@@ -45,7 +48,7 @@ export function apply(ctx: Context) {
 { "word": "朔" }
 ```
 
-`run()` 收到的是已经通过校验的参数。它的返回值会成为模型下一步回答的依据。这里用 `null` 表示词典没有收录这个词，调用本身仍然成功。
+`InferOutput<typeof LookupArgs>` 从构型推导出 `run()` 的参数类型。这里的 `word` 是已经通过校验的字符串。它的返回值会成为模型下一步回答的依据。这里用 `null` 表示词典没有收录这个词，调用本身仍然成功。
 
 ## 描述参数 {#arguments}
 
@@ -57,12 +60,17 @@ export function apply(ctx: Context) {
 
 如果想在中文控制台里显示「查询天文术语」，可以给定义加上 `locales`。下面只列出了新增的部分。
 
-```ts
+```ts twoslash
+import type { ToolDefinition } from '@chatluna/tool'
+const options: Pick<ToolDefinition<{ word: string }>, 'locales'> = {
+// ---cut---
 locales: {
   zh: {
     description: '查询天文术语',
     args: { word: '要查询的词语' }
   }
+}
+// ---cut-after---
 }
 ```
 
@@ -72,9 +80,9 @@ locales: {
 
 假设只有在讨论天文术语时才会用到这本词典。我们可以在上例的 `traits` 中加上 `deferred: true`，将 `lookup_word` 标记为低频工具。
 
-在默认的[加载策略](/manual/usage/tools#deferred-loading)下，工具较少时，模型仍然可以直接调用 `lookup_word`。当所有工具的声明超过设定的阈值时，模型才需要先检索它。要查看某个工具实际采用的加载方式，可以调用 [`ctx.tool_search.explainLoading()`](/api/tool-search#explain-loading)。
+在默认的[加载策略](/manual/usage/tools#deferred-loading)下，工具较少时，模型仍然可以直接调用 `lookup_word`。当所有工具的声明超过设定的阈值时，模型才需要先检索它。要查看某个工具实际采用的加载方式，可以调用 [`ctx.chatluna.tool_search.explainLoading()`](/api/tool-search#explain-loading)。
 
-尽量在 `description` 的第一行写清楚工具的用途。例如，上例中的 `Chinese astronomy term` 能让模型区分天文词典和普通词典。在 `2.0.0-alpha.2` 之后的开发版中，[按需加载的工具列表](/architecture/tools#deferred-catalog)会优先显示工具名和这行简短的说明。列表太长时，模型只能看到工具名。
+尽量在 `description` 的第一行写清楚工具的用途。例如，上例中的 `Chinese astronomy term` 能让模型区分天文词典和普通词典。[按需加载的工具列表](/architecture/tools#deferred-catalog)会优先显示工具名和这行简短的说明。列表太长时，模型只能看到工具名。
 
 ## 注册作用域 {#scope}
 

@@ -15,7 +15,7 @@
 
 构造用户消息。默认来源为 `{ kind: 'user' }`。省略 `id` 时自动分配消息 ID。
 
-```ts
+```ts twoslash
 import { ChatMessage } from '@chatluna/message'
 
 const message = ChatMessage.user('请翻译这句话。')
@@ -31,12 +31,19 @@ console.log(message.content[0].type) // 'text'
 
 构造工具结果消息。`toolCallId` 应与模型请求中的调用 ID 一致，`toolName` 是被调用的工具名。
 
-```ts
+```ts twoslash
+import type { ToolOutput } from '@chatluna/ai'
+import type { ChatMessage, ChatMessageMeta } from '@chatluna/message'
+import type { CallId, MessageId } from '@chatluna/symbol'
+interface ChatMessageFactory {
+// ---cut---
 tool(toolCallId: CallId, toolName: string, output: ToolOutput, options?: {
   ends?: true
   meta?: ChatMessageMeta
   id?: MessageId
 }): ChatMessage
+// ---cut-after---
+}
 ```
 
 ## 消息字段 {#fields}

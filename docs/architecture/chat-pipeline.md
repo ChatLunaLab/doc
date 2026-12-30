@@ -19,7 +19,9 @@ flowchart TD
 
 [平台适配器](/guide/extend/adapters)将平台事件转换为 Satori `Session`。以下是一次群聊事件中参与路由和去重的主要字段。
 
-```js
+```js twoslash
+/** @satisfies {Partial<import('@satorijs/core').Session>} */
+// ---cut---
 const event = {
   platform: 'qq',
   selfId: 'bot-1',
@@ -38,9 +40,12 @@ const event = {
 
 `inboundKey()` 将来源路由和平台消息 ID 组合为入站键。适配器重连后重发同一事件时，聊天服务按键去重。
 
-```ts
-// 省略类型声明
-function inboundKey(session) {
+```ts twoslash
+import { seenKey } from '@chatluna/chat'
+import { sha256 } from '@chatluna/utils'
+import type { Session } from '@satorijs/core'
+// ---cut---
+function inboundKey(session: Session) {
   return seenKey(session.routeId, session.messageId || sha256(session.content ?? ''))
 }
 ```
@@ -50,12 +55,12 @@ function inboundKey(session) {
 `ChatChannel.seen` 记录键及其处理状态。异步处理前登记 `in-flight`，进入合并窗口后改为 `held`，写入完成后标为 `written`。重复事件即使在附件下载期间到达，也会命中正在处理的键。
 
 :::details 重启后的去重状态恢复
-`seen` 的容量目标是 1024 个键。恢复频道时，`ChatChannels.seed()` 从当前日志读取最近的 `chat/seen`、`chat/delivered`、`agent/input-enqueued` 标记及尚未处理的输入。旧会话缺少这些标记时才需要读取消息正文。如果读取期间会话发生了切换，还要用新的会话 ID 重新查一次。可识别的历史范围受这些记录和缓存容量限制。
+`seen` 以 1,024 个键为容量目标，清理时会跳过 `held` 和 `in-flight` 状态的记录。恢复频道时，`ChatChannels.seed()` 从当前日志读取 `chat/seen`、`chat/delivered`、`agent/input-enqueued` 等标记，每类最多 256 条，再应用尚未处理的输入。旧会话缺少这些标记时才需要读取消息正文。如果读取期间会话发生了切换，还要用新的会话 ID 重新查一次。可识别的历史范围受这些记录和缓存容量限制。
 :::
 
 ## 接收检查 {#admission}
 
-去重后，`ChatInbound` 检查引擎是否关闭、机器人是否允许发言，然后依次处理 `chat/before-receive` 和 `chat/normalize`。前一个事件可以阻止接收，或返回一段替换文字。后一个事件负责整理消息元素和引用内容。观察插件和实际投递输入的代码可以共用同一次规范化的结果。
+去重后，`ChatInbound` 检查引擎是否关闭、机器人是否允许发言，然后依次处理 `chat/before-receive` 和 `chat/normalize`。前一个事件可以阻止接收，或返回一段替换文字。后一个事件负责整理消息元素和引用内容。观察插件和输入分发器可以共用同一次规范化的结果。消息被编辑后，`ChatInbound` 会使这条消息的规范化、正文转换和引用缓存一起失效。旧的异步操作在编辑后才完成时，会改用新记录。
 
 接收检查通过后，队列根据[连发合并策略](./queue)确定批次，再对需要判定的输入执行[唤醒逻辑](./activation)。同一批次中已有明确呼叫时，后续输入可作为补充上下文。
 
@@ -63,6 +68,8 @@ function inboundKey(session) {
 
 `ChatDispatch` 会为准备交给 Agent 的消息取得模型、附件、引用和发送者信息。`chat/before-open` 在打开会话前运行，`chat/before-input` 在输入已经构造好、即将提交时运行。需要调整输入的处理方式时，后者可以直接访问 `input.intent`。
 
+打开 Agent 后，`ChatDispatch` 会再次核对入站键，排除已经写入日志的重放消息。分发器按路由和绑定分组，在调用 `agent.receiveAll()` 前登记要写入的消息，只有返回结果中确实存在的消息才标记为 `written`。详见[输入回执](./queue#admission)。
+
 `agent.session` 负责读写[会话日志](./session)。它可以跨多次 Satori 事件复用。`agent.receiveAll()` 一次接收一批输入，实际回复由 [Agent 循环](./agent-loop)异步生成。
 
-沿着[中间件](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/runtime/wiring.ts)、[接收队列](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/queue/index.ts)和[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/dispatch.ts)可以找到这两种 `Session` 交接的位置。
+沿着[中间件](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/runtime/wiring.ts)、[接收队列](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/queue/index.ts)和[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/dispatch.ts)可以找到这两种 `Session` 交接的位置。

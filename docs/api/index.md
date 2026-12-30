@@ -30,11 +30,11 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 
 ## 消息处理 {#messaging}
 
-- [平台适配器](./adapters)　`ctx.chatluna_adapters`
+- [平台适配器](./adapters)　`ctx.chatluna.adapters`
 - [平台事件对象](./platform-session)
-- [消息路由](./routing)　`ctx.routing`
-- [消息观察器](./observer)　`ctx.chat_observer`
-- [消息转换器](./transform)　`ctx.transform`
+- [消息路由](./routing)　`ctx.chatluna.routing`
+- [消息观察器](./observer)　`ctx.chatluna.chat_observer`
+- [消息转换器](./transform)　`ctx.chatluna.transform`
 - [媒体处理](./media)　语音转码、压缩工具返回的图片、读取文件头
 - [模型消息](./message)　`ChatMessage`
 
@@ -42,53 +42,53 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 
 - [会话存储服务](./sessions)　`ctx.sessions`
 - [会话日志](./session)　`Session`
-- [会话引用](./session-reference)　`ctx.session_reference`
+- [会话引用](./session-reference)　`ctx.chatluna.session_reference`
 - [执行引擎](./engines)　`ctx.engines`
 - [代理服务](./agents)　`ctx.agents`
 - [代理实例](./agent)　`Agent`
 - [代理运行时](./agent-runtime)　`AgentRuntime`、`AgentRuntimeTurn`
-- [子代理](./subagents)　`ctx.subagents`
+- [子代理](./subagents)　`ctx.chatluna.subagents`
 
 ## 大语言模型 {#models}
 
 - [模型运行时](./ai)　`ctx.ai`
-- [模型选择](./model-selection)　`ctx.model_selection`
-- [提供商配方](./providers)　`ctx.chatluna_providers`
-- [预设服务](./presets)　`ctx.presets`
-- [提示词渲染](./prompt)　`ctx.prompt`
-- [上下文压缩](./compaction)　`ctx.compaction`
-- [长期记忆](./memory)　`ctx.memory`
+- [模型选择](./model-selection)　`ctx.chatluna.model_selection`
+- [提供商配方](./providers)　`ctx.chatluna.providers`
+- [预设服务](./presets)　`ctx.chatluna.presets`
+- [提示词渲染](./prompt)　`ctx.chatluna.prompt`
+- [上下文压缩](./compaction)　`ctx.chatluna.compaction`
+- [长期记忆](./memory)　`ctx.chatluna.memory`
 
 ## 扩展服务 {#extensions}
 
 ### 工具扩展 {#tools}
 
-- [工具检索](./tool-search)　`ctx.tool_search`
+- [工具检索](./tool-search)　`ctx.chatluna.tool_search`
 - [技能服务](./skills)　`ctx.skills`
 - [MCP 客户端](./mcp)　`ctx.mcp`
-- [执行环境](./computer)　`ctx.computer`
-- [联网搜索](./search)　`ctx.search`
+- [执行环境](./computer)　`ctx.chatluna.computer`
+- [联网搜索](./search)　`ctx.chatluna.search`
 
 ### 任务调度 {#tasks}
 
-- [定时任务](./schedule)　`ctx.schedule`
-- [后台任务](./background)　`ctx.background`
+- [定时任务](./schedule)　`ctx.chatluna.schedule`
+- [后台任务](./background)　`ctx.chatluna.background`
 
 ### 数据存储 {#storage}
 
 - [数据库服务](./database)　`ctx.database`
-- [临时文件](./files)　`ctx.chatluna_storage`
-- [文件监听服务](./watcher)　`ctx.chatluna_watcher`
-- [向量检索](./vector)　`ctx.vector`
+- [临时文件](./files)　`ctx.chatluna.storage`
+- [文件监听服务](./watcher)　`ctx.chatluna.watcher`
+- [向量检索](./vector)　`ctx.chatluna.vector`
 
 ### 控制台 {#webui}
 
-- [控制台服务](./webui)　`ctx.chatluna_webui`、`ctx.chatluna_notify`
-- [动态构型](./ui-schema)　`ctx.schemas`、`ctx.chatluna_panel`
+- [控制台服务](./webui)　`ctx.chatluna.webui`、`ctx.chatluna.notify`
+- [动态构型](./ui-schema)　`ctx.chatluna.schemas`、`ctx.chatluna.panel`
 - [控制台客户端](./webui-client)　`useLive()`、`useAction()`、`usePreference()`
 - [网页聊天客户端](./chat-ui)　`useConversation()`、`useChatActions()`、`useChatPanel()`
 - [客户端插槽](./slots)　`ctx.slots`
-- [交互服务](./interaction)　`ctx.chatluna_interaction`
+- [交互服务](./interaction)　`ctx.chatluna.interaction`
 - [调用追踪](./trace)　`ctx.trace`
 
 ## 事件参考 {#hooks}
@@ -102,10 +102,10 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 
 ## 实例管理 {#runtime}
 
-- [插件配置](./config)　`ctx.chatluna_config`
-- [插件市场服务](./market)　`ctx.chatluna_market`
-- [包管理服务](./installer)　`ctx.chatluna_installer`
-- [认证服务](./server)　`ctx.chatluna_server`
+- [插件配置](./config)　`ctx.chatluna.config`
+- [插件市场服务](./market)　`ctx.chatluna.market`
+- [包管理服务](./installer)　`ctx.chatluna.installer`
+- [认证服务](./server)　`ctx.chatluna.server`
 
 ### HTTP 接口 {#http}
 

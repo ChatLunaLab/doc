@@ -1,6 +1,6 @@
 # 持久化存储 {#storage}
 
-默认实例通过 `@cordisjs/plugin-database` 提供 `ctx.model` 和 `ctx.database`，使用 SQLite 驱动打开 `./data/chatluna.db`。各个服务声明自己的表。会话正文、按内容复用的大对象和可下载的临时文件分别由不同的接口管理。
+默认实例通过 `@cordisjs/database` 提供 `ctx.model` 和 `ctx.database`，使用 SQLite 驱动打开 `./data/chatluna.db`。各个服务声明自己的表。会话正文、按内容复用的大对象和可下载的临时文件分别由不同的接口管理。
 
 ## 会话数据模型 {#sessions}
 
@@ -25,7 +25,7 @@ flowchart TD
 
 分支会引用父日志的前缀。删除父会话时，数据库实现先为直接子分支补齐仍然需要的条目，更新子日志头，再移除父日志和排队输入。否则子分支即使仍在列表里，也无法重新读出分支点之前的历史。
 
-在 `2.0.0-alpha.2` 之后的开发版中，数据库存储可以把会话窗口中较早的分页保留为压缩数据，访问这些消息时再展开。代理空闲时，`Session.dropCache()` 可以释放已展开的数组。后续读取会重新展开相应的分页。
+数据库存储可以把会话窗口中较早的分页保留为压缩数据，访问这些消息时再展开。代理空闲时，`Session.dropCache()` 可以释放已展开的数组。后续读取会重新展开相应的分页。
 
 ## 大对象存储 {#blobs}
 
@@ -35,10 +35,10 @@ flowchart TD
 
 ## 临时文件 {#files}
 
-`ctx.chatluna_storage.createTempFile()` 处理可以通过 URL 访问的附件。`chatluna_files` 保存 ID、文件名、内容摘要和过期时间。相同内容的并发创建按摘要排队，复用已有文件时取两次请求中较晚的过期时间。
+`ctx.chatluna.storage.createTempFile()` 处理可以通过 URL 访问的附件。`chatluna_files` 保存 ID、文件名、内容摘要和过期时间。相同内容的并发创建按摘要排队，复用已有文件时取两次请求中较晚的过期时间。
 
 网页聊天按表单顺序接收文本和附件。`stageStream()` 将附件分块写入 `.staging/` 目录，同时计算摘要并保留文件头。提交消息时，`storeStream()` 再将暂存文件交给存储服务。若需要转码，存储服务会读取完整内容。在请求结束时，上传处理函数会清除尚未提交的暂存文件。
 
 文件过期后立即停止提供读取服务。清理任务默认每 10 分钟运行一次，每批查询 50 条过期记录，并发删除本地文件。删除记录时还会触发 [`ai/invalidate-file`](/api/runtime-events#ai-invalidate-file) 以清除下游缓存。需要长期回放的日志内容使用上面的会话存储接口。HTTP 下载的认证和事件流见[HTTP 服务](./server)。
 
-源码见[会话索引](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/conversations/core/src/database.ts)、[数据库存储](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/persistence-database/src/store.ts)、[BlobStore](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/persistence-database/src/blobs.ts)和[临时文件服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/storage/files/src/service.ts)。
+源码见[会话索引](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/conversations/core/src/database.ts)、[数据库存储](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/persistence-database/src/store.ts)、[BlobStore](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/persistence-database/src/blobs.ts)和[临时文件服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/storage/files/src/service.ts)。

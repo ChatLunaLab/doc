@@ -26,7 +26,7 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" http://127.0.0.1:5028/api/sessio
 
 校验访问令牌。默认允许匿名请求。请求体为 JSON。
 
-```ts
+```ts twoslash
 interface LoginBody {
   token: string
 }

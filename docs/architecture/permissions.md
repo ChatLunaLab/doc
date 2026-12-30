@@ -35,8 +35,10 @@ flowchart TD
 
 一个工具可以把复合操作拆成多个 `parts`。每一项都有自己的动作和目标。比如一次文件操作可以分别描述源文件的读取和目标文件的写入。
 
-```js
-[
+```ts twoslash
+import type { PermissionPart } from '@chatluna/permission'
+// ---cut---
+const parts: PermissionPart[] = [
   { action: 'fs:read', target: { path: 'draft.txt' } },
   { action: 'fs:write', target: { path: 'final.txt' } }
 ]
@@ -60,10 +62,10 @@ flowchart TD
 
 ### 自动唤醒 {#autonomous-wake}
 
-在 `2.0.0-alpha.2` 之后的开发版中，[`ToolAuthorizer`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/permission/core/src/tool-auth.ts) 会区分多人共同触发和自动唤醒。当前没有已绑定的执行者、`mixed` 为 `false` 且没有来自 `chat` 或 `webui` 的唤醒者时，自动唤醒可以按当前会话的位置和 3 级权限重新判定普通工具。
+[`ToolAuthorizer`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/tool-auth.ts) 会区分多人共同触发和自动唤醒。当前没有已绑定的执行者、`mixed` 为 `false` 且没有来自 `chat` 或 `webui` 的唤醒者时，自动唤醒可以按当前会话的位置和 3 级权限重新判定普通工具。
 
 这个判定受显式规则和等级上限约束。要求个人身份的 `authority: 'user'` 和高风险的 `risk: 'critical'` 调用仍按原有条件检查。自动唤醒发生在群里且仍需要当场向群成员询问时，默认按策略拒绝。如果配置了转交所有者，审批请求可以发到私聊。
 
 审批人的资格、授权期限和超时处理见[审批流程](./approvals)。
 
-源码见[回合主体](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/principal.ts)、[等级与规则存储](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/store.ts)、[判定逻辑](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/decisions.ts)及[工具授权](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/tool-auth.ts)。
+源码见[回合主体](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/runtime/principal.ts)、[等级与规则存储](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/store.ts)、[判定逻辑](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/decisions.ts)及[工具授权](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/tool-auth.ts)。

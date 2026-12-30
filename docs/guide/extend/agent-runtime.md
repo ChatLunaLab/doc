@@ -18,7 +18,7 @@ yarn workspace chatluna-plugin-punctuation add -D @chatluna/agent@alpha @chatlun
 
 用下面的代码替换 `external/punctuation/src/index.ts`。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/agent'
 import type {} from '@chatluna/engine'
@@ -74,8 +74,13 @@ yarn chatluna start --dir .
 
 `step.text()` 会立即发出文本增量。可以调用多次，最后用 `commit()` 将本步的回复写入会话日志。例如，把上面的输出部分换成下面几行。
 
-```ts
+```ts twoslash
+import type { AgentRuntimeTurn } from '@chatluna/agent'
+declare const turn: AgentRuntimeTurn
+declare const text: string
+// ---cut---
 const step = turn.step()
+//    ^?
 step.text('排版结果：')
 step.text(text.replaceAll(',', '，').replaceAll('?', '？'))
 await step.commit()
@@ -91,7 +96,11 @@ await step.commit()
 
 如果你接入的服务会自己规划步骤，但需要使用 ChatLuna 的工具，可以将 `tools` 改为 `'hybrid'`，在插件的 `inject` 中加入 `'tools'`，并引入 `@chatluna/tool` 的类型声明。在 `execute()` 中可以这样取得工具列表。
 
-```ts
+```ts twoslash
+import type { AgentRuntimeTurn } from '@chatluna/agent'
+import type {} from '@chatluna/tool'
+declare const turn: AgentRuntimeTurn
+// ---cut---
 const tools = turn.ctx.tools.forAgent(turn.agent, turn.signal)
 const names = tools.list().map(tool => tool.name)
 ```
@@ -106,7 +115,14 @@ const names = tools.list().map(tool => tool.name)
 
 如果外部服务能在生成过程中接收补充说明，可以将 `steer` 设为 `true`，并在 `execute()` 中通过 `turn.onSteer()` 注册监听器。假设 `connection` 是为本会话打开的连接，它提供了追加输入的 `append()` 方法。
 
-```ts
+```ts twoslash
+import type { AgentRuntimeTurn } from '@chatluna/agent'
+import { contentText } from '@chatluna/message'
+declare const turn: AgentRuntimeTurn
+declare const connection: {
+  append(lines: string[], options: { signal: AbortSignal }): Promise<void>
+}
+// ---cut---
 turn.onSteer(async messages => {
   const lines = messages.map(message => contentText(message.content))
   await connection.append(lines, { signal: turn.signal })
@@ -119,7 +135,13 @@ turn.onSteer(async messages => {
 
 有些服务会保存整段对话。接入这样的服务时，可以声明 `context: 'remote-stateful'`，并把服务返回的会话 ID 记录在当前日志上。
 
-```ts
+```ts twoslash
+import type { AgentRuntimeTurn } from '@chatluna/agent'
+declare const turn: AgentRuntimeTurn
+declare const connection: {
+  createSession(options: { signal: AbortSignal }): Promise<{ id: string }>
+}
+// ---cut---
 const id = turn.session.getLocal<string>('typeset:remote-id')
 if (!id) {
   const remote = await connection.createSession({ signal: turn.signal })

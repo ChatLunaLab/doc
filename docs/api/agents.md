@@ -1,7 +1,7 @@
 # 代理服务 {#agents}
 
 :::info 参考
-`ctx.agents` 由 [`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/service.ts) 提供。
+`ctx.agents` 由 [`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/service.ts) 提供。
 
 - [步骤控制](/guide/extend/steps)
 - [代理事件](./agent-events)
@@ -15,10 +15,16 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { AgentRuntime, RuntimeCapabilities } from '@chatluna/agent'
+import type { Disposable } from 'cordis'
+interface AgentRegistry {
+// ---cut---
 runtime(id: string, runtime: Omit<AgentRuntime, 'id'>): Disposable
 getRuntime(id?: string): AgentRuntime | undefined
 capabilitiesOf(runtimeId?: string): RuntimeCapabilities
+// ---cut-after---
+}
 ```
 
 省略 ID 时查询 `loop`。找不到对应的运行时时，`getRuntime()` 返回 `undefined`，`capabilitiesOf()` 返回内置循环的默认能力。要判断运行时是否已注册，请使用 `getRuntime()`。
@@ -29,7 +35,11 @@ capabilitiesOf(runtimeId?: string): RuntimeCapabilities
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent, AgentOptions, CreateAgentAt, OpenAgentAt } from '@chatluna/agent'
+import type { SessionId } from '@chatluna/symbol'
+interface AgentRegistry {
+// ---cut---
 open(
   sessionId: SessionId,
   options: AgentOptions,
@@ -40,6 +50,8 @@ create(
   options: AgentOptions,
   at?: CreateAgentAt
 ): Promise<Agent>
+// ---cut-after---
+}
 ```
 
 `options.runtime` 指定运行时，默认为 `loop`。新建代理时若找不到对应的运行时，调用会抛出错误。`options.capabilities` 可以进一步[收窄能力](./agent-runtime#capabilities)。运行时自行管理模型时，`options.config` 可以省略。
@@ -52,15 +64,25 @@ create(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent, SpawnAgentInput } from '@chatluna/agent'
+interface AgentRegistry {
+// ---cut---
 spawn(input: SpawnAgentInput): Promise<Agent>
+// ---cut-after---
+}
 ```
 
 示例使用 `@chatluna/message` 的 `ChatMessage`，并假设实例已配置对应模型。
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/agent'
+import { ChatMessage } from '@chatluna/message'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const agent = await ctx.agents.spawn({
   model: 'ollama:qwen3:8b',
   prompt: '将输入译成英文。',
@@ -78,11 +100,16 @@ try {
 
 等待指定运行时的 [`fork()`](./agent-runtime#fork) 完成。没有对应的钩子时直接返回。调用时由代理服务提供 `ctx`。要连同创建日志、检查能力和切换会话一起处理，使用 [`ctx.conversations.fork()`](./conversations#reset)。
 
-```ts
+```ts twoslash
+import type { AgentRuntimeForkContext } from '@chatluna/agent'
+interface AgentRegistry {
+// ---cut---
 forkRuntime(
   runtimeId: string | undefined,
   forkCtx: Omit<AgentRuntimeForkContext, 'ctx'>
 ): Promise<void>
+// ---cut-after---
+}
 ```
 
 ## ctx.agents.get() {#get}
@@ -91,10 +118,15 @@ forkRuntime(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+interface AgentRegistry {
+// ---cut---
 get(sessionId: string): Agent | undefined
 list(): readonly Agent[]
 groupByRoot(): ReadonlyMap<string, readonly Agent[]>
+// ---cut-after---
+}
 ```
 
 ## ctx.agents.closeSession() {#close-session}
@@ -103,9 +135,13 @@ groupByRoot(): ReadonlyMap<string, readonly Agent[]>
 
 **类型**
 
-```ts
+```ts twoslash
+interface AgentRegistry {
+// ---cut---
 closeSession(sessionId: string): Promise<void>
 closeRoot(rootSessionId: string): Promise<void>
+// ---cut-after---
+}
 ```
 
 ## ctx.agents.prepareStep() {#prepare-step}
@@ -114,16 +150,26 @@ closeRoot(rootSessionId: string): Promise<void>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { PrepareStep } from '@chatluna/agent'
+import type { Disposable } from 'cordis'
+interface AgentRegistry {
+// ---cut---
 prepareStep(
   fn: PrepareStep,
   options?: { name?: string; order?: number }
 ): Disposable
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/agent'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.agents.prepareStep(({ stepNumber }) => {
   if (stepNumber > 1) return { activeTools: [] }
 }, { name: 'first-step-only' })
@@ -135,16 +181,25 @@ ctx.agents.prepareStep(({ stepNumber }) => {
 
 **类型**
 
-```ts
+```ts twoslash
+import type { StopCondition } from '@chatluna/agent'
+import type { Disposable } from 'cordis'
+interface AgentRegistry {
+// ---cut---
 stopWhen(
   conditions: readonly StopCondition[],
   options?: { name?: string }
 ): Disposable
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 import { defaultStopWhen, hasToolCall } from '@chatluna/agent'
 
 ctx.agents.stopWhen([...defaultStopWhen(4), hasToolCall('finish')])
@@ -156,7 +211,12 @@ ctx.agents.stopWhen([...defaultStopWhen(4), hasToolCall('finish')])
 
 **类型**
 
-```ts
+```ts twoslash
+import type { AgentView, ViewInput, ViewKind } from '@chatluna/agent'
+import type { ChatMessage } from '@chatluna/message'
+import type { Disposable } from 'cordis'
+interface AgentRegistry {
+// ---cut---
 view(
   kind: ViewKind,
   view: AgentView,
@@ -166,4 +226,6 @@ history(
   input: ViewInput,
   prelude: readonly ChatMessage[]
 ): Promise<readonly ChatMessage[]>
+// ---cut-after---
+}
 ```

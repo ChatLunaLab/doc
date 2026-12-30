@@ -1,19 +1,27 @@
 # 本地调试 {#local-development}
 
-在 `hello` 的处理函数中添加一条日志，可以验证当前实例加载的代码。
+给[问候插件](./first-plugin#adding-configuration)加两条日志，一条记录插件何时加载，另一条记录指令何时执行。保留原来的 `Config` 声明，在 `inject` 中加上 `std:logger`。
 
-```ts{2,5}
+```ts{1,3,6,9} twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+interface Config { greeting: string }
+// ---cut---
+import type {} from '@cordisjs/logger'
+
+export const inject = ['koishi', 'std:logger']
+
 export function apply(ctx: Context, config: Config) {
-  ctx.logger.info('hello loaded')
+  ctx.std.logger.info('hello loaded')
   ctx.command('hello [target:string]', '打个招呼')
     .action((_, target = '世界') => {
-      ctx.logger.info('hello called')
+      ctx.std.logger.info('hello called')
       return `${config.greeting}，${target}！`
     })
 }
 ```
 
-重新编译并启动插件。即使还没有人发消息，你也能在终端里看到 `hello loaded`。接连发两次 `/hello`，就会看到两条 `hello called`。在控制台中选中插件，打开「日志」也可以看到这些记录。
+将 `@cordisjs/logger` 加入开发依赖，再重新编译并启动插件。即使还没有人发消息，你也能在终端里看到 `hello loaded`。接连发两次 `/hello`，就会看到两条 `hello called`。在控制台中选中插件，打开「日志」也可以看到这些记录。
 
 ## 插件入口 {#entry-point}
 
@@ -59,11 +67,9 @@ yarn dev
 
 ### 自动重载 {#reloading}
 
-这取决于你改的是哪一份文件。
+**修改插件配置**时，打开「插件设置」，把 `greeting` 换成另一个值并保存。对上面的插件来说，你会再次看到 `hello loaded`，下一次执行指令时就会用到新值。直接编辑 `chatluna.yml` 时，`@chatluna/runtime-config` 通过 `ctx.std.fs.watch()` 监听文件变化。它的 `hotReload` 选项默认开启。如果新配置加载失败，原来的插件会继续运行。修正文件并再次保存即可。
 
-**修改插件配置**时，打开「插件设置」，把 `greeting` 换成另一个值并保存。对上面的插件来说，你会再次看到 `hello loaded`，下一次执行指令时就会用到新值。如果直接编辑 `chatluna.yml`，则需要 `@chatluna/runtime-config` 的 `hotReload` 选项和 [`chatluna_watcher` 服务](/api/watcher)。这个选项默认开启。
-
-**修改 TypeScript 源码**时，自动重载由 `@cordisjs/plugin-hmr` 负责。源码仓库的默认清单在 `dev` 分组里配置了这个插件，监听 `packages/`、`plugins/` 和 `external/`。`dev` 命令会临时启用该分组。
+**修改 TypeScript 源码**时，自动重载由 `@cordisjs/hmr` 负责。源码仓库的默认清单在 `dev` 分组里配置了这个插件，监听 `packages/`、`plugins/` 和 `external/`。`dev` 命令会临时启用该分组。
 
 项目模板可能没有这个分组。此时可以直接重启 `yarn chatluna dev` 来读取新源码。
 

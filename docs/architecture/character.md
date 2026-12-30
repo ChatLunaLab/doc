@@ -25,27 +25,42 @@ flowchart TD
 
 这些内容由 `turnInputMessage()` 组织为本轮的 `<turn>` 提示。只有一个目标时，可以直接注明触发原因和回复对象。有多条消息正在等待时，每个 `<target>` 会分别带上消息 ID、用户和触发信息。
 
-```ts
-// 简化自 character:turn-input
-if (input.stepNumber !== 1) return
-if (!current || contributedTurn === current.turn) return
-contributedTurn = current.turn
-return { contribute: [turnInputMessage(/* 本轮的目标和触发信息 */)] }
-```
-
-`stepNumber === 1` 限制注入位置，`contributedTurn` 记录已提交提示的回合。第一步重试时，回合标识可防止重复追加 `<turn>`。
+`character:turn-input` 在 [`prepareStep`](/guide/extend/steps) 中检查 `stepNumber === 1`。当前回合第一次提供输入时，插件将 `active.contributed` 设为 `true`。即使第一步重试，提示词里也只会出现一份 `<turn>`。
 
 ## 投递结算 {#settlement}
 
-在 `agent/after-turn` 中，引擎先等待 `ctx.chat.drain(sessionId)`，再从本轮开始前记下的位置读取新增的助手消息，解析其中的文字、状态元素和静默标记。投递端能返回实际发出的条数时优先采用这个数字，否则才使用生成的条数。
+在 `agent/after-turn` 中，引擎通过 [`ctx.chat.deliveryOf()`](/api/chat#delivery-of) 等待本轮投递完成。`sent` 记录实际发出的消息数，`actions` 记录执行的动作，`hidden` 中的隐藏元素用于解析状态、思考和静默标记。
 
-```ts
-const visibleMessages = sent ?? generated
-const silent = sendFailed || (!hasActions && (parsedSilence || visibleMessages === 0))
+```ts twoslash
+import type { CharacterTurn } from '@chatluna/character'
+import type {} from '@chatluna/chat'
+import type { Context } from 'cordis'
+declare const sessionId: string
+declare const turn: CharacterTurn
+declare const ctx: Context
+// ---cut---
+const receipt = await ctx.chat.deliveryOf(sessionId, turn.turn)
 ```
 
-`sent` 为 0 表示实际投递了零条消息。仅当投递端未提供计数时才使用 `generated`。发送失败直接标记为静默。发送成功且存在已执行的动作时，即使没有可见文字，该回合也保留动作结果。
+例如，角色生成了一段回复，平台发送失败时，`receipt.failed` 为 `true`。引擎将这轮记为 `send-failed`，并为下一轮保留失败提示。进度提示单独投递，不能计为角色回复。
 
-最后，`character/settle` 的监听器会收到本次结果和投递信息。无论监听器是否成功，`finally` 都会尝试写回角色状态。主动沉默和投递失败还可以通过记录的原因来区分。
+只有没有挂载渲染器的 Agent 才从日志中读取本轮新增的助手消息，通过 `replyTextOf()` 和 `parseHidden()` 计算消息数和隐藏元素。有渲染器且 `sent` 为 0 时，引擎直接使用这个结果。
 
-相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/engine/character/src/mount.ts)。
+```ts twoslash
+declare const sendFailed: boolean
+declare const actions: readonly string[]
+declare const silence: boolean
+declare const messages: number
+// ---cut---
+const silent = sendFailed || (!actions.length && (silence || !messages))
+```
+
+发送成功并执行了动作时，即使没有可见文字，动作也计入本轮结果。引擎随后分发 [`character/settle`](/api/plugin-events#character-settle)，并在 `finally` 中等待角色状态写入完成。
+
+### 角色状态 {#state}
+
+回合正常结束并且有可见回复时，状态监听器才会批量处理 `<status>`。关闭角色状态后，只接受聊天记忆、印象和称呼。每个字段仍要满足当前 Agent 的写入策略。发送失败、中断和静默的回合都会跳过后台记忆提取。
+
+角色变量的基础声明来自预设。能力插件通过 `ctx.chatluna.character.variable()` 或 `declare()` 注册的声明跟随调用它的插件卸载。一个 Agent 的写入策略只作用于它自己的会话。后台抽取由 `CharacterService` 协调，同一时间只运行一个抽取任务。
+
+相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/engine/character/src/mount.ts)。

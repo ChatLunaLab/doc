@@ -53,6 +53,14 @@ if (version === undefined) {
   const errors = []
   for (const [index, route] of routes.entries()) {
     const html = readFileSync(join(dir, route), 'utf8')
+    if (version === 'v2') {
+      const examples = html.matchAll(/<div class="language-(?:[jt]sx?|javascript|typescript)\b[^>]*>[\s\S]*?<\/pre>/g)
+      for (const [block] of examples) {
+        if (!block.includes('twoslash-hover')) errors.push(`${route}: code example without Twoslash type hints`)
+        if (block.includes('// ---cut') || block.includes('// @filename:')) errors.push(`${route}: exposed Twoslash setup`)
+        if (block.includes('</span><div class="twoslash-meta-line twoslash-query-line')) errors.push(`${route}: missing line break before a Twoslash query`)
+      }
+    }
     if (route !== 'index.html') {
       assert.ok(html.includes(`https://github.com/ChatLunaLab/doc/edit/main/docs/${site.pages[index]}`), `Wrong edit URL in ${route}`)
     }

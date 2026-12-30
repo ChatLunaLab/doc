@@ -1,7 +1,7 @@
 # 控制台客户端 {#webui-client}
 
 :::info 参考
-除另有说明外，本页的函数由 [`@chatluna/ui-client/client`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/client/client/index.ts) 导出。以 `use` 开头的函数是 React Hook，需要在组件或自定义 Hook 的顶层调用。
+除另有说明外，本页的函数由 [`@chatluna/ui-client/client`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/client/client/index.ts) 导出。以 `use` 开头的函数是 React Hook，需要在组件或自定义 Hook 的顶层调用。
 
 - [指南 · 共享状态](/guide/extend/webui-data)
 - [控制台服务](./webui)
@@ -15,7 +15,10 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { States } from '@chatluna/ui-client/client'
+declare namespace WebuiClient {
+// ---cut---
 function useLive<K extends keyof States>(
   key: K,
   params?: object,
@@ -27,6 +30,8 @@ interface LiveSnapshot<T> {
   status: 'loading' | 'ready' | 'missing' | 'error' | 'offline'
   error?: string
   delta?: true
+}
+// ---cut-after---
 }
 ```
 
@@ -44,7 +49,20 @@ interface LiveSnapshot<T> {
 
 在[按房间订阅](/guide/extend/webui-data#subscription-parameters)的例子中，可以等用户选中房间后再开始订阅。
 
-```tsx
+```tsx twoslash
+import { useLive } from '@chatluna/ui-client/client'
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+declare const room: string
+// ---cut---
 const status = useLive('observatory.status', { room }, Boolean(room))
 ```
 
@@ -54,13 +72,18 @@ const status = useLive('observatory.status', { room }, Boolean(room))
 
 **类型**
 
-```ts
+```ts twoslash
+import type { LiveSnapshot, LiveSubscribeOptions, States } from '@chatluna/ui-client/client'
+declare namespace WebuiClient {
+// ---cut---
 function subscribeLive<K extends keyof States>(
   key: K,
   params: object | undefined,
   listener: (snapshot: LiveSnapshot<States[K]>) => void,
   options?: LiveSubscribeOptions<States[K]>
 ): () => void
+// ---cut-after---
+}
 ```
 
 对于数组状态，默认情况下，客户端收到 [`append()`](./webui#append) 追加的条目时会合并数组，再通知 `listener`。合并后的数组最多保留最近 5000 项。
@@ -71,7 +94,20 @@ function subscribeLive<K extends keyof States>(
 
 将[服务端操作](./webui#action)绑定到组件。返回一个可调用的函数，同时提供本次请求的状态。
 
-```tsx
+```tsx twoslash
+import { useAction } from '@chatluna/ui-client/client'
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+function OpenButton() {
+// ---cut---
 const setOpen = useAction('observatory.setOpen')
 
 return <button
@@ -80,6 +116,8 @@ return <button
 >
   开放观测室
 </button>
+// ---cut-after---
+}
 ```
 
 - `pending` 表示请求正在进行，`variables` 是传给操作的参数。
@@ -92,7 +130,19 @@ return <button
 
 直接调用服务端操作。可以在普通的异步函数中使用，调用失败时返回的 Promise 会被拒绝。
 
-```ts
+```ts twoslash
+import { callAction } from '@chatluna/ui-client/client'
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+// ---cut---
 await callAction('observatory.setOpen', { open: true })
 ```
 
@@ -106,7 +156,9 @@ await callAction('observatory.setOpen', { open: true })
 
 读取保存在实例中的界面偏好，返回当前值和修改它的函数。
 
-```ts
+```ts twoslash
+import { usePreference } from '@chatluna/ui-client/client'
+// ---cut---
 const [compact, setCompact] = usePreference(
   'observatory.compact',
   value => value === true
@@ -128,21 +180,26 @@ const [compact, setCompact] = usePreference(
 
 `useIcons()` 订阅图标加载状态。图标加载完成或自定义图标发生变化时，使用这个 Hook 的组件会重新渲染。`resolveIcon()` 返回对应的组件，图标尚未加载或名称无法识别时返回 `undefined`。
 
-```ts
+```ts twoslash
+import type { IconComponent, IconSpec } from '@chatluna/ui-client/client'
+declare namespace WebuiClient {
+// ---cut---
 function useIcons(): boolean
 function resolveIcon(icon: IconSpec | undefined): IconComponent | undefined
 function registerIcon(name: string, component: IconComponent): () => void
+// ---cut-after---
+}
 ```
 
 `IconSpec` 可以是图标名或 React 组件。按名称查找时，优先使用通过 `registerIcon()` 注册的组件，然后查找内置图标。传入内置列表以外的图标名时，客户端会按需加载完整的 Tabler 图标库。注册函数返回的清理函数可以交给 `ctx.effect()`。
 
-**参考** [文件操作菜单](/guide/extend/slots#file-actions) · [图标注册表](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/client/client/components/icon.tsx)
+**参考** [文件操作菜单](/guide/extend/slots#file-actions) · [图标注册表](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/client/client/components/icon.tsx)
 
 ## CodeBlock {#code-block}
 
 从 `@chatluna/ui-code` 导入 `CodeBlock` 可以在页面中显示代码。例如，`<CodeBlock code={source} lang="ts" />` 会把 `source` 作为 TypeScript 代码高亮。省略 `lang` 时，组件会尝试识别 XML 和 JSON，其他内容按纯文本显示。
 
-在 `2.0.0-alpha.2` 之后的开发版中，代码超过 50,000 个字符或 1,000 行时，组件会直接显示原文。插件可以用 [`exceedsHighlightLimit(code)`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/ui/code/src/code-block.tsx) 判断是否超过限制。两个上限分别由 `MAX_HIGHLIGHT_CHARS` 和 `MAX_HIGHLIGHT_LINES` 导出。
+代码超过 50,000 个字符或 1,000 行时，组件会直接显示原文。插件可以用 [`exceedsHighlightLimit(code)`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/code/src/code-block.tsx) 判断是否超过限制。两个上限分别由 `MAX_HIGHLIGHT_CHARS` 和 `MAX_HIGHLIGHT_LINES` 导出。
 
 ## 格式化 {#formatting}
 

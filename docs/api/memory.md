@@ -1,72 +1,101 @@
 # 长期记忆 {#memory}
 
 :::info 参考
-`ctx.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/memory/memory/src/service.ts) 提供。
+`ctx.chatluna.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/memory/memory/src/service.ts) 提供。
 
 - [长期记忆](/architecture/memory)
 :::
 
 `MemoryScope` 以 `presetId` 为基础，按需附加会话、群、频道和用户信息。检索和写入使用同一套作用域解析规则。
 
-## ctx.memory.resolveScope() {#resolve-scope}
+## ctx.chatluna.memory.resolveScope() {#resolve-scope}
 
 通过 [`memory/resolve-scope`](./plugin-events#memory-resolve-scope) 解析并返回实际使用的范围。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MemoryScope } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 resolveScope(scope: MemoryScope): MemoryScope
+// ---cut-after---
+}
 ```
 
-## ctx.memory.list() {#list}
+## ctx.chatluna.memory.list() {#list}
 
 `list()` 通过 `presetId`、`scope`、`topic`、`text` 等字段分页查询。`get()` 按记忆 ID 读取一条记录。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MemoryEntry, MemoryListQuery, MemoryPage } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 list(query: MemoryListQuery): Promise<MemoryPage>
 get(id: string, presetId?: string): Promise<MemoryEntry | undefined>
+// ---cut-after---
+}
 ```
 
-## ctx.memory.search() {#search}
+## ctx.chatluna.memory.search() {#search}
 
 按 `texts` 检索当前范围的记忆。`keywords`、`types`、`topics`、`status` 和 `limit` 可进一步限定结果。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MemoryHit, MemoryScope, MemorySearchInput } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 search(
   scope: MemoryScope,
   input: MemorySearchInput
 ): Promise<readonly MemoryHit[]>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
-const hits = await ctx.memory.search(
+```ts twoslash
+import type {} from '@chatluna/memory'
+import type { Context } from 'cordis'
+declare const presetId: string
+declare const conversationId: string
+declare const ctx: Context
+// ---cut---
+const hits = await ctx.chatluna.memory.search(
   { presetId, conversationId },
   { texts: ['会议时间'], limit: 5 }
 )
 ```
 
-## ctx.memory.searchAll() {#search-all}
+## ctx.chatluna.memory.searchAll() {#search-all}
 
 `searchAll()` 对多个作用域去重后分别检索，按相关性合并结果。`topic()` 读取指定主题下活跃的记忆，按更新时间从新到旧排列，最多返回 1,000 条。
 
-```ts
+```ts twoslash
+import type { MemoryEntry, MemoryHit, MemoryScope, MemorySearchInput } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 searchAll(scopes: readonly MemoryScope[], input: MemorySearchInput): Promise<readonly MemoryHit[]>
 topic(scope: MemoryScope, topic: string): Promise<readonly MemoryEntry[]>
+// ---cut-after---
+}
 ```
 
-## ctx.memory.create() {#create}
+## ctx.chatluna.memory.create() {#create}
 
 `create()` 接受一批条目。每一项至少包含 `topic` 和 `content`。`update()` 按 ID 修改已有条目。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MemoryCreateOptions, MemoryEntry, MemoryInput, MemoryPatch, MemoryScope } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 create(
   scope: MemoryScope,
   input: readonly MemoryInput[],
@@ -77,45 +106,60 @@ update(
   patch: MemoryPatch,
   options?: { presetId?: string; by?: string }
 ): Promise<MemoryEntry>
+// ---cut-after---
+}
 ```
 
-## ctx.memory.sources() {#sources}
+## ctx.chatluna.memory.sources() {#sources}
 
 `sources()` 列出来源，`history()` 列出历史版本。恢复时向 `revert()` 传入版本名称。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MemorySourceOrigin, MemoryVersion } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 sources(
   id: string,
   presetId?: string
 ): Promise<readonly MemorySourceOrigin[]>
 history(id: string, presetId?: string): Promise<readonly MemoryVersion[]>
 revert(id: string, name: string, presetId?: string): Promise<boolean>
+// ---cut-after---
+}
 ```
 
-## ctx.memory.archive() {#archive}
+## ctx.chatluna.memory.archive() {#archive}
 
 在指定预设内批量归档或删除。归档时需注明操作来源。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MemoryOriginBy } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 archive(
   presetId: string,
   ids: readonly string[],
   by: MemoryOriginBy
 ): Promise<void>
 remove(presetId: string, ids: readonly string[]): Promise<void>
+// ---cut-after---
+}
 ```
 
-## ctx.memory.extract() {#extract}
+## ctx.chatluna.memory.extract() {#extract}
 
 从 Agent 的会话中提取记忆，或对指定预设发起整理。`listJobs()` 可以按预设查询维护任务。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { DreamResult, MemoryAgent, MemoryEntry, MemoryExtractOptions, MemoryJob, MemoryJobOptions, MemoryTrigger } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 extract(
   agent: MemoryAgent,
   options?: MemoryExtractOptions
@@ -126,19 +170,26 @@ dream(
   options?: MemoryJobOptions
 ): Promise<DreamResult>
 listJobs(presetId?: string): Promise<readonly MemoryJob[]>
+// ---cut-after---
+}
 ```
 
-## ctx.memory.planMigrate() {#migrate}
+## ctx.chatluna.memory.planMigrate() {#migrate}
 
 预览将活跃记忆迁移到另一个作用域时需要创建的条目和可能发生的冲突。两个参数都按原始作用域处理。`migrateScope()` 在执行时重新计算迁移计划。
 
-```ts
+```ts twoslash
+import type { MemoryMigrationOptions, MemoryMigrationPlan, MemoryMigrationResult, MemoryScope } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 planMigrate(from: MemoryScope, to: MemoryScope): Promise<MemoryMigrationPlan>
 migrateScope(
   from: MemoryScope,
   to: MemoryScope,
   options?: MemoryMigrationOptions
 ): Promise<MemoryMigrationResult>
+// ---cut-after---
+}
 ```
 
 ID 相同，或主题、类型和规范化后的标题都相同时，视为冲突。`strategy` 指定如何处理目标范围内的记忆。
@@ -149,17 +200,23 @@ ID 相同，或主题、类型和规范化后的标题都相同时，视为冲�
 
 默认保留源条目。设为 `removeSource: true` 时，写入结束后会删除源范围内本次读取的所有活跃记忆，包括因冲突而跳过的条目。
 
-## ctx.memory.backend() {#backend}
+## ctx.chatluna.memory.backend() {#backend}
 
 注册记忆后端。第一次访问给定预设时，工厂会收到服务上下文和预设 ID。后续访问同一预设时复用该实例。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MemoryBackend, MemoryBackendScheduling } from '@chatluna/memory'
+import type { Context, Disposable } from 'cordis'
+interface MemoryService {
+// ---cut---
 backend(id: string, factory: (ctx: Context, presetId: string) => MemoryBackend): Disposable
 listBackends(): readonly { id: string; label: string }[]
 backendIds(presetId: string, conversationKey?: string): string[]
 schedulingOf(presetId: string, conversationKey?: string): MemoryBackendScheduling
+// ---cut-after---
+}
 ```
 
 `backendIds()` 返回当前预设或会话选中的后端。新条目写入第一个后端。后端可以用 `scheduling` 声明自行调度的 `extract`、`dream` 或 `recall`，以免重复启动自动任务。也可以实现 `topic()` 直接读取单个主题，省略时服务会调用 `list()`。

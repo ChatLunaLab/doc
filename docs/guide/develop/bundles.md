@@ -7,8 +7,8 @@
 ```json{3,8-9} [package.json]
 {
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.2",
-    "cordis": "^4.0.0-rc.12"
+    "chatluna": "^2.0.0-alpha.3",
+    "cordis": "^4.0.0-rc.16"
   },
   "chatluna": {
     "bundle": [
@@ -86,7 +86,7 @@ greetings/
 ```json [welcome/package.json]
 {
   "cordis": {
-    "service": { "required": ["koishi", "greeter"] }
+    "service": { "required": ["koishi", "chatluna:greeter"] }
   }
 }
 ```
@@ -94,14 +94,14 @@ greetings/
 ```json [greeter/package.json]
 {
   "cordis": {
-    "service": { "implements": ["greeter"] }
+    "service": { "implements": ["chatluna:greeter"] }
   }
 }
 ```
 
 :::
 
-如果实例中已经有插件提供了 `greeter` 服务，安装 `welcome` 时就可以省去 `greeter` 这个成员。否则，市场会从包内查找提供这个服务的成员，优先使用已经选中的成员。如果有多个候选项且都没有选中，就选取声明顺序中的第一个。新选中的成员还可能依赖其他服务，市场会继续处理这些依赖。
+如果实例中已经有插件提供了 `chatluna:greeter` 服务，安装 `welcome` 时就可以省去 `greeter` 这个成员。否则，市场会从包内查找提供这个服务的成员，优先使用已经选中的成员。如果有多个候选项且都没有选中，就选取声明顺序中的第一个。新选中的成员还可能依赖其他服务，市场会继续处理这些依赖。
 
 `service.optional` 声明的服务不会触发自动选择。包内也找不到必需的服务时，市场无法补齐这个依赖。运行时，Cordis 仍按插件的 [`inject` 声明](../plugin/service#required-dependencies)等待服务就绪。
 
@@ -134,11 +134,10 @@ greetings/
 
 ```yaml [chatluna.yml]
 - id: greetings
-  name: '@cordisjs/plugin-group'
-  group: true
+  name: '@cordisjs/group'
   label: 问候指令
   bundle: chatluna-plugin-greetings
-  config:
+  config: !!raw
     - id: hello
       name: chatluna-plugin-hello
       config:
@@ -149,8 +148,8 @@ greetings/
       name: chatluna-plugin-welcome
 ```
 
-这里的 `bundle` 是插件包的完整名称。`config` 列出了这个实例实际加载的三个成员。运行 `yarn install` 和 `yarn chatluna start --dir .` 后，打开「插件 → [插件设置](/manual/usage/plugin-settings)」，展开「问候指令」分组，就能看到 `hello`、`greeter` 和 `welcome`。
+这里的 `bundle` 是插件包的完整名称。`config: !!raw` 下的三个条目分别对应实例实际加载的成员。运行 `yarn install` 和 `yarn chatluna start --dir .` 后，打开「插件 → [插件设置](/manual/usage/plugin-settings)」，展开「问候指令」分组，就能看到 `hello`、`greeter` 和 `welcome`。
 
 停用 `welcome` 只会移除 `/welcome` 指令，`/hello` 仍然可用。停用整个分组，两条指令和问候服务都会一起停用。
 
-要让其他人从插件市场安装这个组合，请参阅[发布插件包](./publish#publishing-a-bundle)。如果你正在编写管理插件，也可以通过 [`ctx.chatluna_installer.bundles`](/api/installer#bundles) 读取已安装的成员和可更新的版本。
+要让其他人从插件市场安装这个组合，请参阅[发布插件包](./publish#publishing-a-bundle)。如果你正在编写管理插件，也可以通过 [`ctx.chatluna.installer.bundles`](/api/installer#bundles) 读取已安装的成员和可更新的版本。

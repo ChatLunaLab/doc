@@ -58,7 +58,7 @@ my-bot/
 
 打开 `package.json`，你会看到 `workspaces` 中有一项 `external/*`。这意味着我们可以在 `external/hello/` 下放一个带有自己 `package.json` 的插件。Yarn 安装依赖时会为它建立链接，这样 ChatLuna 就能按包名找到它。
 
-模板在 `dependencies` 中指定了启动器和内置插件各自的版本，Yarn 会从 npm 安装这些包。`tsconfig.base.json` 和 `tsconfig.client.json` 分别供服务端和客户端使用。`yakumo.yml` 定义了构建步骤。
+模板在 `dependencies` 中指定了启动器和内置插件各自的版本，Yarn 会从 npm 安装这些包。`tsconfig.base.json` 和 `tsconfig.client.json` 分别供服务端和客户端使用。运行 `yarn build` 时，Yakumo 6 会按 `yakumo.yml` 中的顺序生成类型声明、打包服务端模块，最后构建带有 [WebUI 入口](../extend/webui#build-output)的插件。
 
 如果你在已有项目中开发插件，请留意模板中的两个 TypeScript 选项。`module` 设为 `"ESNext"`，`moduleResolution` 设为 `"Bundler"`。使用 `"NodeNext"` 解析当前版本的类型声明时，编辑器可能找不到通过无扩展名的相对路径导出的成员，例如 `@chatluna/server` 的 `handler`。
 

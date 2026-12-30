@@ -42,7 +42,13 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \
   "http://127.0.0.1:5028/api/sessions/$SESSION_ID/messages"
 ```
 
-**响应**　`202 Accepted`。`accepted` 表示请求已受理，`submissionId` 标识提交，`state` 描述调度结果。匹配指令时为 `command`，没有取得调度回执时为 `discarded`。重复提交控制使用 [`Idempotency-Key`](./http#idempotency)。
+**响应**　`202 Accepted`。`accepted: true` 表示服务端已受理请求，`submissionId` 标识本次提交。`state` 描述这条输入的处理方式。
+
+- `accepted` 表示已接收，`merged` 表示已并入当前回合，`queued` 表示已排队。正在回复时补充一条消息，后两种状态会在[聊天页](/manual/usage/chat#follow-up)显示出来。
+- `cancelled` 和 `aside` 分别表示取消和旁路提问。详见[调度回执](./chat#receive)。
+- 匹配指令时返回 `command`。聊天服务没有返回调度回执时返回 `discarded`。
+
+重复提交时可以使用 [`Idempotency-Key`](./http#idempotency)。完整的回复通过[事件流](./http-streams)接收。
 
 ## GET /api/sessions/:id/messages {#list}
 

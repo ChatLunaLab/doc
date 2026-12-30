@@ -4,9 +4,9 @@
 
 ## 创建临时文件 {#creating-a-file}
 
-`@chatluna/storage-files` 提供的 `chatluna_storage` 服务接收一个 `Buffer` 和文件名。下面的函数把一组词条保存为一个 UTF-8 编码的 JSON 文件。
+`@chatluna/storage-files` 提供的 `chatluna:storage` 服务接收一个 `Buffer` 和文件名。下面的函数把一组词条保存为一个 UTF-8 编码的 JSON 文件。
 
-```ts [src/export.ts]
+```ts twoslash [src/export.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/storage-files'
 
@@ -15,16 +15,31 @@ export async function exportEntries(
   entries: readonly { word: string, meaning: string }[]
 ) {
   const bytes = Buffer.from(JSON.stringify(entries, null, 2))
-  return ctx.chatluna_storage.createTempFile(bytes, 'dictionary.json', {
+  return ctx.chatluna.storage.createTempFile(bytes, 'dictionary.json', {
     mimeType: 'application/json',
     expireHours: 24
   })
 }
 ```
 
-在调用它的插件中声明 `inject = ['chatluna_storage']`。如果还需要从[数据库](./storage)中查询词条，也把 `database` 加进去。
+在调用它的插件中声明 `inject = ['chatluna:storage']`。如果还需要从[数据库](./storage)中查询词条，也把 `database` 加进去。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/storage-files'
+
+export async function exportEntries(
+  ctx: Context,
+  entries: readonly { word: string, meaning: string }[]
+) {
+  const bytes = Buffer.from(JSON.stringify(entries, null, 2))
+  return ctx.chatluna.storage.createTempFile(bytes, 'dictionary.json', {
+    mimeType: 'application/json',
+    expireHours: 24
+  })
+}
+declare const ctx: Context
+// ---cut---
 const file = await exportEntries(ctx, [{ word: '朔', meaning: '新月' }])
 console.log(file.id, file.name, file.size)
 ```
@@ -35,8 +50,14 @@ console.log(file.id, file.name, file.size)
 
 要在以后读回文件，保存 `file.id` 就可以了。
 
-```ts
-const stored = await ctx.chatluna_storage.getTempFile(file.id)
+```ts twoslash
+import type {} from '@chatluna/storage-files'
+import type { Context } from 'cordis'
+declare const file: Awaited<ReturnType<Context['chatluna:storage']['createTempFile']>>
+declare const ctx: Context
+// ---cut---
+const stored = await ctx.chatluna.storage.getTempFile(file.id)
+//    ^?
 if (stored) {
   const bytes = await stored.data
   console.log(bytes.toString('utf8'))
@@ -49,13 +70,13 @@ if (stored) {
 
 刚才我们用 `JSON.stringify()` 一次生成了整个词典。如果词典已经保存在磁盘上，可以把文件流直接交给存储服务。
 
-```ts [src/export.ts]
+```ts twoslash [src/export.ts]
 import { createReadStream } from 'node:fs'
 import type { Context } from 'cordis'
 import type {} from '@chatluna/storage-files'
 
 export function exportDictionary(ctx: Context, path: string) {
-  return ctx.chatluna_storage.createTempFileFromStream(
+  return ctx.chatluna.storage.createTempFileFromStream(
     createReadStream(path),
     'dictionary.json',
     { mimeType: 'application/json', maxBytes: 10 * 1024 * 1024 }
@@ -75,7 +96,7 @@ export function exportDictionary(ctx: Context, path: string) {
 
 在[自定义运行时](./agent-runtime)中，我们也可以从本轮输入里找到用户上传的词典，用 Node.js 的 `readFile()` 读取它。附件可能直接包含在消息中，也可能是一个 `storage://` 引用。`exportAttachments()` 会依次收集这些附件，并尽量复用已有的本地文件。
 
-```ts
+```ts twoslash
 import { readFile } from 'node:fs/promises'
 import { exportAttachments } from '@chatluna/storage-files'
 import type { AgentRuntimeTurn } from '@chatluna/agent'
@@ -94,13 +115,13 @@ export async function readDictionary(turn: AgentRuntimeTurn) {
 
 `dispose()` 只删除这次导出创建的临时文件。这里的 `await` 很重要。如果直接返回 `readFile()` 的 Promise，`finally` 可能在文件读完之前就删除它。如果附件只有远程地址，`file.url` 会保留原地址，`file.path` 为 `undefined`。
 
-如果只需要读取一个附件的内容，可以直接调用 [`ctx.transform.readFileBytes()`](/api/transform#file-size-of)。例如，处理语音消息时，可以将读到的字节传给 [`voiceForModel()`](/api/media#voice-for-model)，得到一段单声道 WAV 音频。
+如果只需要读取一个附件的内容，可以直接调用 [`ctx.chatluna.transform.readFileBytes()`](/api/transform#file-size-of)。例如，处理语音消息时，可以将读到的字节传给 [`voiceForModel()`](/api/media#voice-for-model)，得到一段单声道 WAV 音频。
 
 ## 解析文件引用 {#resolving-references}
 
 插件也可以提供自己的文件引用。例如，我们希望用 `dictionary://sample.json` 表示随插件提供的示例词典。为此，只要监听 [`ai/resolve-file`](/api/runtime-events#ai-resolve-file)，在收到这个引用时返回文件内容即可。
 
-```ts
+```ts twoslash
 import type { Context } from 'cordis'
 import type {} from '@chatluna/ai-runtime'
 

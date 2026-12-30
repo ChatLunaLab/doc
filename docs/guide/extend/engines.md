@@ -8,20 +8,22 @@
 
 `@chatluna/engine` 提供的 `defineEngine()` 会返回一个可以直接加载的 Cordis 插件。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import { defineEngine } from '@chatluna/engine'
 import { Schema } from '@chatluna/schema'
 import type {} from '@chatluna/prompt'
 
-export default defineEngine({
+const Config = Schema.object({
+  explain: Schema.boolean().default(false).label('解释修改原因')
+})
+
+export default defineEngine<typeof Config>({
   id: 'proofread',
   label: { zh: '校对', en: 'Proofreading' },
   presets: { accept: ['chat'] },
-  config: Schema.object({
-    explain: Schema.boolean().default(false).label('解释修改原因')
-  }),
+  config: Config,
   apply(ctx, config) {
-    ctx.prompt.block({
+    ctx.chatluna.prompt.block({
       id: 'proofread:instructions',
       zone: 'system',
       order: 210,
@@ -43,7 +45,7 @@ export default defineEngine({
 
 如果插件已经注册了自己的运行时，可以通过 `runtime` 选用它。例如，下面的引擎使用[排版运行时](./agent-runtime#first-reply)，同时关闭了会话分叉。
 
-```ts
+```ts twoslash
 import { defineEngine } from '@chatluna/engine'
 
 export default defineEngine({
@@ -60,7 +62,7 @@ export default defineEngine({
 
 这里的 `apply` 和[第一个插件](../develop/first-plugin)中的 `apply` 有一点不同。插件加载时，`defineEngine()` 生成的入口向 `ctx.engines` 注册了引擎。直到某个会话选用校对引擎，示例中的 `apply` 才会在相应的代理 (Agent) 上下文中执行。
 
-在这里调用 `ctx.prompt.block()`、`ctx.tools.define()` 或 `ctx.agents.prepareStep()`，注册的内容就只属于这个代理。你可以在另一个群里继续使用原来的对话引擎。卸载引擎时，这些注册也会随作用域一起清理。
+在这里调用 `ctx.chatluna.prompt.block()`、`ctx.tools.define()` 或 `ctx.agents.prepareStep()`，注册的内容就只属于这个代理。你可以在另一个群里继续使用原来的对话引擎。卸载引擎时，这些注册也会随作用域一起清理。
 
 要观察这个过程，可以在另一个插件中监听[引擎事件](/api/engine-events#mount)中的 `chatluna/engine-mount` 和 `chatluna/engine-unmount`。同一个代理可能连续处理多个回合。想在每个回合开始时执行一段逻辑，可以监听 `chatluna/engine-turn`。
 
@@ -68,7 +70,7 @@ export default defineEngine({
 
 有时我们只想给已有的引擎加一个选项。例如，给默认的对话引擎 `agent` 加一个「回答尽量简短」的开关。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/engine'
 import type {} from '@chatluna/prompt'
@@ -83,10 +85,11 @@ export const inject = ['engines']
 export function apply(ctx: Context) {
   ctx.engines.extend<InferOutput<typeof Brief>>('agent', {
     id: 'brief',
+    inject: ['chatluna:prompt'],
     config: Brief,
     apply(scope, section) {
       if (!section.enabled) return
-      scope.prompt.block({
+      scope.chatluna.prompt.block({
         id: 'brief:instruction',
         zone: 'system',
         order: 211,
@@ -96,6 +99,8 @@ export function apply(ctx: Context) {
   })
 }
 ```
+
+扩展挂载时，Cordis 会为它创建一个子插件。这里的 `inject` 声明了这个子插件需要的提示词服务，外层插件只依赖 `engines`。
 
 `brief` 是这个扩展在引擎配置中的键。`section` 只包含 `brief` 下面的值。如果还需要读取整个引擎的配置，可以使用回调的第三个参数。同一引擎下的扩展不能重名。
 

@@ -1,7 +1,7 @@
 # 代理运行时 {#agent-runtime}
 
 :::info 参考
-`@chatluna/agent` 定义了 [AgentRuntime](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/types.ts)。插件通过代理服务注册运行时，引擎按 ID 选择实现。
+`@chatluna/agent` 定义了 [AgentRuntime](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/runtime/types.ts)。插件通过代理服务注册运行时，引擎按 ID 选择实现。
 
 - [自定义 Agent 运行时](/guide/extend/agent-runtime)
 - [代理服务](./agents#runtime)
@@ -14,7 +14,11 @@
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Agent, AgentRuntimeForkContext, AgentRuntimeTurn, RuntimeCapabilities, TurnResult } from '@chatluna/agent'
+import type { Awaitable } from '@chatluna/utils'
+import type { Context } from 'cordis'
+// ---cut---
 interface AgentRuntime {
   readonly id: string
   readonly capabilities: RuntimeCapabilities
@@ -34,7 +38,9 @@ type RuntimeDisposable = () => Awaitable<void>
 
 下面的值是内置运行时 `loop` 的默认能力。自定义运行时需要完整声明这七项。引擎可以通过 `capabilities` 覆盖其中一部分。
 
-```ts
+```ts twoslash
+import type { RuntimeCapabilities } from '@chatluna/agent'
+// ---cut---
 const capabilities: RuntimeCapabilities = {
   model: 'builtin',
   tools: 'builtin',
@@ -46,7 +52,7 @@ const capabilities: RuntimeCapabilities = {
 }
 ```
 
-[`narrowRuntimeCapabilities()`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/capabilities.ts) 按下列顺序校验覆盖项。每个字段只能取原值或排在它后面的值。布尔项只能从 `true` 收窄到 `false`。尝试扩大能力时会抛出错误。
+[`narrowRuntimeCapabilities()`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/runtime/capabilities.ts) 按下列顺序校验覆盖项。每个字段只能取原值或排在它后面的值。布尔项只能从 `true` 收窄到 `false`。尝试扩大能力时会抛出错误。
 
 - `model`　`builtin`、`self-managed`。后者由运行时选择模型，`agent.options.config` 可以省略。
 - `tools`　`builtin`、`hybrid`、`external`、`none`。`hybrid` 允许外部循环通过 [`forAgent()`](./tools#for-agent) 使用 ChatLuna 工具。`external` 由外部服务提供工具，`none` 表示禁用工具。
@@ -60,7 +66,14 @@ const capabilities: RuntimeCapabilities = {
 
 `execute()` 接收的回合对象。`ctx` 带有本次回合的追踪上下文。`input` 是回合开始时的输入批次，`principal` 记录发起人信息。
 
-```ts
+```ts twoslash
+import type { Agent, RuntimeReplyOptions, RuntimeStepChannel, RuntimeStepOptions, Step, TurnPrincipal } from '@chatluna/agent'
+import type { ChatPart } from '@chatluna/ai'
+import type { ChatMessage } from '@chatluna/message'
+import type { Session } from '@chatluna/session'
+import type { Awaitable } from '@chatluna/utils'
+import type { Context, Disposable } from 'cordis'
+// ---cut---
 interface AgentRuntimeTurn {
   readonly ctx: Context
   readonly agent: Agent
@@ -85,7 +98,12 @@ interface AgentRuntimeTurn {
 
 通过 `turn.step()` 取得。`stepNumber` 从 1 开始，提交结果中的 `Step.index` 从 0 开始。`attemptId` 用于关联同一次输出的实时事件。
 
-```ts
+```ts twoslash
+import type { Step } from '@chatluna/agent'
+import type { ChatPart, FinishReason, Usage, Warning } from '@chatluna/ai'
+import type { ChatFileBlock } from '@chatluna/message'
+interface RuntimeStepChannel {
+// ---cut---
 text(delta: string, options?: { interim?: boolean }): void
 reasoning(delta: string, options?: { signature?: string; interim?: boolean }): void
 file(block: ChatFileBlock, options?: { interim?: boolean }): void
@@ -93,6 +111,8 @@ part(part: ChatPart, options?: { interim?: boolean }): void
 usage(usage: Usage): void
 commit(options?: { finish?: FinishReason; warnings?: readonly Warning[] }): Promise<Step>
 fail(outcome?: 'failed' | 'aborted'): void
+// ---cut-after---
+}
 ```
 
 `commit()` 默认以 `{ kind: 'stop' }` 结束。它会触发 `agent/before-commit`，写入助手消息和工具结果，随后发送 `chatluna/agent-step`。`fail()` 结束实时输出，省略参数时标记为 `failed`。已失败的步骤不会由它写入历史。
@@ -101,7 +121,10 @@ fail(outcome?: 'failed' | 'aborted'): void
 
 `toolCall()` 和 `toolResult()` 分别记录调用及结果。`toolUpdate()` 只更新实时状态。三者通过相同的 `toolCallId` 关联。实际调用工具请使用工具服务。
 
-```ts
+```ts twoslash
+import type { RuntimeStepChannel } from '@chatluna/agent'
+declare const step: RuntimeStepChannel
+// ---cut---
 step.toolCall({ toolCallId: 'lookup-1', toolName: 'lookup_word', input: { word: '朔' } })
 step.toolUpdate({ toolCallId: 'lookup-1', status: 'running', title: '查询词典' })
 step.toolResult({
@@ -118,7 +141,10 @@ await step.commit()
 
 按需渲染系统提示词、前置消息和上下文分区。返回值还可包含 `systemSegments`、`preset` 和 `environment`。
 
-```ts
+```ts twoslash
+import type { AgentRuntimeTurn } from '@chatluna/agent'
+declare const turn: AgentRuntimeTurn
+// ---cut---
 import { snapshotAgentContext } from '@chatluna/agent'
 
 const snapshot = await snapshotAgentContext(turn.ctx, turn.agent, {
@@ -139,7 +165,11 @@ const snapshot = await snapshotAgentContext(turn.ctx, turn.agent, {
 - `reset-remote` 创建本地分支，跳过远端复制。新分支可以在首次执行时建立独立连接。
 - `unsupported` 拒绝分叉请求。
 
-```ts
+```ts twoslash
+import type { Session } from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+import type { Context } from 'cordis'
+// ---cut---
 interface AgentRuntimeForkContext {
   readonly ctx: Context
   readonly parentSessionId: SessionId

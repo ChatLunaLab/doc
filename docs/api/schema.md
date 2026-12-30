@@ -15,7 +15,7 @@ ChatLuna 的配置构型基于 Schemastery。关于基础类型、字段约束�
 
 从字段构型创建对象构型。`InferInput` 表示可接受的输入类型，`InferOutput` 表示成功解析后的类型。
 
-```ts
+```ts twoslash
 import { Schema, type InferInput, type InferOutput } from '@chatluna/schema'
 
 export const Config = Schema.object({
@@ -31,7 +31,17 @@ type Input = InferInput<typeof Config>
 
 校验输入并应用默认值，失败时抛出异常。`safeParse()` 使用 `success` 区分成功和失败。
 
-```ts
+```ts twoslash
+import { Schema, type InferInput, type InferOutput } from '@chatluna/schema'
+
+export const Config = Schema.object({
+  greeting: Schema.string().default('你好'),
+  limit: Schema.natural().min(1).max(20).default(5)
+})
+
+export type Config = InferOutput<typeof Config>
+type Input = InferInput<typeof Config>
+// ---cut---
 Config.parse({}) // { greeting: '你好', limit: 5 }
 const result = Config.safeParse({ limit: 0 })
 if (!result.success) console.error(result.error)
@@ -41,7 +51,9 @@ if (!result.success) console.error(result.error)
 
 创建严格的工具参数构型。字段默认必填，只允许声明过的键。使用 `optional()` 或 `default()` 允许省略字段。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+// ---cut---
 const Args = Schema.args({
   word: Schema.string().min(1),
   edition: Schema.enum(['draft', 'published']).default('published')
@@ -63,6 +75,33 @@ Args.safeParse({ term: '朔' }).success // false
 
 `label()` 指定字段标题，`description()` 补充说明。`role()` 选择控件或声明字段语义。凭据字段使用 `role('secret')`，由实例的凭据服务处理保存和读取。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+// ---cut---
 const apiKey = Schema.string().role('secret').label({ zh: '密钥', en: 'API key' })
 ```
+
+`empty()` 为没有设置值的字段提供显示提示。它只影响表单中显示的文字。需要在解析时填入实际值，请使用 `default()`。
+
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+// ---cut---
+const baseURL = Schema.string().optional().empty('使用 SDK 的默认地址')
+```
+
+## 模型字段 {#model}
+
+从 `@chatluna/ai/schema` 导入 `model()` 可以为字符串字段添加模型选择器。`modality` 指定可选的模型类型，`roles` 决定是否同时列出模型角色。
+
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+import { judgeModel, model, modelRole } from '@chatluna/ai/schema'
+
+export const Config = Schema.object({
+  title: model({ modality: 'chat', roles: true }).default('@small'),
+  judge: judgeModel.optional(),
+  writer: modelRole(model({ modality: 'chat' })).optional()
+})
+```
+
+`judgeModel` 允许选择判断模型、对话模型或角色。`modelRole()` 同时接受模型地址和包含 `model`、`effort`、`timeout` 的对象。选择器负责列出选项，实际调用时由[模型运行时](./ai#bind)解析地址并检查能力。

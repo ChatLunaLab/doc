@@ -1,7 +1,7 @@
 # 数据库服务 {#database}
 
 :::info 参考
-ChatLuna 使用 `@cordisjs/plugin-database` 提供的数据库服务。数据模型、查询表达式和常用读写方法可参考 Koishi 的数据库文档。
+ChatLuna 使用 `@cordisjs/database` 提供的数据库服务。数据模型、查询表达式和常用读写方法可参考 Koishi 的数据库文档。
 
 - [Koishi 数据模型](https://koishi.chat/zh-CN/api/database/model.html)
 - [Koishi 数据库操作](https://koishi.chat/zh-CN/api/database/database.html)
@@ -15,11 +15,11 @@ ChatLuna 使用 `@cordisjs/plugin-database` 提供的数据库服务。数据模
 
 声明表名、字段和主键。通过模块增强声明 `Tables` 后，查询条件和返回值可以根据表名推导。
 
-```ts
+```ts twoslash
 import type { Context } from 'cordis'
-import type {} from '@cordisjs/plugin-database'
+import type {} from '@cordisjs/database'
 
-declare module '@cordisjs/plugin-database' {
+declare module '@cordisjs/database' {
   interface Tables {
     dictionary: { word: string, meaning: string }
   }
@@ -39,7 +39,17 @@ export function apply(ctx: Context) {
 
 按条件查询记录，返回数组。即使条件使用主键，也要处理空数组。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/database'
+
+declare module '@cordisjs/database' {
+  interface Tables {
+    dictionary: { word: string, meaning: string }
+  }
+}
+declare const ctx: Context
+// ---cut---
 const [entry] = await ctx.database.get('dictionary', { word: '朔' })
 console.log(entry?.meaning)
 ```
@@ -48,7 +58,17 @@ console.log(entry?.meaning)
 
 批量写入记录。默认按主键匹配已有行，命中时更新字段，未命中时插入。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/database'
+
+declare module '@cordisjs/database' {
+  interface Tables {
+    dictionary: { word: string, meaning: string }
+  }
+}
+declare const ctx: Context
+// ---cut---
 await ctx.database.upsert('dictionary', [
   { word: '朔', meaning: '月球和太阳的地心视黄经相同的时刻。' }
 ])
@@ -58,6 +78,16 @@ await ctx.database.upsert('dictionary', [
 
 删除满足条件的记录。空条件会匹配整张表。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@cordisjs/database'
+
+declare module '@cordisjs/database' {
+  interface Tables {
+    dictionary: { word: string, meaning: string }
+  }
+}
+declare const ctx: Context
+// ---cut---
 await ctx.database.remove('dictionary', { word: '朔' })
 ```

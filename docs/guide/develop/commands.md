@@ -2,7 +2,12 @@
 
 在[第一个插件](./first-plugin)中，我们用 `ctx.command()` 注册了 `hello`。如果希望用户输入 `/问好` 也能得到同样的回答，可以为它添加一个**别名**。
 
-```ts{2}
+```ts{2} twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+declare const config: { greeting: string }
+declare const ctx: Context
+// ---cut---
 ctx.command('hello [target:string]', '打个招呼')
   .alias('问好')
   .action((_, target = '世界') => `${config.greeting}，${target}！`)
@@ -16,7 +21,11 @@ ctx.command('hello [target:string]', '打个招呼')
 
 如果名字里有空格，可以用引号将它括起来，例如 `/hello "Ada Lovelace"`。如果你希望把指令后面的整段话都当作一个参数，可以使用 `text`。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+declare const ctx: Context
+// ---cut---
 ctx.command('wordcount <content:text>', '统计字数')
   .action((_, content) => {
     if (!content) return '请在指令后输入一段文字。'
@@ -32,7 +41,11 @@ ctx.command('wordcount <content:text>', '统计字数')
 
 将 `hello` 插件的 `apply` 替换为以下内容，通过 `option()` 注册这个选项。
 
-```ts{4-6}
+```ts{4-6} twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+interface Config { greeting: string }
+// ---cut---
 export function apply(ctx: Context, config: Config) {
   ctx.command('hello [target:string]', '打个招呼')
     .alias('问好')
@@ -61,7 +74,11 @@ export function apply(ctx: Context, config: Config) {
 
 上面从 `action` 的第一个参数中取出了 `options`。同一个对象上的 `session` 还包含本次调用所对应的消息。例如，我们可以让 `/whoami` 告诉用户自己在当前平台上的账号 ID。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+declare const ctx: Context
+// ---cut---
 ctx.command('whoami', '查看当前账号').action(({ session }) => {
   if (!session) return
   return `${session.platform}:${session.userId}`

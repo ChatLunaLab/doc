@@ -8,13 +8,14 @@
 
 为了看清一次请求里有哪些事件，先让模型始终返回同一个标题。这个例子可以在本地运行，无需访问外部接口。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import { SPEC_VERSION, type Provider } from '@chatluna/ai'
 import type {} from '@chatluna/ai-runtime'
 import { ProviderId } from '@chatluna/symbol'
 
 const id = ProviderId('demo')
+//    ^?
 
 export const provider: Provider = {
   id,
@@ -52,9 +53,14 @@ export function apply(ctx: Context) {
 
 `stream()` 是一个异步生成器。这里我们只发出了一次 `text`，也可以把它换成两次。
 
-```ts
+```ts twoslash
+import type { ChatPart } from '@chatluna/ai'
+async function* parts(): AsyncIterable<ChatPart> {
+// ---cut---
 yield { type: 'text', index: 0, delta: '周六' }
 yield { type: 'text', index: 0, delta: '观星活动' }
+// ---cut-after---
+}
 ```
 
 注意两次事件的 `index` 都是 `0`。它标识的是内容块，和这一块分几次到达无关。`block-end` 中仍要给出完整的「周六观星活动」。如果接下来还有另一个内容块，给它分配新的索引。

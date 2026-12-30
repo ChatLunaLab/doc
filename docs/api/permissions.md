@@ -11,7 +11,7 @@ ChatLuna 可以读取 Koishi 会话中的用户信息和平台身份。会话字
 
 一次检查包含权限名、执行主体 (`subject`) 和可选的目标 (`target`)。判定结果 `allow`、`ask`、`deny` 分别表示允许、需要确认和拒绝。
 
-**服务**　`ctx.permissions`　**来源**　[`@chatluna/permission`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/permission/core/src/service.ts)
+**服务**　`ctx.permissions`　**来源**　[`@chatluna/permission`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/service.ts)
 
 ## ctx.permissions.define() {#define}
 
@@ -19,7 +19,12 @@ ChatLuna 可以读取 Koishi 会话中的用户信息和平台身份。会话字
 
 **类型**
 
-```ts
+```ts twoslash
+import type { PermissionOptions } from '@chatluna/permission'
+import type { Context, Disposable } from 'cordis'
+type PermissionStore = Context['permissions']
+interface PermissionsService {
+// ---cut---
 define(pattern: string, options: PermissionOptions): Disposable
 provide(
   pattern: string,
@@ -29,6 +34,8 @@ inherit(
   pattern: string,
   inherits: Parameters<PermissionStore['inherit']>[1]
 ): Disposable
+// ---cut-after---
+}
 ```
 
 ## ctx.permissions.levelOf() {#level-of}
@@ -37,12 +44,19 @@ inherit(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Level, Subject } from '@chatluna/permission'
+import type { Session } from '@satorijs/core'
+import type { Context } from 'cordis'
+interface PermissionsService {
+// ---cut---
 levelOf(
   subject: Subject,
   session?: Partial<Session<Context>>,
   turn?: string
 ): Promise<Level>
+// ---cut-after---
+}
 ```
 
 ## ctx.permissions.test() {#test}
@@ -51,8 +65,13 @@ levelOf(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Session } from '@satorijs/core'
+interface PermissionsService {
+// ---cut---
 test(names: string | Iterable<string>, session?: Session): Promise<boolean>
+// ---cut-after---
+}
 ```
 
 ## ctx.permissions.evaluate() {#evaluate}
@@ -61,15 +80,27 @@ test(names: string | Iterable<string>, session?: Session): Promise<boolean>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { CheckInput, Verdict } from '@chatluna/permission'
+interface PermissionsService {
+// ---cut---
 evaluate(name: string, input: CheckInput): Promise<Verdict>
+// ---cut-after---
+}
 ```
 
 将复合操作拆成 `parts` 时，每一项独立判定。任一项拒绝就拒绝整个操作，其余情况只要有一项需要确认，就需要审批。
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@chatluna/permission'
+import type { Session } from '@satorijs/core'
+import type { Context } from 'cordis'
+declare const session: Session
+declare const ctx: Context
+// ---cut---
 const verdict = await ctx.permissions.evaluate('tool:lookup_word', {
   subject: { platform: session.platform, selfId: session.selfId, user: session.userId },
   target: { word: '朔' }
@@ -83,9 +114,14 @@ console.log(verdict.effect)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { AuthorizeInput, Outcome, ToolAuthorizeRequest, ToolAuthorizeResult } from '@chatluna/permission'
+interface PermissionsService {
+// ---cut---
 authorize(name: string, input: AuthorizeInput): Promise<Outcome>
 authorizeTool(request: ToolAuthorizeRequest): Promise<ToolAuthorizeResult>
+// ---cut-after---
+}
 ```
 
 ## ctx.permissions.pending() {#pending}
@@ -94,18 +130,27 @@ authorizeTool(request: ToolAuthorizeRequest): Promise<ToolAuthorizeResult>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Answer, PendingQuestion, PermissionQuestion, Subject } from '@chatluna/permission'
+interface PermissionsService {
+// ---cut---
 pending(): PendingQuestion[]
 canApprove(question: PermissionQuestion, subject: Subject): Promise<boolean>
 answer(id: string, answer: Answer, subject: Subject): Promise<boolean>
+// ---cut-after---
+}
 ```
 
 ## ctx.permissions.delivered() {#delivered}
 
 审批卡片送达后，通知权限服务开始等待答复。`timeoutMs` 以毫秒为单位。省略时使用 [`askTimeout`](./defaults#permissions)，默认 15 秒。多处投递同一请求时，以第一次通知为准。
 
-```ts
+```ts twoslash
+interface PermissionsService {
+// ---cut---
 delivered(id: string, timeoutMs?: number): void
+// ---cut-after---
+}
 ```
 
 ## ctx.permissions.rules() {#rules}
@@ -114,8 +159,13 @@ delivered(id: string, timeoutMs?: number): void
 
 **类型**
 
-```ts
+```ts twoslash
+import type { PermissionRule, RuleInput } from '@chatluna/permission'
+interface PermissionsService {
+// ---cut---
 rules(): PermissionRule[]
 save(input: RuleInput): Promise<PermissionRule>
 remove(id: string): Promise<void>
+// ---cut-after---
+}
 ```

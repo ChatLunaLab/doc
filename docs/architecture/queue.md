@@ -29,7 +29,9 @@ flowchart TD
 
 `start: 'quiet'` 允许所有符合条件的参与者重置计时器。为了限制活跃群的累计等待时间，合并插件根据静默时长计算整个窗口的上限，单位为毫秒。
 
-```ts
+```ts twoslash
+const quiet = 3
+// ---cut---
 const capMs = Math.max(quiet * 4000, 30_000)
 ```
 
@@ -51,15 +53,31 @@ const capMs = Math.max(quiet * 4000, 30_000)
 
 当引擎的 `steer` 为 `false` 时，即使规则选择了 `merge`，忙碌中的新呼叫也会另开一轮。允许追加输入时，来自本轮发起人的同路由补充消息可以立即参与判断。提及其他成员、引用第三方消息或本轮已经开始输出时，仍按正常流程处理。
 
+### 输入回执 {#admission}
+
+`ChatQueue` 接收平台消息，`ChatDispatch` 将路由和绑定相同的一批输入交给 [`agent.receiveAll()`](/api/agent#receive)。只有成功写入的输入才有回执。空闲时回执为 `accepted`。忙碌时，Agent 使用和下一步取件相同的规则，区分 `merged` 和 `queued`。
+
+收件箱从队首开始检查，遇到 `turn`、插件写入的助手消息或与当前回合不兼容的输入就停止。只有这段连续输入里的 `merge` 消息才有机会并入当前回合。例如，下面三条输入在 Agent 执行工具时依次到达。
+
+```text
+merge   再加上集合地点。      → merged
+turn    另写一份英文通知。    → queued
+merge   英文版用 24 小时制。  → queued
+```
+
+即使第三条消息的意图是 `merge`，它也不能越过前面的 `turn` 加入当前回合。
+
+[聊天服务](/api/chat#receive)还会检查当时的投递和工具状态。如果当前回合已经发送消息、提交了操作或有待处理的审批，而且没有正在执行的工具，`ChatDispatch` 会将 `merged` 改为 `queued`。运行时没有报告处理方式时，空闲和忙碌分别按 `accepted` 和 `queued` 处理。
+
 ### 等待队列 {#hold}
 
 每个 `ChatChannel` 持有一个 `ChannelHoldQueue`。连发等待、批量判定和延迟唤醒使用同一份待处理输入。模型判定分三步执行。
 
-1. 在 `channel.run()` 中记录批次和当前会话状态。
-2. 释放会话锁，等待判定模型返回。期间仍然可以处理新消息、编辑与撤回。
-3. 再次进入 `channel.run()`，核对批次和最新状态后再提交结果。
+1. `prepareJudge()` 在 `channel.run()` 中记录批次和当前会话状态。
+2. `flushJudge()` 在会话锁外等待历史回填和判定模型返回。期间仍然可以处理新消息、编辑与撤回。
+3. `finishJudge()` 再次进入 `channel.run()`，核对批次和最新状态后再提交结果。
 
-在 [`agent/before-take`](/api/agent-events#agent-before-take) 时，聊天服务还可以取出同一路由、相同绑定下的待处理消息，作为观察输入加入本次处理。已经取走的批次即使晚些时候收到判定结果，也不会再触发一次回复。
+在 [`agent/before-take`](/api/agent-events#agent-before-take) 时，聊天服务还可以取出同一路由、相同绑定下的待处理消息，作为观察输入加入本次处理。批次被取走或会话重置后，暂存队列会立即释放这一批输入。稍后返回的判定结果会被丢弃。
 
 ## 历史写入 {#recording}
 
@@ -67,6 +85,6 @@ const capMs = Math.max(quiet * 4000, 30_000)
 
 如果收件箱里只有 `observe` 输入，聊天服务从第一条静默输入开始计时。达到 `quietFlush` 指定的时长，或待处理输入达到 `maxPendingPerRoute` 的上限时，服务调用 `agent.admit()` 将它们写入历史。默认上限为 64 条。
 
-`quietFlush` 在 `2.0.0-alpha.2` 中默认为 10 分钟，后续开发版将其缩短为 2 分钟。开发版在[回收空闲会话](./conversations#eviction)前也会写入尚未处理的静默输入。
+`quietFlush` 默认为 2 分钟。会话管理器在[回收空闲会话](./conversations#eviction)前也会写入尚未处理的静默输入。
 
-参见[合并策略](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/activation/merge.ts)、[等待窗口](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/queue/hold.ts)、[批次结算](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/plugins/queue/settle.ts)、[输入折叠](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/observer/src/input.ts)及[AgentInbox](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/inbox.ts)。
+参见[合并策略](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/activation/merge.ts)、[等待窗口](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/queue/hold.ts)、[批次结算](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/queue/settle.ts)、[输入折叠](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/observer/src/input.ts)及[AgentInbox](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/runtime/inbox.ts)。

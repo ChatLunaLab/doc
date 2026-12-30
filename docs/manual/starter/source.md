@@ -30,6 +30,18 @@ yarn build
 
 ChatLuna 的内核、插件和控制台分布在不同的包中。`yarn build` 会构建这些包，包括启动器本身。因此，即使你打算使用开发模式，也需要先完成一次构建。
 
+### 单独构建 WebUI {#webui-build}
+
+`yarn build` 通过 Yakumo 6 依次生成类型声明、打包服务端代码并构建 WebUI。如果只修改了插件的 `client/` 目录，可以单独执行最后一步。
+
+```sh
+yarn yakumo chatluna-webui
+```
+
+构建结果会标明哪些包重新构建了 (`rebuilt`)，哪些包复用了上次的结果 (`cached`)。构建缓存保存在 `node_modules/.cache/chatluna-webui/`。要忽略缓存重新构建，可以加上 `--force`。
+
+默认的并发数为可用 CPU 数的一半，向下取整，最少为 1。内存有限时，可以用 `--concurrency 1` 逐项构建，也可以用 `--concurrency 25%` 指定比例。
+
 ## 启动 ChatLuna {#start}
 
 现在就可以用 `yarn start` 启动刚刚构建好的 ChatLuna 了。

@@ -18,7 +18,10 @@ n   kind      内容
 5   message   assistant: a2
 ```
 
-```ts
+```ts twoslash
+import type { Session } from '@chatluna/session'
+declare const session: Session
+// ---cut---
 const first = await session.request(2)
 console.log(first.system)          // SYS
 console.log(first.messages.length) // 1
@@ -34,7 +37,11 @@ console.log(second.messages.length) // 3
 
 第 5 项是模型对第二次请求的回答。重建这个请求时，要包含 `q1`、`a1` 和 `q2`，同时排除 `a2`。因此读取历史时采用以下右开边界。
 
-```ts
+```ts twoslash
+import type { SessionEntry } from '@chatluna/session'
+declare const target: SessionEntry
+declare const atN: number
+// ---cut---
 const cutoff = target.kind === 'message' && target.message.role === 'assistant'
   ? atN
   : atN + 1
@@ -59,4 +66,4 @@ flowchart TD
 
 实际的 HTTP 请求还可能经过提供商 SDK 的格式转换。如果需要核对上游收到的协议字段，应查看[该次请求保存的交换记录](./traces#requests)。
 
-相关源码见[只读视图](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/readonly.ts)、[请求构造](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/entry.ts)、[前缀记录](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/request.ts)和[重建测试](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/tests/unit/session-log.test.ts)。
+相关源码见[只读视图](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/readonly.ts)、[请求构造](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/entry.ts)、[前缀记录](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/request.ts)和[重建测试](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/tests/unit/session-log.test.ts)。

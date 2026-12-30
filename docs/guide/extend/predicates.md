@@ -6,7 +6,7 @@
 
 例如，要匹配在群聊中 @ 机器人的消息，需要同时满足两个条件。
 
-```ts
+```ts twoslash
 import { predicate } from '@chatluna/routing-schema'
 
 const filter = predicate.and(predicate.group(), predicate.atMe())
@@ -23,7 +23,9 @@ const filter = predicate.and(predicate.group(), predicate.atMe())
 
 如果群友引用机器人的消息时也应该匹配，可以把第二个条件换成 `or`。
 
-```ts{3}
+```ts{3} twoslash
+import { predicate } from '@chatluna/routing-schema'
+// ---cut---
 const filter = predicate.and(
   predicate.group(),
   predicate.or(predicate.atMe(), predicate.quoteMe())
@@ -34,30 +36,41 @@ const filter = predicate.and(
 
 ## 直接匹配消息 {#matching-a-message}
 
-`ctx.routing.matches(session, filter)` 返回当前消息是否满足指定条件。下面的监听器只记录在群聊中提及或引用机器人的消息。
+`ctx.chatluna.routing.matches(session, filter)` 返回当前消息是否满足指定条件。下面的监听器只记录在群聊中提及或引用机器人的消息。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/chat'
+import type {} from '@chatluna/routing'
+import { predicate } from '@chatluna/routing-schema'
+import type {} from '@cordisjs/logger'
+import type { Context } from 'cordis'
+const filter = predicate.and(
+  predicate.group(),
+  predicate.or(predicate.atMe(), predicate.quoteMe())
+)
+declare const ctx: Context
+// ---cut---
 ctx.on('chat/before-receive', session => {
-  if (!ctx.routing.matches(session, filter)) return
-  ctx.logger.debug('Mention in %s', session.channelId)
+  if (!ctx.chatluna.routing.matches(session, filter)) return
+  ctx.std.logger.debug('Mention in %s', session.channelId)
 })
 ```
 
-在[处理消息](./messages#before-receive)的插件中加入 `routing` 依赖就能试用这个例子。要让用户自己选择条件，可以从 `@chatluna/routing-schema` 导入 `PredicateSchema`，在插件的 `Config` 中声明一个 `filter: PredicateSchema` 字段，再将 `config.filter` 传给 `matches()`。
+在[处理消息](./messages#before-receive)的插件中声明 `chatluna:routing` 和 `std:logger` 依赖就能试用这个例子。要让用户自己选择条件，可以从 `@chatluna/routing-schema` 导入 `PredicateSchema`，在插件的 `Config` 中声明一个 `filter: PredicateSchema` 字段，再将 `config.filter` 传给 `matches()`。
 
 ## 自定义条件 {#custom-predicates}
 
-`ctx.routing.predicate()` 注册自定义匹配条件。例如，将群聊条件和周末条件组合，可以限定规则只在周末的群聊中生效。
+`ctx.chatluna.routing.predicate()` 注册自定义匹配条件。例如，将群聊条件和周末条件组合，可以限定规则只在周末的群聊中生效。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/routing'
 import { predicate } from '@chatluna/routing-schema'
 
-export const inject = ['routing']
+export const inject = ['chatluna:routing']
 
 export function apply(ctx: Context) {
-  ctx.routing.predicate('club-weekend', {
+  ctx.chatluna.routing.predicate('club-weekend', {
     evaluate() {
       const day = new Date().getDay()
       return day === 0 || day === 6
@@ -79,8 +92,17 @@ export const weekendGroup = predicate.and(
 
 以下代码使用 `weekendGroup` 创建一条规则，覆盖[问候插件](./routing#registering-settings)的 `greeting` 字段。
 
-```ts
-const rule = await ctx.routing.save({
+```ts twoslash
+import type {} from '@chatluna/routing'
+import type { Context } from 'cordis'
+import { predicate } from '@chatluna/routing-schema'
+export const weekendGroup = predicate.and(
+  predicate.group(),
+  predicate.custom('club-weekend')
+)
+declare const ctx: Context
+// ---cut---
+const rule = await ctx.chatluna.routing.save({
   name: '周末的群聊',
   filter: weekendGroup,
   values: { greetings: { greeting: '周末好' } }
@@ -91,8 +113,14 @@ const rule = await ctx.routing.save({
 
 如果想把刚才的问候语改成「周末愉快」，可以将返回的 `id` 和 `revision` 传给 [`patch()`](./routing#updating-a-rule)。
 
-```ts
-await ctx.routing.patch(rule.id, 'greetings', {
+```ts twoslash
+import type {} from '@chatluna/routing'
+import type { RoutingRule } from '@chatluna/routing-schema'
+import type { Context } from 'cordis'
+declare const rule: RoutingRule
+declare const ctx: Context
+// ---cut---
+await ctx.chatluna.routing.patch(rule.id, 'greetings', {
   greeting: '周末愉快'
 }, { revision: rule.revision })
 ```
@@ -101,9 +129,13 @@ await ctx.routing.patch(rule.id, 'greetings', {
 
 ## 解析结果 {#explaining-a-match}
 
-`ctx.routing.explain()` 返回匹配的规则和各字段的来源。将上述规则的 `filter` 改为 `predicate.and(predicate.group(), predicate.atMe())` 后，可以用两条模拟输入验证匹配范围。
+`ctx.chatluna.routing.explain()` 返回匹配的规则和各字段的来源。将上述规则的 `filter` 改为 `predicate.and(predicate.group(), predicate.atMe())` 后，可以用两条模拟输入验证匹配范围。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/routing'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const message = {
   platform: 'qq',
   selfId: 'bot-1',
@@ -111,8 +143,8 @@ const message = {
   isDirect: false
 }
 
-const ordinary = ctx.routing.explain(message)
-const mentioned = ctx.routing.explain({ ...message, isAtMe: true })
+const ordinary = ctx.chatluna.routing.explain(message)
+const mentioned = ctx.chatluna.routing.explain({ ...message, isAtMe: true })
 
 console.log(ordinary.matched.map(rule => rule.id))
 console.log(mentioned.matched.map(rule => rule.id))

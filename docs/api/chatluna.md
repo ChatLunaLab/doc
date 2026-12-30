@@ -1,23 +1,29 @@
 # ChatLuna 服务 {#chatluna}
 
 :::info 参考
-`ctx.chatluna` 由 `@chatluna/core` 提供。调用模型还需要 `@chatluna/ai-runtime`。有关请求和响应的处理方式，请参阅以下文档。
+`ctx.chatluna` 是 ChatLuna 的服务命名空间。核心服务由 `@chatluna/core` 提供，调用模型的方法由 `@chatluna/ai-runtime/ops` 注册。
 
 - [调用模型](/guide/extend/models)
 - [模型运行时](./ai)
 - [提供商配方](./providers)
 :::
 
-TypeScript 插件应同时引入核心服务和模型方法的类型声明。
+[启动器](/architecture/boot#manifests)在加载插件之前注册 `chatluna` 命名空间。`ctx.chatluna.core` 对应 `chatluna:core`，`ctx.chatluna.presets` 对应 `chatluna:presets`。其他成员见[服务索引](./core-services)。
 
-```ts
+下面的依赖声明适用于默认模板中已启用模型调用入口的实例。
+
+```ts twoslash
 import type {} from '@chatluna/core'
 import type {} from '@chatluna/ai-runtime'
 
-export const inject = ['chatluna', 'ai']
+export const inject = ['chatluna:core', 'ai']
 ```
 
-**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/ops/index.ts)
+**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/runtime/src/ops/index.ts)
+
+## ctx.chatluna.core {#core}
+
+管理实例的数据目录和调用方设置。通过 `ctx.intercept('chatluna:core', options)` 可以为一组调用设置用途、标签或密钥选择策略。详见[模型运行时](./ai)。
 
 ## ctx.chatluna.dataDir {#data-dir}
 
@@ -29,8 +35,13 @@ export const inject = ['chatluna', 'ai']
 
 **类型**
 
-```ts
+```ts twoslash
+import type { AskOptions, AskResult, Run } from '@chatluna/ai-runtime'
+interface Verbs {
+// ---cut---
 ask(prompt: string | AskOptions): Run<AskResult>
+// ---cut-after---
+}
 ```
 
 **参数**
@@ -50,12 +61,18 @@ ask(prompt: string | AskOptions): Run<AskResult>
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/ai-runtime/ops'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const run = ctx.chatluna.ask({ prompt: '把「明天见」译成英文。', model: '@small' })
+//    ^?
 for await (const delta of run.stream()) {
   process.stdout.write(delta)
 }
 const result = await run
+//    ^?
 console.log(result.finish)
 ```
 
@@ -65,8 +82,13 @@ console.log(result.finish)
 
 **类型**
 
-```ts
-chat(options: ChatOptions): Run<ChatResult>
+```ts twoslash
+import type { ChatOptions, Run, RunFold } from '@chatluna/ai-runtime'
+interface Verbs {
+// ---cut---
+chat(options: ChatOptions): Run<RunFold>
+// ---cut-after---
+}
 ```
 
 `callId` 标识本次调用，可用来关联 [`ai/before-dispatch`](./runtime-events#ai-before-dispatch) 和 [`ai/exchange`](./runtime-events#ai-exchange) 事件。`purpose` 标明调用的用途，例如 `translation`。
@@ -75,7 +97,11 @@ chat(options: ChatOptions): Run<ChatResult>
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/ai-runtime/ops'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const result = await ctx.chatluna.chat({
   purpose: 'translation',
   system: '将输入译成英文。',
@@ -90,18 +116,30 @@ console.log(result.text)
 
 **类型**
 
-```ts
-extract<T>(schema: SchemaType<T>, prompt: string | ExtractOptions): Run<T>
+```ts twoslash
+import type { ExtractOptions, Run } from '@chatluna/ai-runtime'
+import type { Schema } from '@chatluna/schema'
+interface Verbs {
+// ---cut---
+extract<T>(schema: Schema<T>, prompt: string | ExtractOptions): Run<T>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/ai-runtime/ops'
+import { Schema } from '@chatluna/schema'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const data = await ctx.chatluna.extract(
   Schema.object({ city: Schema.string().required() }),
   '目的地是杭州。'
 )
 console.log(data.city)
+//               ^?
 ```
 
 ## ctx.chatluna.embed() {#embed}
@@ -110,7 +148,11 @@ console.log(data.city)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { EmbedResult, RerankResult } from '@chatluna/ai'
+import type { Doc, EmbedOptions, RerankOptions } from '@chatluna/ai-runtime'
+interface Verbs {
+// ---cut---
 embed(
   values: string | readonly string[],
   options?: EmbedOptions
@@ -120,18 +162,29 @@ rerank(
   docs: readonly Doc[],
   options?: RerankOptions
 ): Promise<RerankResult>
+// ---cut-after---
+}
 ```
 
 ## ctx.chatluna.draw() {#draw}
 
-分别用于图像生成、语音合成和语音识别。`listen()` 接受音频数据。
+`draw()`、`speak()` 和 `listen()` 分别调用图像生成、语音合成和语音识别模型。`listen()` 接受音频数据。
+
+安装 `@chatluna/draw` 或 `@chatluna/tts` 后，还可以通过 `ctx.chatluna.image.generate()` 或 `ctx.chatluna.tts.generate()` 使用插件提供的生成流程。它们会触发[媒体生成事件](./plugin-events#generation)。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { DrawResult, ListenResult, SpeakResult } from '@chatluna/ai'
+import type { DrawOptions, ListenOptions, SpeakOptions } from '@chatluna/ai-runtime'
+import type { BinaryLike } from 'node:crypto'
+interface Verbs {
+// ---cut---
 draw(prompt: string, options?: DrawOptions): Promise<DrawResult>
 speak(text: string, options?: SpeakOptions): Promise<SpeakResult>
 listen(audio: BinaryLike, options?: ListenOptions): Promise<ListenResult>
+// ---cut-after---
+}
 ```
 
 ## ctx.chatluna.decide() {#decide}
@@ -140,13 +193,17 @@ listen(audio: BinaryLike, options?: ListenOptions): Promise<ListenResult>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { DecideParams, DecideQuestion, DecideResult, DecideStatePart } from '@chatluna/ai'
+import type { DecideOptions, JudgeOptions, JudgeResult } from '@chatluna/ai-runtime'
+interface Verbs {
+// ---cut---
 decide(
   params: DecideParams,
   options?: DecideOptions
 ): Promise<DecideResult>
 decideOne(
-  state: DecideParams['state'],
+  state: readonly DecideStatePart[],
   question: DecideQuestion,
   options?: DecideOptions
 ): Promise<DecideResult>
@@ -158,4 +215,6 @@ judge(
   params: DecideParams,
   options?: JudgeOptions
 ): Promise<JudgeResult | undefined>
+// ---cut-after---
+}
 ```

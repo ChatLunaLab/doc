@@ -16,7 +16,7 @@ flowchart TD
 
 要让[校对引擎](./engines#defining-an-engine)只在第一步使用[词典工具](./tools)，可以在引擎定义中加上 `prepareStep`。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import { defineEngine } from '@chatluna/engine'
 import { defaultStopWhen } from '@chatluna/agent'
 
@@ -40,7 +40,11 @@ export default defineEngine({
 
 如果希望查过词典后，下一步还能使用其他工具，可以先移除上例中的 `tools.include` 和 `prepareStep`，再在引擎的 `apply` 中注册下面的回调。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/agent'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.agents.prepareStep(({ steps, tools }) => {
   const last = steps.at(-1)
   if (!last?.toolCalls.some(call => call.toolName === 'lookup_word')) {
@@ -60,7 +64,10 @@ ctx.agents.prepareStep(({ steps, tools }) => {
 
 如果在代理上下文中注册了自己的停止条件，运行时就会采用注册的条件。要保留默认行为，可以把默认条件一起传入。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 import { defaultStopWhen, hasToolCall } from '@chatluna/agent'
 
 ctx.agents.stopWhen([

@@ -1,10 +1,10 @@
 # 执行环境 {#computer}
 
-`ctx.computer` 为文件工具、命令工具和技能脚本提供统一的执行环境。每台机器有一个配置名称和一个后端类型。名称用于会话绑定和授权，类型决定怎样打开文件系统和进程接口。
+`ctx.chatluna.computer` 为文件工具、命令工具和技能脚本提供统一的执行环境。每台机器有一个配置名称和一个后端类型。名称用于会话绑定和授权，类型决定怎样打开文件系统和进程接口。
 
 ## 选择机器 {#selection}
 
-工具调用 `ctx.computer.of(agent, actor)` 时，服务先查当前 Agent 绑定的机器，没有绑定时使用会话路由的默认机器。基础默认名称为 `local`。同一群聊中共用 Agent 的成员因此会看到同一份工作区。
+工具调用 `ctx.chatluna.computer.of(agent, actor)` 时，服务先查当前 Agent 绑定的机器，没有绑定时使用会话路由的默认机器。基础默认名称为 `local`。同一群聊中共用 Agent 的成员因此会看到同一份工作区。
 
 机器的选择与访问权限分开判断。`usable()` 根据场景允许的机器范围和执行主体检查可用性。代表调用者执行操作时，还需要对应的 `machine:<name>` 权限。技能目录、历史记录等内部操作也要遵守路由限定的机器范围。
 
@@ -32,10 +32,19 @@ flowchart TD
 
 `ComputerService` 维护两个映射。`opened` 保存已经打开的机器，`pending` 保存还在进行中的打开操作。缓存键取决于后端声明的作用域。
 
-```ts
-const session = kind.scope === 'session' ? sessionOf(agent) : undefined
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type { MachineKind } from '@chatluna/computer'
+import { rootSessionIdOf } from '@chatluna/session'
+declare const name: string
+declare const agent: Agent
+declare const kind: MachineKind<unknown>
+// ---cut---
+const session = kind.scope === 'session' ? rootSessionIdOf(agent) : undefined
 const key = session === undefined ? name : `${name}:${session}`
 ```
+
+会话级后端按根会话 ID 复用机器。`rootSessionIdOf()` 依次读取 `origin.root`、`origin.from` 和当前日志 ID。因此，同一日志分叉出的会话可以使用原来的机器。
 
 同一键的并发请求等待 `pending` 中已有的 Promise。后端打开成功后，服务将会话关联到已缓存实例，再返回带有当前 Agent 上下文的接口。
 
@@ -57,8 +66,8 @@ const key = session === undefined ? name : `${name}:${session}`
 
 启用 `computer-history` 后，受跟踪的文件操作会记录路径和修改前后的内容信息。执行撤销时，服务需要区分原始内容、工具写入后的内容和当前磁盘上的内容。
 
-网页聊天的「改动」面板订阅 `fsHistory.changes`。一条记录发生变化时，服务只刷新对应会话的订阅。展开某一项后，客户端才会请求带有上下文的差异。`2.0.0-alpha.2` 之后的开发版[从最新记录开始读取](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/plugins/computer/fs-webui/src/history.ts)，默认最多返回最近 500 项改动。按工具调用 ID 或回合筛选时，返回该次调用或该回合中匹配的改动。
+网页聊天的「改动」面板订阅 `fsHistory.changes`。一条记录发生变化时，服务只刷新对应会话的订阅。展开某一项后，客户端才会请求带有上下文的差异。历史服务[从最新记录开始读取](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/fs-webui/src/history.ts)，默认最多返回最近 500 项改动。按工具调用 ID 或回合筛选时，返回该次调用或该回合中匹配的改动。
 
 [`/chatluna.undo`](/manual/usage/machines#undo) 默认撤销最近一次仍有改动的工具调用。历史服务通过 `fs/file-change` 和 `fs/undo` 标记筛选待还原的操作。同一路径被修改多次时，服务用最后一次写入后的摘要检查冲突，用最早一次修改前的内容还原文件。
 
-源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/computer/computer/src/index.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/computer/computer/src/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/computer/computer-history/src/service.ts)。
+源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer/src/index.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer/src/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer-history/src/service.ts)。

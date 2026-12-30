@@ -15,7 +15,11 @@ ChatLuna 使用 Koishi 的指令系统。指令声明、选项解析和回调参
 
 按声明字符串注册指令，返回可继续配置的 `Command`。第一个单词是指令名。`<name:type>` 表示必填参数，`[name:type]` 表示可选参数。`text` 读取剩余文本，应放在末尾。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+declare const ctx: Context
+// ---cut---
 ctx.command('hello [target:string]', '打个招呼')
   .alias('问好')
   .option('formal', '-f  使用正式称呼')
@@ -37,7 +41,11 @@ ctx.command('hello [target:string]', '打个招呼')
 
 注册处理函数。第一个参数包含本次调用的 `session` 和 `options`，后续参数与声明顺序一致。返回的消息片段将作为指令回复。
 
-```ts
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+declare const ctx: Context
+// ---cut---
 ctx.command('whoami').action(({ session }) => {
   if (!session) return
   return session.platform + ':' + session.userId

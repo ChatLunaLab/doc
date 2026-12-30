@@ -28,7 +28,7 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" http://127.0.0.1:5028/api/models
 
 通过指定的提供商实现查询远端端点。`provider` 和 `baseURL` 必填，`apiKey` 可选。注意 `baseURL` 中的大小写。
 
-```ts
+```ts twoslash
 interface DiscoverBody {
   provider: string
   baseURL: string

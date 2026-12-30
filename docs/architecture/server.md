@@ -1,6 +1,6 @@
 # HTTP 服务 {#server}
 
-`@cordisjs/plugin-server` 负责监听网络端口。`@chatluna/server` 在同一个服务器上提供访问控制、HTTP 响应和服务端推送事件 (SSE) 的公共实现。网页聊天、控制台和文件服务各自注册路由。默认实例监听 `127.0.0.1:5028`。
+`@cordisjs/server` 负责监听网络端口。`@chatluna/server` 在同一个服务器上提供访问控制、HTTP 响应和服务端推送事件 (SSE) 的公共实现。网页聊天、控制台和文件服务各自注册路由。默认实例监听 `127.0.0.1:5028`。
 
 ## 请求认证 {#authentication}
 
@@ -48,7 +48,7 @@ SSE 每 15 秒发送一次心跳注释。注释没有事件 ID，因此不会改
 
 `GET /api/sessions/:id/live` 在连接时发送 `snapshot`，之后推送回合变化和生成中的内容。`attemptId` 用于区分请求尝试，`revision` 标识这次实时更新的版本。它与日志序号属于不同的编号空间。
 
-`SessionStreamHub` 在内存中维护正在进行的回合、已经生成的内容和工具进度。即使用户在生成途中才打开网页，也能从第一次收到的快照中读到这些内容。`2.0.0-alpha.2` 之后的[开发版](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/chat/web/src/stream-hub.ts)只在有实时流连接时分发 [`web-chat/live`](/api/runtime-events#web-chat-live)，最后一个客户端断开后仍会更新快照。
+`SessionStreamHub` 在内存中维护正在进行的回合、已经生成的内容和工具进度。即使用户在生成途中才打开网页，也能从第一次收到的快照中读到这些内容。[网页聊天服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/web/src/stream-hub.ts)只在有实时流连接时分发 [`web-chat/live`](/api/runtime-events#web-chat-live)，最后一个客户端断开后仍会更新快照。
 
 客户端读取过慢时，实时增量可以被丢弃。收到 `lagged` 后，可以重新连接 `/live` 取得当前快照。断线期间已经写入的消息则通过 `/events` 补齐。模型生成过程无需等待每个浏览器都读完上一段文字。
 
@@ -58,4 +58,4 @@ SSE 每 15 秒发送一次心跳注释。注释没有事件 ID，因此不会改
 
 失败时删除记录，成功后默认保留 10 分钟。存储在内存中，最多保留 512 项。重启进程或记录被淘汰后，重复提交就可能重新执行。没有提供键的请求直接运行。
 
-接口清单见 [HTTP API](/api/http)。实现见[认证入口](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/server/core/src/index.ts)、[HTTP 请求处理](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/server/core/src/http.ts)、[SSE 编码](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/server/core/src/sse.ts)与[会话事件分发](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/web/src/stream-hub.ts)。
+接口清单见 [HTTP API](/api/http)。实现见[认证入口](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/server/core/src/index.ts)、[HTTP 请求处理](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/server/core/src/http.ts)、[SSE 编码](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/server/core/src/sse.ts)与[会话事件分发](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/web/src/stream-hub.ts)。

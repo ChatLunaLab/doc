@@ -40,7 +40,7 @@ hello/
 
 打开 `external/hello/src/index.ts`。生成的插件只会在启动时打印一条日志。用下面的代码替换文件内容。
 
-```ts{7-9} [src/index.ts]
+```ts{7-9} twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 
@@ -63,28 +63,31 @@ export function apply(ctx: Context) {
 
 打开 `external/hello/package.json`。脚手架已经在 `peerDependencies` 中声明了 `chatluna` 和 `cordis`，这两个包由运行插件的实例提供。保留脚手架生成的版本范围。
 
-接下来，我们要用 `@chatluna/schema` 定义配置，并引入 `koishi` 的类型声明。将脚手架生成的 `schemastery` 依赖换成 `@chatluna/schema`，再把 `koishi` 加到开发依赖里。
+接下来，我们要用 `@chatluna/schema` 定义配置，并引入 `koishi` 的类型声明。将脚手架生成的 `schemastery` 依赖换成 `@chatluna/schema`，再把 `koishi` 加到开发依赖里。示例用指令替换了原先的日志输出，`cordis.service.required` 也需要跟着 `inject` 一起改。
 
-```json{3,11} [external/hello/package.json]
+```json{3,11,15} [external/hello/package.json]
 {
   "dependencies": {
-    "@chatluna/schema": "2.0.0-alpha.0"
+    "@chatluna/schema": "2.0.0-alpha.3"
   },
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.2",
-    "cordis": "^4.0.0-rc.12"
+    "chatluna": "^2.0.0-alpha.3",
+    "cordis": "^4.0.0-rc.16"
   },
   "devDependencies": {
-    "cordis": "^4.0.0-rc.12",
+    "cordis": "^4.0.0-rc.16",
     "koishi": "npm:@koishijs/core@4.18.11",
     "typescript": "*"
+  },
+  "cordis": {
+    "service": { "required": ["koishi"] }
   }
 }
 ```
 
 `@chatluna/schema` 会在运行时被导入，因此放在 `dependencies` 中。`koishi` 只用于类型检查，放在 `devDependencies` 中即可。它的包别名可以在项目根目录的 `package.json` 中找到。
 
-注意这里的两个版本号。`chatluna` 和 `@chatluna/schema` 各自发布。要查看当前项目中实际安装的版本，可以在项目根目录运行 `yarn why @chatluna/schema`。
+这里使用的是 `2.0.0-alpha.3` 的[项目模板](./setup#project-structure)。如果你使用的是其他版本，请在项目根目录运行 `yarn why @chatluna/schema` 查看已经安装的版本。
 
 ### 验证指令 {#try-it}
 
@@ -104,9 +107,14 @@ yarn chatluna start --dir .
 
 现在，把 `apply` 中的指令定义替换为下面的代码。
 
-```ts{1,2}
+```ts{1,2} twoslash
+import type { Context } from 'cordis'
+import type {} from 'koishi'
+declare const ctx: Context
+// ---cut---
 ctx.command('hello [target:string]', '打个招呼')
   .action((_, target = '世界') => `你好，${target}！`)
+//            ^?
 ```
 
 方括号表示 `target` 可以省略。`action` 的第一个参数包含本次指令调用的信息，这里暂时用不到它，所以写成 `_`。从第二个参数开始，我们就能依次拿到用户输入的参数了。
@@ -117,7 +125,7 @@ ctx.command('hello [target:string]', '打个招呼')
 
 如果想把「你好」换成「早上好」，每次都要改代码就有点麻烦了。我们可以导出一个名为 `Config` 的配置构型。下面是完整的插件代码。
 
-```ts{3,7-11,14,16} [src/index.ts]
+```ts{3,7-11,14,16} twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 import { Schema, type InferOutput } from '@chatluna/schema'

@@ -37,7 +37,7 @@ flowchart LR
 
 ### 空闲后新开会话 {#idle-reset}
 
-在 `2.0.0-alpha.2` 之后的开发版中，`chat.session.idleReset` 可以为聊天平台上的会话指定空闲时长。分发消息或主动唤醒时，[`ChatDispatch`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/chat/core/src/dispatch.ts#L537) 会先检查会话已空闲多久。达到设定的时长后，它会在同一个会话的串行任务中切换日志，再打开 Agent 处理这次输入。
+`chat.session.idleReset` 可以为聊天平台上的会话指定空闲时长。分发消息或主动唤醒时，[`maybeIdleReset()`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/runtime/lifecycle.ts#L40) 会先检查会话已空闲多久。达到设定的时长后，它会在同一个会话的串行任务中切换日志，再打开 Agent 处理这次输入。
 
 空闲时间从最近一条用户消息、助手消息或群聊观察记录算起，包括尚在队列中的消息。写入工具结果和日志标记不会重置空闲时间。当前日志还没有聊天记录、Agent 正在执行任务或消息来自网页聊天时，都会跳过切换。
 
@@ -63,10 +63,10 @@ flowchart LR
 
 `maxLiveSessions` 是回收目标。正在执行任务或等待审批的 Agent 会被跳过，因此活跃会话数可以暂时超过这个值。回收释放内存对象，后续输入可通过指针重新打开原日志。
 
-:::info 开发版中的静默输入
-`2.0.0-alpha.2` 中，任何待处理的输入都会阻止回收。后续开发版通过 [`hasWakePending()`](/api/agent#pending) 区分需要唤醒代理的输入和只提供上下文的 `observe` 输入。只有静默输入时，管理器先将它们写入历史，再次检查代理是否仍可回收，然后释放实例。
+:::info 静默输入
+会话管理器通过 [`hasWakePending()`](/api/agent#pending) 区分需要唤醒代理的输入和只提供上下文的 `observe` 输入。只有静默输入时，管理器先将它们写入历史，再次检查代理是否仍可回收，然后释放实例。
 
 定期扫描发起会话回收后，`LiveSessionManager` 可以请求一次垃圾回收，两次请求至少间隔 60 秒。其他会话中正在执行的 Agent 可以继续运行。
 :::
 
-参见[会话键的计算](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/binding.ts)、[切换会话](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/core/src/dispatch.ts)和[ConversationsService](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/conversations/core/src/service.ts)。
+参见[会话键的计算](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/binding.ts)、[切换会话](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/dispatch.ts)和[ConversationsService](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/conversations/core/src/service.ts)。

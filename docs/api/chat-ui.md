@@ -1,19 +1,21 @@
 # 网页聊天客户端 {#chat-ui}
 
 :::info 参考
-网页聊天的 React Hook、插槽类型和消息处理函数从 [`@chatluna/chat-ui/client`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/ui/client/exports.ts) 导出。会话列表和消息记录使用 TanStack Query 管理。
+网页聊天的 React Hook、插槽类型和消息处理函数从 [`@chatluna/chat-ui/client`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/ui/client/exports.ts) 导出。会话列表和消息记录使用 TanStack Query 管理。
 
 - [指南 · 聊天详情面板](/guide/extend/slots#chat-panel)
 - [会话接口](./http-sessions)
-- [聊天插槽声明](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/ui/client/slots.ts)
-- [会话组件的实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/ui/client/conversation.ts)
+- [聊天插槽声明](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/ui/client/slots.ts)
+- [会话组件的实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/ui/client/conversation.ts)
 :::
 
 ## useSessions() {#sessions}
 
 分页查询未归档的网页会话。要读取已归档的会话，使用 `useArchivedSessions()`。两个函数返回的 `data` 都是已加载各页的会话列表。
 
-```tsx
+```tsx twoslash
+import { useSessions } from '@chatluna/chat-ui/client'
+// ---cut---
 const { data: sessions, hasNextPage, isFetchingNextPage, fetchNextPage } = useSessions()
 ```
 
@@ -25,11 +27,16 @@ const { data: sessions, hasNextPage, isFetchingNextPage, fetchNextPage } = useSe
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ConversationState } from '@chatluna/chat-ui/client'
+declare namespace ChatUi {
+// ---cut---
 function useConversation(
   sessionId: string,
   options?: { aroundMessageId?: string }
 ): ConversationState
+// ---cut-after---
+}
 ```
 
 **返回值**
@@ -44,7 +51,7 @@ function useConversation(
 
 按回合整理消息。一次回复中可能包含多次模型请求和工具调用，因此消息数通常多于回合数。
 
-```tsx
+```tsx twoslash
 import { projectTurns, useConversation } from '@chatluna/chat-ui/client'
 
 export function useTurns(sessionId: string) {
@@ -59,7 +66,9 @@ export function useTurns(sessionId: string) {
 
 返回一个用于[创建会话](./http-sessions#create)并发送第一条消息的操作。
 
-```tsx
+```tsx twoslash
+import { useStartConversation } from '@chatluna/chat-ui/client'
+// ---cut---
 const start = useStartConversation()
 
 function startChat() {
@@ -76,7 +85,11 @@ function startChat() {
 
 返回一组操作，用于向已有的会话发送消息、取消回复或修改设置。第二个参数表示当前是否正在生成回复，默认为 `false`。它影响新提交的消息在客户端显示的排队状态。
 
-```tsx
+```tsx twoslash
+import { useChatActions } from '@chatluna/chat-ui/client'
+declare const sessionId: string
+declare const running: boolean
+// ---cut---
 const { send, sending, fork, rename } = useChatActions(sessionId, running)
 ```
 
@@ -87,7 +100,7 @@ const { send, sending, fork, rename } = useChatActions(sessionId, running)
 
 **消息类型**
 
-```ts
+```ts twoslash
 type UserContent = { type: 'text'; text: string } | { type: 'file'; file: File }
 type SendOutcome = 'sent' | 'discarded' | 'failed'
 ```
@@ -98,8 +111,13 @@ type SendOutcome = 'sent' | 'discarded' | 'failed'
 
 读取[引擎](./http-models#engines)最终采用的[运行时能力](./agent-runtime#capabilities)。例如，`capabilities.fork === 'unsupported'` 时可以隐藏分叉按钮。引擎 ID 未指定或尚未查到时，返回内置 `loop` 运行时的默认能力。
 
-```ts
+```ts twoslash
+import type { RuntimeCapabilities } from '@chatluna/chat-ui/client'
+declare namespace ChatUi {
+// ---cut---
 function useEngineCapabilities(engineId: string | undefined): RuntimeCapabilities
+// ---cut-after---
+}
 ```
 
 - `useEngines()` 读取引擎和可用预设。
@@ -108,9 +126,12 @@ function useEngineCapabilities(engineId: string | undefined): RuntimeCapabilitie
 
 ## useChatPanel() {#panel}
 
-在网页聊天内部取得[详情面板](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/chat/ui/client/panel.ts)的控制对象。在聊天页面之外调用时返回 `undefined`。
+在网页聊天内部取得[详情面板](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/ui/client/panel.ts)的控制对象。在聊天页面之外调用时返回 `undefined`。
 
-```ts
+```ts twoslash
+import type { ChatPanelTabRequest } from '@chatluna/chat-ui/client'
+declare namespace ChatUi {
+// ---cut---
 function useChatPanel(): ChatPanelHandle | undefined
 
 interface ChatPanelHandle {
@@ -121,6 +142,8 @@ interface ChatPanelHandle {
   openSlotTab(slotId: string): void
   openTab(tab: ChatPanelTabRequest): void
   closeTab(id: string): void
+}
+// ---cut-after---
 }
 ```
 
@@ -142,8 +165,8 @@ interface ChatPanelHandle {
 
 `messagesQuery(sessionId)` 返回当前会话的消息查询选项。聊天记录和输入框的用量指示器通过这个查询共享已加载的消息。
 
-:::info 开发版
-以下函数在 `2.0.0-alpha.2` 之后的开发版中加入，详见[消息缓存实现](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/chat/ui/client/message-cache.ts)。
+:::info 消息缓存
+以下函数用于更新[网页聊天的本地缓存](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/ui/client/message-cache.ts)。
 :::
 
 - `trimSessionMessagesCache(client, sessionId, maxTurns?, maxMessages?)` 裁剪浏览器中的历史消息，默认最多保留最近 50 轮、150 条消息。离开会话时，`useConversation()` 会自动执行这一步。较早的内容仍可通过 `loadOlder()` 读取。

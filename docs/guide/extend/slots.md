@@ -8,7 +8,16 @@ WebUI 通过**插槽** (Slot) 允许插件向已有页面添加组件。页面�
 
 在[客户端入口](./webui#client)中，紧接着 `ctx.slots.route()` 加上下面的代码。
 
-```ts
+```ts twoslash
+// @filename: widget.tsx
+import type { ReactElement } from 'react'
+export declare function StatusWidget(): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+const t = ctx.locale.bind('observatory')
+// ---cut---
 ctx.slots.widget({
   id: 'observatory.status',
   title: () => t('title'),
@@ -21,7 +30,20 @@ ctx.slots.widget({
 
 `optional: true` 会让它出现在小组件列表中，用户可以自己决定是否把它放在仪表盘上。点击小组件标题时，`link` 会打开前面注册的观测室页面。
 
-```tsx [client/widget.tsx]
+```tsx twoslash [client/widget.tsx]
+// @filename: src/types.ts
+import type {} from '@chatluna/ui-client/client'
+
+declare module '@chatluna/ui-client/client' {
+  interface States {
+    'observatory.status': { open: boolean }
+  }
+  interface Actions {
+    'observatory.setOpen'(input: { open: boolean }): void
+  }
+}
+// @filename: client/page.tsx
+// ---cut---
 import { useLive, useTranslate } from '@chatluna/ui-client/client'
 import type {} from '../src/types'
 
@@ -45,7 +67,14 @@ export function StatusWidget() {
 
 例如，要在插件详情页的设置表单上方显示同一个状态，可以这样写。
 
-```ts
+```ts twoslash
+// @filename: widget.tsx
+import type { ReactElement } from 'react'
+export declare function StatusWidget(): ReactElement
+// @filename: index.ts
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 import { lazySlot } from '@chatluna/ui-client/client'
 
 // 在客户端的 apply 中注册
@@ -64,7 +93,7 @@ ctx.slots.register(
 
 `StatusWidget` 只读取全局状态，可以省略组件参数。如果同一个包在插件树中有多个实例，`plugin.tab` 中的组件可以通过 `entryId` 区分当前选中的实例。
 
-```tsx
+```tsx twoslash
 function EntryId({ entryId }: { entryId: string }) {
   return <code>{entryId}</code>
 }
@@ -86,7 +115,16 @@ yarn workspace chatluna-plugin-observatory add -D @chatluna/chat-ui@alpha
 
 在 `client/index.ts` 中引入插槽的类型声明，然后在 `apply` 中注册标签页。
 
-```ts
+```ts twoslash
+// @filename: page.tsx
+import type { ReactElement } from 'react'
+export declare function ObservatoryPage(): ReactElement
+// @filename: index.ts
+import { lazySlot } from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+const t = ctx.locale.bind('observatory')
+// ---cut---
 import type {} from '@chatluna/chat-ui/client'
 
 // 在 apply 中注册
@@ -99,13 +137,14 @@ ctx.slots.register(
 
 现在就能从详情面板里打开「观测室」了。如果经常要用到它，还可以在对话标题旁边放一个按钮。
 
-```tsx [client/shortcut.tsx]
+```tsx twoslash [client/shortcut.tsx]
 import { useChatPanel } from '@chatluna/chat-ui/client'
 import { useTranslate } from '@chatluna/ui-client/client'
 import { Button } from '@chatluna/ui-kit'
 
 export function Shortcut() {
   const panel = useChatPanel()
+//      ^?
   const t = useTranslate('observatory')
   if (!panel) return null
 
@@ -119,7 +158,16 @@ export function Shortcut() {
 
 回到 `client/index.ts`，将这个按钮注册到 `chat.header.actions`。
 
-```ts
+```ts twoslash
+// @filename: shortcut.tsx
+import type { ReactElement } from 'react'
+export declare function Shortcut(): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/chat-ui/client'
+import { lazySlot } from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.slots.register(
   'chat.header.actions',
   { id: 'observatory.open' },
@@ -139,7 +187,17 @@ ctx.slots.register(
 
 接下来，在 `client/index.ts` 的 `apply` 中注册组件。这里仍然使用上面导入的 `lazySlot`。
 
-```ts
+```ts twoslash
+// @filename: file-action.tsx
+import type { FileEntryActionContext } from '@chatluna/computer-ui/client'
+import type { ReactElement } from 'react'
+export declare function FileAction(props: FileEntryActionContext): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/computer-ui/client'
+import { lazySlot } from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.slots.register(
   'fs.entry.actions',
   { id: 'observatory.file' },
@@ -149,7 +207,7 @@ ctx.slots.register(
 
 在文件树中，用户也可以右键点击目录。假设我们只想为 Markdown 文件提供操作，就可以根据 `type` 和 `path` 决定是否显示菜单项。`surface` 表示当前打开的是哪一种菜单。
 
-```tsx [client/file-action.tsx]
+```tsx twoslash [client/file-action.tsx]
 import type { FileEntryActionContext } from '@chatluna/computer-ui/client'
 import { resolveIcon, useIcons, useTranslate } from '@chatluna/ui-client/client'
 import { ContextMenuItem, DropdownMenuItem, copyText } from '@chatluna/ui-kit'

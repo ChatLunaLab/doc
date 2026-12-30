@@ -43,7 +43,7 @@ status:
   - { key: mood, label: 心情, initial: 平静 }
 ```
 
-`initial` 指定初始值。默认情况下，模型会在回复时用 `<status>` 更新状态。你可以在[印象](./impressions)页查看当前值，也可以在预设的 `@context` 区块中通过 `{status.mood}` 引用它。
+`initial` 指定初始值。默认情况下，模型会在回复中通过 `<status>` 提交新值。回复正常送达后，ChatLuna 才会保存这次更新。你可以在[印象](./impressions)页查看当前值，也可以在预设的 `@context` 区块中通过 `{status.mood}` 引用它。
 
 ### 状态的作用域 {#scope}
 

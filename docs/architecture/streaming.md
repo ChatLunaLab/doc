@@ -6,8 +6,10 @@
 
 下面的数组表示一段只包含一个文本块的响应。每个元素对应一次迭代得到的值。
 
-```js
-const parts = [
+```ts twoslash
+import type { ChatPart } from '@chatluna/ai'
+// ---cut---
+const parts: ChatPart[] = [
   { type: 'start', warnings: [] },
   { type: 'block-start', index: 0, kind: 'text' },
   { type: 'text', index: 0, delta: '早上' },
@@ -52,4 +54,4 @@ sequenceDiagram
 
 Agent 的 `readStream()` 同时处理增量、完整步骤和结束原因。增量用于更新草稿和[流式投递](./delivery#updates)，完整步骤用于提取工具调用。即使文本块已经结束，最终原因仍可能是 `max-tokens`。依赖完整文本的插件还应检查结束原因，详见[流式读取文字](/guide/extend/models#streaming)。
 
-源码见[分片类型](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/core/src/part.ts)、[响应校验](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/guards.ts)和[Agent 请求处理](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/request.ts)。
+源码见[分片类型](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/core/src/part.ts)、[响应校验](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/runtime/src/guards.ts)和[Agent 请求处理](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/request.ts)。

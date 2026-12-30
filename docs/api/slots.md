@@ -5,8 +5,8 @@
 
 - [扩展插槽](/guide/extend/slots)
 - [网页聊天插槽](./chat-ui#slots)
-- [插槽类型](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/client/client/plugins/slots.ts)
-- [文件管理插槽](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/computer/ui/client/exports.ts)
+- [插槽类型](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/client/client/plugins/slots.ts)
+- [文件管理插槽](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/computer/ui/client/exports.ts)
 - [自定义会话表单](/guide/extend/routing-webui)
 :::
 
@@ -16,7 +16,16 @@
 
 注册独立页面。`path` 指定访问路径，`group` 指定侧边栏分组，`order` 决定组内顺序。`page` 在打开页面时异步加载组件。
 
-```ts
+```ts twoslash
+// @filename: page.tsx
+import type { ReactElement } from 'react'
+export declare function ObservatoryPage(): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+const t = ctx.locale.bind('observatory')
+// ---cut---
 ctx.slots.route({
   path: '/observatory',
   title: () => t('title'),
@@ -32,7 +41,16 @@ ctx.slots.route({
 
 注册仪表盘小组件。`sizes` 列出支持的尺寸。`optional: true` 允许用户在仪表盘编辑器中自行添加，`link` 指定点击标题时打开的页面。
 
-```ts
+```ts twoslash
+// @filename: widget.tsx
+import type { ReactElement } from 'react'
+export declare function StatusWidget(): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+const t = ctx.locale.bind('observatory')
+// ---cut---
 ctx.slots.widget({
   id: 'observatory.status',
   title: () => t('title'),
@@ -53,7 +71,14 @@ ctx.slots.widget({
 
 向指定插槽注册组件。第一个参数决定后续元数据和组件参数的类型。完整映射由 `SlotMap` 声明。
 
-```ts
+```ts twoslash
+// @filename: widget.tsx
+import type { ReactElement } from 'react'
+export declare function StatusWidget(): ReactElement
+// @filename: index.ts
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 import { lazySlot } from '@chatluna/ui-client/client'
 
 ctx.slots.register(
@@ -75,9 +100,15 @@ ctx.slots.register(
 
 返回当前生效的插槽条目。列表插槽会保留所有条目。按键注册的插槽中，键相同时后注册的条目优先。结果按 `order` 从小到大排列，默认值为 `100`。
 
-```ts
+```ts twoslash
+import type { StoredEntry } from '@chatluna/ui-client/client'
+import type { Disposable } from 'cordis'
+interface SlotsService {
+// ---cut---
 entries(name: string): readonly StoredEntry[]
 subscribe(name: string, listener: () => void): Disposable
+// ---cut-after---
+}
 ```
 
 同一个插槽没有发生变化时，`entries()` 返回同一个数组。可以用 `subscribe()` 监听变更，并调用它返回的函数取消监听。React 组件可以直接调用 `useSlot(name)`。

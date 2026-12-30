@@ -2,8 +2,13 @@
 
 在[第一个插件](../develop/first-plugin#adding-configuration)中，我们只写了这样一行代码，控制台里就出现了一个可以编辑问候语的输入框。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+const fields = {
+// ---cut---
 greeting: Schema.string().default('你好').description('问候语')
+// ---cut-after---
+}
 ```
 
 这行代码还告诉 ChatLuna，`greeting` 应该是一个字符串，省略它时使用「你好」。我们把这样一份描述数据结构和约束的定义称为**构型** (Schema)。
@@ -12,7 +17,7 @@ greeting: Schema.string().default('你好').description('问候语')
 
 假设我们还希望用户可以选择句末用感叹号还是句号。可以用 `Schema.enum()` 列出允许的值。
 
-```ts{5} [src/config.ts]
+```ts{5} twoslash [src/config.ts]
 import { Schema, type InferOutput } from '@chatluna/schema'
 
 export const Config = Schema.object({
@@ -27,7 +32,18 @@ export type Config = InferOutput<typeof Config>
 
 把这段代码放在单独的文件里时，记得在插件入口**重新导出** `Config`，这样加载器才能找到它。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
+// @filename: config.ts
+import { Schema, type InferOutput } from '@chatluna/schema'
+
+export const Config = Schema.object({
+  greeting: Schema.string().default('你好').description('问候语'),
+  punctuation: Schema.enum(['！', '。']).default('！').label('句末标点')
+})
+
+export type Config = InferOutput<typeof Config>
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 import { Config } from './config.js'
@@ -49,7 +65,16 @@ export function apply(ctx: Context, config: Config) {
 
 如果想知道一份配置会怎样传给插件，可以直接调用它的 `parse()` 方法。
 
-```ts
+```ts twoslash
+import { Schema, type InferOutput } from '@chatluna/schema'
+
+export const Config = Schema.object({
+  greeting: Schema.string().default('你好').description('问候语'),
+  punctuation: Schema.enum(['！', '。']).default('！').label('句末标点')
+})
+
+export type Config = InferOutput<typeof Config>
+// ---cut---
 Config.parse({})
 // { greeting: '你好', punctuation: '！' }
 
@@ -59,7 +84,16 @@ Config.parse({ greeting: '早上好' })
 
 如果把标点写成 `'？'`，`parse()` 会抛出异常。希望自己处理错误时，可以改用 `safeParse()`。
 
-```ts
+```ts twoslash
+import { Schema, type InferOutput } from '@chatluna/schema'
+
+export const Config = Schema.object({
+  greeting: Schema.string().default('你好').description('问候语'),
+  punctuation: Schema.enum(['！', '。']).default('！').label('句末标点')
+})
+
+export type Config = InferOutput<typeof Config>
+// ---cut---
 const result = Config.safeParse({ punctuation: '？' })
 
 if (result.success) {
@@ -75,7 +109,9 @@ if (result.success) {
 
 假设插件需要从一个服务取回问候语。用户必须提供服务地址，可以选择是否自定义署名。如果没有设置超时时间，我们就使用 5 秒。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+// ---cut---
 const Remote = Schema.object({
   endpoint: Schema.string().required(),
   signature: Schema.string().optional(),
@@ -91,7 +127,9 @@ const Remote = Schema.object({
 
 随着选项越来越多，我们可以用嵌套的 `Schema.object()` 把相关设置放在一起。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+// ---cut---
 const Config = Schema.object({
   greeting: Schema.string().default('你好').label('问候语'),
   advanced: Schema.object({
@@ -107,11 +145,32 @@ const Config = Schema.object({
 
 如果选项取决于正在运行的实例，比如让用户从已配置的机器中选择一台，可以将字段写为 `Schema.string().role('dynamic', { name: 'machine' })`。这里的 `machine` 由工作区插件注册。你也可以[提供自己的选项列表](/api/ui-schema#define)。
 
+未填写时想显示一段提示，可以使用 `Schema.string().optional().empty('跟随全局设置')`。这段文字只出现在表单里，读取配置时省略的字段仍为 `undefined`。
+
+### 选择模型 {#selecting-a-model}
+
+如果插件会调用模型，可以在配置中提供一个[模型选择器](/api/schema#model)。下面的 `titleModel` 允许选择对话模型或模型角色，默认跟随 `@small`。
+
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+import { model } from '@chatluna/ai/schema'
+
+export const Config = Schema.object({
+  titleModel: model({ modality: 'chat', roles: true })
+    .label('标题模型')
+    .default('@small')
+})
+```
+
+在 [`apply()`](./lifecycle) 中，可以把 `config.titleModel` 直接传给 [`ctx.ai.chat()`](/api/ai#chat)。
+
 ## 密钥字段 {#secrets}
 
 让用户在控制台里填写 API Key 时，可以给这个字段加上 `secret` 标记。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+// ---cut---
 const Config = Schema.object({
   apiKey: Schema.string().role('secret').required()
 })
@@ -123,7 +182,9 @@ const Config = Schema.object({
 
 现在假设我们要把同一个问候函数[提供给模型调用](../extend/tools)。对于模型传来的参数，我们通常希望必填项明确，并且能及时发现拼错的键名。可以用 `Schema.args()` 来描述这样的对象。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+// ---cut---
 const Args = Schema.args({
   target: Schema.string(),
   formal: Schema.boolean().default(false)

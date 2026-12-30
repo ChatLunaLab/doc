@@ -6,7 +6,7 @@
 
 `Session` 按追加顺序为每个 `SessionEntry` 分配从 0 开始的序号 `n`。以下两个 `push()` 调用分别追加一条用户消息。
 
-```ts
+```ts twoslash
 import { Session } from '@chatluna/session'
 import { ChatMessage } from '@chatluna/message'
 
@@ -56,7 +56,11 @@ sequenceDiagram
 
 以下分支共享第 0 项，随后在子日志中写入新的第 1 项。
 
-```ts
+```ts twoslash
+import { ChatMessage } from '@chatluna/message'
+import type { Session } from '@chatluna/session'
+declare const session: Session
+// ---cut---
 const child = await session.branch(1)
 await child.push(ChatMessage.user('请翻译成日文。'))
 ```
@@ -71,7 +75,7 @@ flowchart TD
 
 ### 向未打开的日志追加记录 {#cold-append}
 
-在 `2.0.0-alpha.2` 之后的开发版中，后台操作可以通过 [`appendMark()`](/api/sessions#append-mark) 向已关闭的会话追加标记。例如，用户给一段已被回收的网页会话切换模型时，服务只需要在日志末尾写入一条 `model/selected` 记录。
+后台操作可以通过 [`appendMark()`](/api/sessions#append-mark) 向已关闭的会话追加标记。例如，用户给一段已被回收的网页会话切换模型时，服务只需要在日志末尾写入一条 `model/selected` 记录。
 
 存储层先读出日志长度 `n`，再以 `n` 为预期长度调用 `store.put()`。如果另一笔写入抢先占用了序号 `n`，存储层会报告冲突。服务重新读取日志头，按新的长度重试。需要同时保存待处理消息时，`enqueueCold()` 会把正文和标记一起交给 `store.put()`。
 
@@ -79,11 +83,17 @@ flowchart TD
 
 当前 `Session` 在内存中保留最近一次 `cut.before` 之后的窗口，以及插件通过 `ctx.sessions.retain()` 声明要保留的标记。`entries()` 遍历的是内存中的条目。查询压缩前的原文时，可以用只读视图访问底层存储。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/session'
+import type { SessionId } from '@chatluna/symbol'
+import type { Context } from 'cordis'
+declare const sessionId: SessionId
+declare const ctx: Context
+// ---cut---
 const log = await ctx.sessions.view(sessionId)
 const recent = await log?.read({ kind: 'message', last: 20 })
 ```
 
 `sessionId` 由[会话指针](./conversations)或历史索引提供。只读视图直接访问底层存储，无需为目标会话创建 Agent。
 
-[Session 实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/session.ts)中的 `append()`、`branch()` 和 `ingestUntil()` 分别处理上述三种操作。还可以对照[会话日志测试](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/tests/unit/session-log.test.ts)查看边界条件。
+[Session 实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/session.ts)中的 `append()`、`branch()` 和 `ingestUntil()` 分别处理上述三种操作。还可以对照[会话日志测试](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/tests/unit/session-log.test.ts)查看边界条件。

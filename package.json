@@ -1,6 +1,9 @@
 {
   "name": "chatluna-doc",
   "private": true,
+  "workspaces": [
+    "examples"
+  ],
   "version": "1.0.0",
   "description": "ChatLuna v2 文档与 v1 归档",
   "main": "index.js",

@@ -6,7 +6,11 @@
 
 `@chatluna/compaction` 定义服务契约和共享计算逻辑。在运行时支持压缩、会话启用自动压缩时，`compaction-auto` 在 `agent/before-step` 中调用 [`measure(agent, input)`](/api/compaction#measure)，将尚未写入历史的输入计入本次测量。实际触发点由 `triggerAt()` 计算。
 
-```ts
+```ts twoslash
+import type { CompactionConfig } from '@chatluna/compaction'
+declare const config: CompactionConfig
+declare const window: number
+// ---cut---
 const cap = window <= config.reserve
   ? Math.floor(window * 0.95)
   : Math.min(config.tokens, window - config.reserve)
@@ -56,4 +60,4 @@ flowchart TD
 
 出现足够样本后，命中率低于一半的首个有效区间可用于估计缓存过期时间。没有观察到命中或过期时，插件可以不给出估计。其他插件通过 `compaction/cache-ttl` 读取该结果。
 
-参见[自动触发](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/compaction/compaction-auto/src/index.ts)、[边界计算](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/compaction/core/src/boundary.ts)、[默认压缩实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/compaction/compaction-default/src/service.ts)和[缓存统计](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/compaction/compaction-cache/src/ttl.ts)。
+参见[自动触发](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/compaction/compaction-auto/src/index.ts)、[边界计算](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/compaction/core/src/boundary.ts)、[默认压缩实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/compaction/compaction-default/src/service.ts)和[缓存统计](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/compaction/compaction-cache/src/ttl.ts)。

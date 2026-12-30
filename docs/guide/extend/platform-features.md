@@ -6,7 +6,7 @@
 
 以下代码摘自内置的 Telegram 平台插件。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/satori'
 
@@ -14,7 +14,7 @@ export function apply(ctx: Context) {
   ctx.on('satori/capabilities', ({ target }, caps) => {
     if (target.platform !== 'telegram') return
     caps.voice = (element) => {
-      const voice = element.attrs['voice']
+      const voice: unknown = element.attrs['voice']
       return voice === true || voice === 'true' ? { format: 'ogg' } : undefined
     }
   })
@@ -29,17 +29,18 @@ export function apply(ctx: Context) {
 
 对于某个平台专用的解析器，可以用 `ctx.chat.platform()` 管理它的生命周期。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/chat'
+import type {} from '@cordisjs/logger'
 
-export const inject = ['chat']
+export const inject = ['chat', 'std:logger']
 
 export function apply(ctx: Context) {
   ctx.chat.platform('telegram', (sub) => {
     sub.on('chat/before-receive', (session) => {
       if (session.platform !== 'telegram') return
-      sub.logger.debug('telegram message received')
+      sub.std.logger.debug('telegram message received')
     })
   })
 }
@@ -51,17 +52,17 @@ export function apply(ctx: Context) {
 
 ## 适配器描述符 {#descriptor}
 
-要让[本地机器人](./adapters#local-bot)出现在「聊天平台」的添加列表中，需要让一个已加载的插件向 `chatluna_adapters` 注册描述信息。这样，在用户还没有创建账号时，控制台就能显示表单了。
+要让[本地机器人](./adapters#local-bot)出现在「聊天平台」的添加列表中，需要让一个已加载的插件向 `chatluna:adapters` 注册描述信息。这样，在用户还没有创建账号时，控制台就能显示表单了。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/platform'
 import { Schema } from '@chatluna/schema'
 
-export const inject = ['chatluna_adapters']
+export const inject = ['chatluna:adapters']
 
 export function apply(ctx: Context) {
-  ctx.chatluna_adapters.register({
+  ctx.chatluna.adapters.register({
     id: 'local',
     platform: 'local',
     displayName: 'Local',

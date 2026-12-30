@@ -1,14 +1,18 @@
 # 路由解析 {#routing}
 
-`ctx.routing` 根据消息身份和内容匹配场景规则，再按命名空间合并设置。解析结果包含生效值、字段来源、锁定信息和诊断记录，供聊天服务、引擎和插件共用。
+`ctx.chatluna.routing` 根据消息身份和内容匹配场景规则，再按命名空间合并设置。解析结果包含生效值、字段来源、锁定信息和诊断记录，供聊天服务、引擎和插件共用。
 
 ## 字段继承 {#partial-values}
 
 以控制[输入调度](./queue)的 `chat.merge` 为例。全局规则指定空闲时的合并策略和回合执行期间的输入策略。群聊规则只覆盖后者。下面列出两条规则各自的 `values`。
 
-```js
-const global = { 'chat.merge': { start: 'call', quiet: 3, busy: 'merge' } }
-const group = { 'chat.merge': { busy: 'new-turn' } }
+```ts twoslash
+import type { MergeRouteConfig } from '@chatluna/chat'
+// ---cut---
+type Values = { 'chat.merge': Partial<MergeRouteConfig> }
+
+const global: Values = { 'chat.merge': { start: 'call', quiet: 3, busy: 'merge' } }
+const group: Values = { 'chat.merge': { busy: 'new-turn' } }
 ```
 
 在这个群中，明确呼叫会开启等待窗口，静默 3 秒后结束等待。回合执行期间收到的新呼叫会另起一轮。由于群聊规则只写入了 `busy`，后续修改全局的 `quiet` 也会影响这个群。
@@ -17,7 +21,7 @@ const group = { 'chat.merge': { busy: 'new-turn' } }
 
 ## 规则排序 {#precedence}
 
-[compareRules()](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/routing/schema/src/order.ts)按下列字段依次比较两条规则。
+[compareRules()](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/routing/schema/src/order.ts)按下列字段依次比较两条规则。
 
 1. 先按有效优先级从小到大排列。全局和全局私聊固定为 `0` 和 `100`。机器人、名单和具体会话的默认值分别为 `200`、`300` 和 `400`，可以显式指定优先级。
 2. 优先级相同时，比较条件的具体程度，范围更窄的排在后面。
@@ -30,7 +34,9 @@ const group = { 'chat.merge': { busy: 'new-turn' } }
 
 部分命名空间的构型取决于当前引擎。例如，`chat.merge` 的 `start` 默认值由引擎提供，因此 `chat.engine` 必须先于 `chat.merge` 解析。
 
-解析器先合并 `chat.engine`。引擎发生切换时，解析器移除原引擎的专用配置，再以选定的引擎调用其他命名空间的 `vary(engine)`。只有规则未指定的字段才使用构型中的默认值。
+解析器先合并 `chat.engine`。如果某条规则选择了已禁用的引擎，整条规则都会被排除，包括它对其他命名空间的写入。`explain()` 仍会在 `matched` 中列出这条规则，并通过诊断给出原因。字段来源、锁和被阻止的写入只记录实际参与合并的规则。
+
+引擎发生切换时，解析器移除原引擎的专用配置，再以选定的引擎调用其他命名空间的 `vary(engine)`。只有规则未指定的字段才使用构型中的默认值。
 
 :::details 旧配置的字段校验
 解析器会在副本上剔除已经移除的字段并记录诊断信息。若合并结果仍未通过校验，它会从最后一个提供了该命名空间的规则开始，逐层排除并重新解析。这个处理只针对出错的命名空间。需要把旧字段的内容转移到新字段时，插件可以[声明版本迁移](/guide/extend/routing#migrations)。
@@ -57,6 +63,6 @@ flowchart TD
 
 第二层以排序后的规则 ID 列表为键，最多保留 256 份冻结的解析结果。不同发送者只要命中相同的规则序列，就能复用合并和校验结果。匹配阶段产生诊断信息时，解析器跳过第二层缓存。
 
-可用的引擎发生变化时，引擎服务会调用 [`ctx.routing.invalidate()`](/api/routing#invalidate)，清空缓存并发出 `chatluna/rules-change`。此时规则本身的版本号可能和上一次相同。依赖生效值的插件应当在收到通知后重新读取配置。
+可用的引擎发生变化时，引擎服务会调用 [`ctx.chatluna.routing.invalidate()`](/api/routing#invalidate)，清空缓存并发出 `chatluna/rules-change`。此时规则本身的版本号可能和上一次相同。依赖生效值的插件应当在收到通知后重新读取配置。
 
-具体实现见[RuleResolver](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/routing/core/src/resolve.ts)中的 `collect()` 和 `resolveMatched()`。
+具体实现见[RuleResolver](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/routing/core/src/resolve.ts)中的 `collect()` 和 `resolveMatched()`。

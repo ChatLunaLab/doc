@@ -11,24 +11,24 @@
 
 ## 添加区块 {#blocks}
 
-每一段可以独立注册的内容称为一个**区块**。在插件中声明对 `prompt` 服务的依赖，然后调用 `ctx.prompt.block()`。
+每一段可以独立注册的内容称为一个**区块**。在插件中声明对 `chatluna:prompt` 服务的依赖，然后调用 `ctx.chatluna.prompt.block()`。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/prompt'
 
 export const name = 'club-prompt'
-export const inject = ['prompt']
+export const inject = ['chatluna:prompt']
 
 export function apply(ctx: Context) {
-  ctx.prompt.block({
+  ctx.chatluna.prompt.block({
     id: 'club:times',
     zone: 'system',
     order: 210,
     content: '回答活动时间时，请注明时区。'
   })
 
-  ctx.prompt.block({
+  ctx.chatluna.prompt.block({
     id: 'club:channel',
     zone: 'context',
     order: 1020,
@@ -55,8 +55,12 @@ export function apply(ctx: Context) {
 
 假如活动安排都写在同一张海报上，我们可以把海报放在对话历史之前，供模型在回答时参考。将 `zone` 设为 `system`，再指定 `role: 'user'`，就可以添加一条**前置消息**。
 
-```ts
-ctx.prompt.block({
+```ts twoslash
+import type {} from '@chatluna/prompt'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.prompt.block({
   id: 'club:poster',
   zone: 'system',
   role: 'user',
@@ -71,7 +75,7 @@ ctx.prompt.block({
 })
 ```
 
-这里的 `poster.png` 位于[预设目录](/manual/usage/presets#managing-files)中。`content` 数组里的文字和图片属于同一条消息。调用 `ctx.prompt.render()` 后，可以在返回值的 `prelude` 中找到它。
+这里的 `poster.png` 位于[预设目录](/manual/usage/presets#managing-files)中。`content` 数组里的文字和图片属于同一条消息。调用 `ctx.chatluna.prompt.render()` 后，可以在返回值的 `prelude` 中找到它。
 
 要提供一段示例对话，可以再注册一个 `role: 'assistant'` 的区块，将它排在用户消息之后。只在一份预设里使用的示例，可以直接[写在预设里](/manual/usage/presets#examples)。
 
@@ -79,8 +83,12 @@ ctx.prompt.block({
 
 要在用户发来的每一段原文前加上翻译要求，可以用 `input` 分区。
 
-```ts
-ctx.prompt.block({
+```ts twoslash
+import type {} from '@chatluna/prompt'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.prompt.block({
   id: 'translate:input',
   zone: 'input',
   content: '请翻译下列原文，保留段落结构：\n{prompt}'
@@ -89,14 +97,18 @@ ctx.prompt.block({
 
 `{prompt}` 标出原始消息的位置。ChatLuna 会分别渲染它前后的文字，再把它们放到原消息的两端。即使消息里有图片，图片也会保留下来。
 
-输入模板必须是字符串，写一次 `{prompt}` 即可。同一层只能注册一个输入区块。组装时依次查找这次请求附带的区块、代理上的区块和全局区块，找到第一个输入模板就停止查找。
+输入模板必须是字符串，并且要在模板顶层写一次 `{prompt}`。放在条件分支中的 `{prompt}` 不能标记原始消息的位置。同一层只能注册一个输入区块。组装时依次查找这次请求附带的区块、代理上的区块和全局区块，找到第一个输入模板就停止查找。
 
 ## 查看组装结果 {#preview}
 
 调试时可以在异步函数里传入一份环境，看看两个区块分别出现在哪里。
 
-```ts
-const prompt = await ctx.prompt.render({
+```ts twoslash
+import type {} from '@chatluna/prompt'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+const prompt = await ctx.chatluna.prompt.render({
   env: { now: Date.now(), guildName: '天文社' }
 })
 

@@ -5,8 +5,8 @@
 
 - [消息转换器](./transform)
 - [读取附件](/guide/extend/files#attachments)
-- [语音转码实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/transform/voice/src/voice.ts)
-- [工具图片压缩插件](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/transform/tool-image-compress/src/index.ts)
+- [语音转码实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/transform/voice/src/voice.ts)
+- [工具图片压缩插件](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/transform/tool-image-compress/src/index.ts)
 :::
 
 ## voiceForModel() {#voice-for-model}
@@ -15,26 +15,30 @@
 
 **类型**
 
-```ts
+```ts twoslash
+declare namespace Media {
+// ---cut---
 function voiceForModel(
   input: Buffer,
   signal?: AbortSignal,
   options?: { maxDurationSeconds?: number }
 ): Promise<Buffer>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-下面的函数接收一个音频[文件块](./message)，将处理时长限制为 60 秒。它使用 [`ctx.transform.readFileBytes()`](./transform#file-size-of) 读取内联数据或 `storage://` 引用。使用这个函数的插件需要在 `inject` 中声明 `transform` 服务。
+下面的函数接收一个音频[文件块](./message)，将处理时长限制为 60 秒。它使用 [`ctx.chatluna.transform.readFileBytes()`](./transform#file-size-of) 读取内联数据或 `storage://` 引用。使用这个函数的插件需要在 `inject` 中声明 `chatluna:transform` 服务。
 
-```ts
+```ts twoslash
 import type { Context } from 'cordis'
 import type { ChatFileBlock } from '@chatluna/message'
 import type {} from '@chatluna/transform'
 import { voiceForModel } from '@chatluna/transform-voice'
 
 export async function readVoice(ctx: Context, block: ChatFileBlock, signal: AbortSignal) {
-  const audio = await ctx.transform.readFileBytes(block.data)
+  const audio = await ctx.chatluna.transform.readFileBytes(block.data)
   if (!audio) return
   return voiceForModel(audio, signal, { maxDurationSeconds: 60 })
 }
@@ -46,7 +50,9 @@ export async function readVoice(ctx: Context, block: ChatFileBlock, signal: Abor
 
 按目标平台的要求转换语音。`'ogg'` 使用 Opus 编码，`'silk'` 使用 24 kHz 的单声道输入。转换需要可执行的 `ffmpeg` 命令。
 
-```ts
+```ts twoslash
+declare namespace Media {
+// ---cut---
 function transcodeVoice(
   input: Buffer,
   format: 'silk' | 'ogg',
@@ -55,6 +61,8 @@ function transcodeVoice(
 
 function hasFfmpeg(): Promise<boolean>
 function isVoiceIn(format: 'silk' | 'ogg', data: Buffer, mediaType: string): Promise<boolean>
+// ---cut-after---
+}
 ```
 
 `hasFfmpeg()` 会复用第一次检查的结果。发送语音前，可以先用 `isVoiceIn()` 判断数据是否已经符合目标格式。例如，发送到 Telegram 时，已有的 Ogg/Opus 音频就可以直接使用。
@@ -65,7 +73,9 @@ function isVoiceIn(format: 'silk' | 'ogg', data: Buffer, mediaType: string): Pro
 
 **类型**
 
-```ts
+```ts twoslash
+declare namespace Media {
+// ---cut---
 class ToolImageCompressor {
   constructor(idleMs?: number, maxQueueBytes?: number)
   compress(buffer: Uint8Array, options: CompressOptions): Promise<CompressedImage | undefined>
@@ -83,6 +93,8 @@ interface CompressedImage {
   readonly width: number
   readonly height: number
 }
+// ---cut-after---
+}
 ```
 
 **详细信息**
@@ -97,11 +109,13 @@ interface CompressedImage {
 
 ## 读取文件头 {#headers}
 
-以下函数在 `2.0.0-alpha.2` 之后的开发版中加入。它们只检查传入的字节，适合在解码前判断是否需要继续处理。
+以下函数它们只检查传入的字节，适合在解码前判断是否需要继续处理。
 
-从 [`@chatluna/utils/media-sniff`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/core/utils/src/media-sniff.ts) 导入 `sniffMediaType()` 和 `probeImageDimensions()`。
+从 [`@chatluna/utils/media-sniff`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/core/utils/src/media-sniff.ts) 导入 `sniffMediaType()` 和 `probeImageDimensions()`。
 
-```ts
+```ts twoslash
+declare namespace Media {
+// ---cut---
 function sniffMediaType(bytes: Uint8Array): string | undefined
 function probeImageDimensions(bytes: Uint8Array): PortableImageHeader | undefined
 
@@ -110,15 +124,21 @@ interface PortableImageHeader {
   readonly height: number
   readonly type: 'jpg' | 'png' | 'webp'
 }
+// ---cut-after---
+}
 ```
 
 `sniffMediaType()` 返回 MIME 类型，例如 `'image/jpeg'`。`probeImageDimensions()` 可以读取 JPEG、PNG 和 WebP 的尺寸。文件头无法识别或数据不足时，函数会返回 `undefined`。
 
-从 [`@chatluna/transform-voice`](https://github.com/ChatLunaLab/v2/blob/fbf23bd75afc5de3e14fb44074f834a61bf4ee83/packages/transform/voice/src/voice.ts#L55) 导入 `isSilk()` 和 `silkDurationMs()`。
+从 [`@chatluna/transform-voice`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/transform/voice/src/voice.ts#L55) 导入 `isSilk()` 和 `silkDurationMs()`。
 
-```ts
+```ts twoslash
+declare namespace Media {
+// ---cut---
 function isSilk(data: Uint8Array): boolean
 function silkDurationMs(data: Uint8Array, frameMs?: number): number
+// ---cut-after---
+}
 ```
 
 `isSilk()` 同时支持标准 SILK 文件头和 QQ 语音使用的文件头。确认格式后，可以将完整音频交给 `silkDurationMs()`。它根据帧数估算时长，返回毫秒数，默认每帧按 20 毫秒计算。

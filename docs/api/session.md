@@ -11,7 +11,7 @@
 
 `Session` 继承 `ReadonlySession` 的读取接口。`ctx.sessions.view()` 返回只读视图，`ctx.sessions.open()` 返回可写对象。
 
-**来源**　[`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/session/core/src/session.ts)
+**来源**　[`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/session.ts)
 
 ## session.length {#length}
 
@@ -19,8 +19,12 @@
 
 **类型**
 
-```ts
+```ts twoslash
+interface Session {
+// ---cut---
 get length(): number
+// ---cut-after---
+}
 ```
 
 ## session.read() {#read}
@@ -29,16 +33,24 @@ get length(): number
 
 **类型**
 
-```ts
+```ts twoslash
+import type { SessionEntry, SessionReadOptions } from '@chatluna/session'
+interface Session {
+// ---cut---
 read(options?: SessionReadOptions): Promise<readonly SessionEntry[]>
 pages(
   options: Omit<SessionReadOptions, 'last'>
 ): AsyncGenerator<readonly SessionEntry[], void, unknown>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type { Session } from '@chatluna/session'
+declare const session: Session
+// ---cut---
 const tail = await session.read({ kind: 'message', last: 20 })
 for await (const page of session.pages({ kind: 'cut' })) {
   console.log(page.length)
@@ -51,9 +63,15 @@ for await (const page of session.pages({ kind: 'cut' })) {
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatMessage } from '@chatluna/message'
+import type { SessionEntry } from '@chatluna/session'
+interface Session {
+// ---cut---
 messages(): readonly ChatMessage[]
 entries(from?: number): readonly SessionEntry[]
+// ---cut-after---
+}
 ```
 
 ## session.push() {#push}
@@ -62,16 +80,25 @@ entries(from?: number): readonly SessionEntry[]
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatMessage, ChatMessageMeta } from '@chatluna/message'
+import type { MessageEntry } from '@chatluna/session'
+interface Session {
+// ---cut---
 push(
   messages: ChatMessage | readonly ChatMessage[],
   meta?: ChatMessageMeta
 ): Promise<readonly MessageEntry[]>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type { Session } from '@chatluna/session'
+declare const session: Session
+// ---cut---
 import { ChatMessage } from '@chatluna/message'
 
 const [entry] = await session.push(ChatMessage.user('明天八点开会。'))
@@ -84,12 +111,17 @@ console.log(entry.n)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { MarkEntry, MarkName, Marks, SessionReadOptions } from '@chatluna/session'
+interface Session {
+// ---cut---
 mark<K extends MarkName>(name: K, data: Marks[K]): Promise<MarkEntry<K>>
 marks<K extends MarkName>(
   name: K,
   options?: Omit<SessionReadOptions, 'kind' | 'name'>
 ): Promise<readonly MarkEntry<K>[]>
+// ---cut-after---
+}
 ```
 
 ## 会话局部数据 {#local}
@@ -98,19 +130,26 @@ marks<K extends MarkName>(
 
 **类型**
 
-```ts
+```ts twoslash
+interface Session {
+// ---cut---
 getLocal<T = unknown>(key: string): T | undefined
 setLocal(key: string, value: unknown): Promise<void>
 deleteLocal(key: string): Promise<void>
+// ---cut-after---
+}
 ```
 
 **示例**
 
-```ts
+```ts twoslash
+import type { Session } from '@chatluna/session'
+declare const session: Session
+// ---cut---
 await session.setLocal('typeset:id', 'draft-1')
 const child = await session.branch()
-console.log(session.getLocal('typeset:id')) // 'draft-1'
-console.log(child.getLocal('typeset:id'))   // undefined
+console.log(session.getLocal<string>('typeset:id')) // 'draft-1'
+console.log(child.getLocal<string>('typeset:id'))   // undefined
 ```
 
 上面的 `session` 是可写的 `Session`。如果持有的是 `ReadonlySession`，请用 `await view.getLocal(key)`，只读视图可能需要向存储查询。只知道 ID 时使用 [`ctx.sessions.getLocal()`](./sessions#get-local)。
@@ -121,8 +160,13 @@ console.log(child.getLocal('typeset:id'))   // undefined
 
 **类型**
 
-```ts
+```ts twoslash
+import type { QueuedInput } from '@chatluna/session'
+interface Session {
+// ---cut---
 queued(): Promise<readonly QueuedInput[]>
+// ---cut-after---
+}
 ```
 
 ## session.request() {#request}
@@ -131,9 +175,15 @@ queued(): Promise<readonly QueuedInput[]>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatRequest } from '@chatluna/message'
+import type { PromptSnapshot } from '@chatluna/session'
+interface Session {
+// ---cut---
 request(atN: number): Promise<ChatRequest>
 getPrompt(): Promise<PromptSnapshot | undefined>
+// ---cut-after---
+}
 ```
 
 ## session.branch() {#branch}
@@ -142,6 +192,11 @@ getPrompt(): Promise<PromptSnapshot | undefined>
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Session, SessionBranchOptions } from '@chatluna/session'
+interface SessionBranch {
+// ---cut---
 branch(at?: number, options?: SessionBranchOptions): Promise<Session>
+// ---cut-after---
+}
 ```

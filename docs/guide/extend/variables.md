@@ -10,14 +10,14 @@
 
 ## 注册变量 {#registering-a-variable}
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from '@chatluna/prompt'
 
-export const inject = ['prompt']
+export const inject = ['chatluna:prompt']
 
 export function apply(ctx: Context) {
-  ctx.prompt.variable({
+  ctx.chatluna.prompt.variable({
     name: 'club_name',
     description: '当前群聊的名称',
     mutable: true,
@@ -36,8 +36,12 @@ export function apply(ctx: Context) {
 
 如果希望直接在插件中使用这段模板，需要给区块加上 `template: true`。
 
-```ts{5}
-ctx.prompt.block({
+```ts{5} twoslash
+import type {} from '@chatluna/prompt'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.prompt.block({
   id: 'club:context',
   zone: 'context',
   order: 1020,
@@ -58,8 +62,12 @@ ctx.prompt.block({
 
 上面的变量在私聊中总是显示「未提供群名」。要让预设作者自己指定备用文字，可以为同一个名字再注册一种带参数的写法。
 
-```ts
-ctx.prompt.variable({
+```ts twoslash
+import type {} from '@chatluna/prompt'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.prompt.variable({
   name: 'club_name',
   args: [{ name: 'fallback' }],
   mutable: true,
@@ -69,22 +77,30 @@ ctx.prompt.variable({
 
 试着在私聊环境下渲染这两种写法。注意传给 `club_name()` 的字符串需要用引号括起来。
 
-```ts
-const env = await ctx.prompt.environmentOf({ isDirect: true })
-const result = await ctx.prompt.render('{club_name} / {club_name("私聊")}', {
+```ts twoslash
+import type {} from '@chatluna/prompt'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+const env = await ctx.chatluna.prompt.environmentOf({ isDirect: true })
+const result = await ctx.chatluna.prompt.render('{club_name} / {club_name("私聊")}', {
   zone: 'context', env
 })
 console.log(result.text) // 未提供群名 / 私聊
 ```
 
-变量表会分别记录取值和调用两种形式。你可以用 `ctx.prompt.catalog()` 查看已经注册的变量，或者用 `ctx.prompt.check(source, 'context')` 检查一段模板。
+变量表会分别记录取值和调用两种形式。你可以用 `ctx.chatluna.prompt.catalog()` 查看已经注册的变量，或者用 `ctx.chatluna.prompt.check(source, 'context')` 检查一段模板。
 
 ## 补充渲染环境 {#environment}
 
 几个变量可能都需要读取同一份活动安排。可以在构建环境时准备这份数据，再让每个变量从 `env.extra` 中读取它。
 
-```ts
-ctx.prompt.environment((env) => ({
+```ts twoslash
+import type {} from '@chatluna/prompt'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.prompt.environment((env) => ({
   extra: { ...env.extra, clubRoom: '图书馆 302' }
 }))
 ```

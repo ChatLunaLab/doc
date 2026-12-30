@@ -6,7 +6,11 @@
 
 `ctx.trace.span(ctx, input)` 会读取传入的 Cordis 上下文。如果上面已有当前 Span，新操作就成为它的子节点。否则会创建一棵新的轨迹树。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/trace'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const turn = ctx.trace.span(ctx, { name: 'turn', kind: 'turn' })
 const scoped = turn.bind(ctx)
 const request = ctx.trace.span(scoped, { name: 'chat', kind: 'chat' })
@@ -47,4 +51,4 @@ flowchart TD
 
 `chatluna_usage` 存储调用明细，`chatluna_usage_daily` 保存日汇总。未缓存输入、缓存读取、缓存写入、输出和推理等字段可用于分析费用。`costMicrousd` 以百万分之一美元计。统计时还需要区分输入估算和上游实际报告的数值，详见[用量统计](/manual/usage/usage)。
 
-源码见[Span](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/trace/core/src/span.ts)、[用量折叠](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/trace/core/src/tree.ts)、[请求记录](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/request.ts)和[计费插件](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/plugins/trace/trace-billing/src/index.ts)。
+源码见[Span](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/trace/core/src/span.ts)、[用量折叠](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/trace/core/src/tree.ts)、[请求记录](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/request.ts)和[计费插件](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/trace/trace-billing/src/index.ts)。

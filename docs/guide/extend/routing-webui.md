@@ -8,11 +8,11 @@
 
 ![插件详情中的问候标签页，包含切换会话、问候语、句末标点和会话覆盖项](/webui/dev-route-embedded.png)
 
-保留问候插件中注册命名空间和指令的代码。在 `inject` 中加上 `chatluna_webui`，并在 `apply` 中按[服务端入口](./webui#server)的示例调用 `ctx.chatluna_webui.addEntry()`。
+保留问候插件中注册命名空间和指令的代码。在 `inject` 中加上 `chatluna:webui`，并在 `apply` 中按[服务端入口](./webui#server)的示例调用 `ctx.chatluna.webui.addEntry()`。
 
 在客户端添加 `@chatluna/routing-ui` 依赖。`ConversationSettings` 提供会话选择器、表单和保存操作。通过 `ns` 指定要编辑的命名空间。
 
-```tsx [client/editor.tsx]
+```tsx twoslash [client/editor.tsx]
 import { ConversationSettings } from '@chatluna/routing-ui/client'
 
 export function GreetingsEditor() {
@@ -22,7 +22,12 @@ export function GreetingsEditor() {
 
 在[客户端入口](./webui#client)注册 `plugin.tab` 插槽。下面的例子使用 `client/locales/zh.yml` 中的 `title: 问候` 和 `client/locales/en.yml` 中的 `title: Greetings`。
 
-```ts [client/index.ts]
+```ts twoslash [client/index.ts]
+// @filename: editor.tsx
+import type { ReactElement } from 'react'
+export declare function GreetingsEditor(): ReactElement
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import { lazySlot } from '@chatluna/ui-client/client'
 import zh from './locales/zh.yml'
@@ -47,7 +52,15 @@ export default function apply(ctx: Context) {
 
 使用 `plugin.config` 可以把编辑器放入已有的「设置」标签页。`order` 小于零时，区块排在插件配置表单之前。
 
-```ts
+```ts twoslash
+// @filename: editor.tsx
+import type { ReactElement } from 'react'
+export declare function GreetingsEditor(): ReactElement
+// @filename: index.ts
+import { lazySlot } from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.slots.register(
   'plugin.config',
   { id: 'greetings', plugin: 'chatluna-plugin-hello', order: -1 },
@@ -59,7 +72,16 @@ ctx.slots.register(
 
 同一个组件也可以作为页面。将服务端声明中的 `ui.place` 设为 `'/club'`，并在客户端入口中注册这个路径。
 
-```ts
+```ts twoslash
+// @filename: editor.tsx
+import type { ReactElement } from 'react'
+export declare function GreetingsEditor(): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+const t = ctx.locale.bind('greetings')
+// ---cut---
 ctx.slots.route({
   path: '/club',
   title: () => t('title'),
@@ -72,14 +94,15 @@ ctx.slots.route({
 
 已有页面可以通过 `useConversationSettings()` 访问配置草稿、继承值和保存状态。以下 Hook 返回当前会话的问候语预览。
 
-```ts
+```ts twoslash
 import { useConversationParam, useConversationSettings } from '@chatluna/routing-ui/client'
 
 export function useGreetingPreview() {
   const [conversation] = useConversationParam()
   const settings = useConversationSettings('greetings', conversation)
   if (settings.status !== 'ready') return undefined
-  return settings.value['greeting'] ?? settings.inherited['greeting']
+  const greeting = settings.value['greeting'] ?? settings.inherited['greeting']
+  return typeof greeting === 'string' ? greeting : undefined
 }
 ```
 
@@ -93,7 +116,16 @@ export function useGreetingPreview() {
 
 保留[默认表单声明](./routing-views#default-form)，在客户端入口中为 `greetings` 注册一个带快捷操作的编辑器。
 
-```ts
+```ts twoslash
+// @filename: shortcut.tsx
+import type { ReactElement } from 'react'
+export declare function GreetingShortcut(): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/routing-ui/client'
+import { lazySlot } from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.slots.register(
   'routing.tab',
   { id: 'greetings' },
@@ -103,7 +135,7 @@ ctx.slots.register(
 
 当 `id` 对应一个命名空间时，组件会取代这个区块原来的自动表单。如果要保留原来的字段，可以在组件中再渲染一次 `SchemaForm`。
 
-```tsx [client/shortcut.tsx]
+```tsx twoslash [client/shortcut.tsx]
 import { type RoutingTabOwner, useTranslate } from '@chatluna/ui-client/client'
 import { Button } from '@chatluna/ui-kit'
 import { SchemaForm } from '@chatluna/ui-schema-form/client'
@@ -140,7 +172,17 @@ export function GreetingShortcut(owner: RoutingTabOwner) {
 
 使用尚未被命名空间或标签页占用的 `id`，可以从客户端添加一个独立标签页。`label` 提供标签页标题。
 
-```ts{3}
+```ts{3} twoslash
+// @filename: shortcut.tsx
+import type { ReactElement } from 'react'
+export declare function GreetingShortcut(): ReactElement
+// @filename: index.ts
+import type {} from '@chatluna/routing-ui/client'
+import { lazySlot } from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+const t = ctx.locale.bind('greetings')
+// ---cut---
 ctx.slots.register(
   'routing.tab',
   { id: 'evening', label: () => t('title'), order: 55 },

@@ -16,13 +16,46 @@ import {
   PagePropertiesMarkdownSection,
 } from "@nolebase/vitepress-plugin-page-properties/vite";
 import { ThumbnailHashImages } from "@nolebase/vitepress-plugin-thumbnail-hash/vite";
-import { transformerTwoslash } from "@shikijs/vitepress-twoslash";
+import {
+  defaultHoverInfoProcessor,
+  rendererFloatingVue,
+  transformerTwoslash,
+} from "@shikijs/vitepress-twoslash";
 import { transformHeadMeta } from "@nolebase/vitepress-plugin-meta/vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
+import { exampleOptions } from "../../examples/twoslash";
 import unoConfig from "./uno.config";
 
 const legacy = process.env.CHATLUNA_DOCS_VERSION === "v1";
 const hostname = legacy ? "https://v1.chatluna.chat" : "https://chatluna.chat";
+
+function codeExamples() {
+  if (legacy) return transformerTwoslash();
+
+  const renderer = rendererFloatingVue({
+    queryRendering: "line",
+    processHoverInfo(info) {
+      // Shiki drops standalone interface names, including imported API types.
+      return defaultHoverInfoProcessor(info) || info.replace(/^\(alias\) /, "").split("\n")[0];
+    },
+  });
+
+  return transformerTwoslash({
+    twoslashOptions: exampleOptions(),
+    renderer: {
+      ...renderer,
+      // The query already shows the type below the token. Skip its second popup.
+      nodeQuery: () => ({}),
+      lineQuery(query, token) {
+        // Shiki replaces the line break with the query. Keep it when VitePress
+        // removes the annotation from the copied code.
+        const hint = renderer.lineQuery?.call(this, query, token) ?? [];
+        return [{ type: "text", value: "\n" }, ...hint];
+      },
+    },
+  });
+}
+
 // Desktop beta download / registration URL (keep in sync across docs):
 // https://wj.qq.com/s2/28498345/j60d/
 
@@ -215,7 +248,7 @@ export default withMermaid(defineConfig({
     image: {
       lazyLoad: true,
     },
-    codeTransformers: [transformerTwoslash()],
+    codeTransformers: [codeExamples()],
     // Explicitly load these languages for types hightlighting
     languages: ["js", "jsx", "ts", "tsx", "bash", "shell", "lua"],
   },
@@ -1250,10 +1283,8 @@ function sidebarApi(): DefaultTheme.SidebarItem[] {
 function sidebarReleases(): DefaultTheme.SidebarItem[] {
   return [
     { text: "各版本介绍", link: "/releases/" },
-    { text: "开发版", items: [
-      { text: "v2.0.0-alpha.3", link: "/releases/v2.0.0-alpha.3.md" },
-    ] },
     { text: "已发布", items: [
+      { text: "v2.0.0-alpha.3", link: "/releases/v2.0.0-alpha.3.md" },
       { text: "v2.0.0-alpha.2", link: "/releases/v2.0.0-alpha.2.md" },
       { text: "v2.0.0-alpha.1", link: "/releases/v2.0.0-alpha.1.md" },
       { text: "v2.0.0-alpha.0", link: "/releases/v2.0.0-alpha.0.md" },

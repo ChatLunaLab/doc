@@ -29,7 +29,11 @@ flowchart TD
 
 下例根据最近一步的工具调用限制下一步的可用工具。若上一步调用了 `lookup_word`，下一步将其排除。
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/agent'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 ctx.agents.prepareStep(({ steps, tools }) => {
   const previous = steps.at(-1)
   if (!previous?.toolCalls.some(call => call.toolName === 'lookup_word')) return undefined
@@ -53,4 +57,4 @@ ctx.agents.prepareStep(({ steps, tools }) => {
 
 规划器按工具名和序列化后的输入统计本轮重复调用次数。相同调用出现 5 次后，下一步会收到重复提示。超过 5 次则进入收尾步骤，结束原因为 `stalled`。达到步数上限时，结束原因为 `max-steps`。
 
-[AgentInstance](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/runtime/instance.ts) 负责回合调度，[内置运行时](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/index.ts) 调用 [`runSteps()`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/runner.ts) 执行步骤。步骤预算由[规划器](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/agent/core/src/loop/planner.ts)处理。
+[AgentInstance](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/runtime/instance.ts) 负责回合调度，[内置运行时](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/index.ts) 调用 [`runSteps()`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/runner.ts) 执行步骤。步骤预算由[规划器](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/planner.ts)处理。

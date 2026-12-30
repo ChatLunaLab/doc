@@ -6,11 +6,17 @@
 
 给[查词工具](./tools#a-dictionary-tool)加上 `result`，就能检查插件返回的对象是否符合约定。
 
-```ts
+```ts twoslash
+import { Schema } from '@chatluna/schema'
+import type { ToolDefinition } from '@chatluna/tool'
+const options: Pick<ToolDefinition<{ word: string }>, 'result'> = {
+// ---cut---
 result: Schema.object({
   word: Schema.string().required(),
   meaning: Schema.union([Schema.string(), Schema.const(null)])
 })
+// ---cut-after---
+}
 ```
 
 一个常见的错误是直接返回 `Map`。即使里面有很多词条，执行 `JSON.stringify()` 后得到的也只是 `{}`。工具运行时会检查 `result`，再把结果序列化为 JSON。结果不符合构型时会返回 `OUTPUT_INVALID`，无法序列化时会返回 `OUTPUT_NOT_JSON`。在 `run()` 里把需要的字段整理成普通对象，就能避免依赖某个类的内部表示。
@@ -19,7 +25,12 @@ result: Schema.object({
 
 把[词典和 `lookup` 的定义](./tools#a-dictionary-tool)放到 `src/lookup.ts`，在插件入口注册时给它加上 `render`。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
+// @filename: lookup.ts
+import type { ToolDefinition } from '@chatluna/tool'
+export declare const lookup: ToolDefinition<{ word: string }>
+// @filename: index.ts
+// ---cut---
 import type { Context } from 'cordis'
 import { lookup } from './lookup.js'
 
@@ -48,7 +59,11 @@ export function apply(ctx: Context) {
 
 词典改用远程服务后，用户可能会在请求完成前发送 [`/stop`](/manual/usage/command-reference#stopping-a-reply)。`run` 的第二个参数提供了一个 `AbortSignal`。把它交给 `fetch`，请求就能响应取消操作。
 
-```ts
+```ts twoslash
+import type { ToolDefinition } from '@chatluna/tool'
+declare const endpoint: string
+const options: Pick<ToolDefinition<{ word: string }>, 'run'> = {
+// ---cut---
 async run({ word }, call) {
   const url = new URL('/lookup', endpoint)
   url.searchParams.set('word', word)
@@ -56,12 +71,19 @@ async run({ word }, call) {
   if (!response.ok) throw new Error('词典服务返回 ' + response.status)
   return { word, meaning: await response.text() }
 }
+// ---cut-after---
+}
 ```
 
 `endpoint` 是插件配置中的词典服务地址。假设查词最多只需几秒钟，我们可以在工具定义中加上下面的选项。
 
-```ts
+```ts twoslash
+import type { ToolDefinition } from '@chatluna/tool'
+const options: Pick<ToolDefinition<{ word: string }>, 'traits'> = {
+// ---cut---
 traits: { effect: 'read', parallel: true, timeout: 5000, background: false }
+// ---cut-after---
+}
 ```
 
 `timeout` 的单位是毫秒。由于这里指定了 `background: false`，5 秒后仍未收到结果时，运行时会中止 `call.signal`，并向模型返回 `TIMEOUT`。等待用户批准这次调用的时间不计入这 5 秒。
@@ -70,8 +92,13 @@ traits: { effect: 'read', parallel: true, timeout: 5000, background: false }
 
 如果查询较慢，又希望用户能继续和机器人对话，可以允许工具转入[后台](/manual/usage/background#handoff)。例如，将工具定义改成下面这样。
 
-```ts
+```ts twoslash
+import type { ToolDefinition } from '@chatluna/tool'
+const options: Pick<ToolDefinition<{ word: string }>, 'traits'> = {
+// ---cut---
 traits: { effect: 'read', parallel: true, timeout: 30000 }
+// ---cut-after---
+}
 ```
 
 假设当前会话启用了 5 秒后自动转入后台。查询在第 3 秒完成时，模型会直接收到释义。如果到了第 5 秒仍未完成，模型会先收到任务编号，原来的 `fetch()` 会继续执行。结果返回后，后台服务会通知发起调用的 Agent。

@@ -81,7 +81,7 @@ import HomeSky from './.vitepress/theme/components/home/HomeSky.vue'
 <AppWindow class="home-editor" title="weather.ts">
 <div class="vp-doc">
 
-```ts
+```ts twoslash
 import type { Context } from "cordis";
 import { Schema } from "@chatluna/schema";
 import { defineTool } from "@chatluna/tool";
@@ -91,7 +91,7 @@ export const inject = ["tools"];
 
 export function apply(ctx: Context) {
   ctx.tools.define(
-    defineTool({
+    defineTool<{ city: string; days: number }>({
       name: "weather_forecast",
       description: "查询城市未来几天的天气",
       args: Schema.object({

@@ -1,25 +1,32 @@
 # 控制台服务 {#webui}
 
 :::info 参考
-`ctx.chatluna_webui` 由 [`@chatluna/ui-server`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/server/src/index.ts) 提供。
+`ctx.chatluna.webui` 由 [`@chatluna/ui-server`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/index.ts) 提供。
 
 - [共享状态](/guide/extend/webui-data)
 - [控制台客户端](./webui-client)
 - [控制台事件](./webui-events)
-- [状态订阅的实现](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ui/server/src/live.ts)
+- [状态订阅的实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/live.ts)
 :::
 
-WebUI 插件通过 `ctx.chatluna_webui` 提供静态入口、可订阅的状态和操作。客户端通过 [ctx.slots](./slots) 注册页面组件。
+WebUI 插件通过 `ctx.chatluna.webui` 提供静态入口、可订阅的状态和操作。客户端通过 [ctx.slots](./slots) 注册页面组件。
 
-## ctx.chatluna_webui.addEntry() {#add-entry}
+## ctx.chatluna.webui.addEntry() {#add-entry}
 
 声明插件客户端入口文件，返回注册的入口对象。`id` 用于区分同一插件的多个入口。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ThemeDefinition } from '@chatluna/ui-client/client'
+import type { Entry } from '@chatluna/ui-server'
+interface ChatLunaWebUI {
+// ---cut---
 addEntry(files: EntryFiles, id?: string): Entry
 
+// ---cut-start---
+}
+// ---cut-end---
 type EntryFiles = {
   baseUrl: string
   source?: string
@@ -37,14 +44,21 @@ type EntryFiles = {
 
 **参考** [指南 · 服务端入口](/guide/extend/webui#server)
 
-## ctx.chatluna_webui.state() {#state}
+## ctx.chatluna.webui.state() {#state}
 
 注册状态数据源。`get` 读取快照，`params` 校验订阅参数，`refreshOn` 列出触发刷新的事件。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { States } from '@chatluna/ui-client/client'
+import type { StateOptions } from '@chatluna/ui-server'
+import type { Disposable } from 'cordis'
+interface ChatLunaWebUI {
+// ---cut---
 state<K extends keyof States>(key: K, options: StateOptions<K>): Disposable
+// ---cut-after---
+}
 ```
 
 **选项**
@@ -55,27 +69,37 @@ state<K extends keyof States>(key: K, options: StateOptions<K>): Disposable
 - `hash(value)` 返回表示当前快照的字符串。前后两次的值一致时跳过推送。默认根据 JSON 序列化的结果计算。
 - `diff(previous, next)` 返回本次要推送的增量。返回 `undefined` 时发送完整快照。使用增量的组件需要处理 [`delta` 标记](./webui-client#use-live)。
 
-## ctx.chatluna_webui.refresh() {#refresh}
+## ctx.chatluna.webui.refresh() {#refresh}
 
 重新读取已订阅的状态。`match` 接收订阅时传入的原始参数，返回 `true` 时刷新这个订阅。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { States } from '@chatluna/ui-client/client'
+interface ChatLunaWebUI {
+// ---cut---
 refresh(key: keyof States, match?: (params: unknown) => boolean): void
+// ---cut-after---
+}
 ```
 
 **示例** [只刷新指定房间的订阅](/guide/extend/webui-data#subscription-parameters)
 
-## ctx.chatluna_webui.hasSubscribers() {#has-subscribers}
+## ctx.chatluna.webui.hasSubscribers() {#has-subscribers}
 
 检查是否有人订阅了指定状态。例如，需要定期采样的数据可以在有订阅者时才开始收集。
 
-```ts
+```ts twoslash
+import type { States } from '@chatluna/ui-client/client'
+interface ChatLunaWebUI {
+// ---cut---
 hasSubscribers(key: keyof States): boolean
+// ---cut-after---
+}
 ```
 
-## ctx.chatluna_webui.append() {#append}
+## ctx.chatluna.webui.append() {#append}
 
 向数组状态的所有订阅者推送新增的条目。空数组会被忽略。首次订阅和恢复连接时，服务端仍会调用 `get()`，因此应当先保存新增条目，再调用 `append()`。
 
@@ -83,25 +107,37 @@ hasSubscribers(key: keyof States): boolean
 `append()` 只按状态名广播。如果不同参数或不同登录身份能看到的记录各不相同，请使用 [`refresh()`](#refresh) 重新读取各自的结果。
 :::
 
-```ts
+```ts twoslash
+import type { States } from '@chatluna/ui-client/client'
+interface ChatLunaWebUI {
+// ---cut---
 append<K extends keyof States>(
   key: K,
   items: States[K] extends readonly (infer T)[] ? T[] : never
 ): void
+// ---cut-after---
+}
 ```
 
-## ctx.chatluna_webui.action() {#action}
+## ctx.chatluna.webui.action() {#action}
 
 注册由客户端发起的操作。使用模块增强声明 `Actions` 后，`name` 决定处理函数的参数和返回类型。操作处理函数负责检查调用权限。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Actions } from '@chatluna/ui-client/client'
+import type { ActionHandler, ActionOptions } from '@chatluna/ui-server'
+import type { Disposable } from 'cordis'
+interface ChatLunaWebUI {
+// ---cut---
 action<K extends keyof Actions>(
   name: K,
   options: ActionOptions,
   fn: ActionHandler<K>
 ): Disposable
+// ---cut-after---
+}
 ```
 
 `options.input` 指定请求体的构型。服务端在调用 `fn(input, context)` 前完成认证和输入校验。`context.user` 是调用者在控制台中的标识。
@@ -112,12 +148,18 @@ action<K extends keyof Actions>(
 
 检查发起操作的用户是否达到指定的权限等级。该函数由 `@chatluna/ui-server` 导出。
 
-```ts
+```ts twoslash
+import type { ActionContext } from '@chatluna/ui-server'
+import type { Context } from 'cordis'
+declare namespace Webui {
+// ---cut---
 function requireActionLevel(
   ctx: Context,
   action: ActionContext,
   level: number
 ): Promise<void>
+// ---cut-after---
+}
 ```
 
 使用前需要注入 `permissions` 服务。调用时会以 `webui` 为平台，用 `action.user` 查询[当前等级](./permissions#level-of)。等级不足时抛出 `FORBIDDEN` 错误。
@@ -126,10 +168,14 @@ function requireActionLevel(
 
 ## 控制台通知 {#notifications}
 
-[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/notify/core/src/service.ts) 提供 `ctx.chatluna_notify`。例如，开放观测室后，可以从服务端向控制台发送一条通知。
+[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/notify/core/src/service.ts) 提供 `ctx.chatluna.notify`。例如，开放观测室后，可以从服务端向控制台发送一条通知。
 
-```ts
-ctx.chatluna_notify.push({
+```ts twoslash
+import type {} from '@chatluna/notify'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+ctx.chatluna.notify.push({
   level: 'success',
   source: 'observatory',
   key: 'observatory.status',
@@ -140,7 +186,11 @@ ctx.chatluna_notify.push({
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Diagnostic, Notice, NoticeInput, NoticeSnapshot } from '@chatluna/notify'
+import type { Disposable } from 'cordis'
+interface ChatLunaNotify {
+// ---cut---
 push(input: NoticeInput): Notice
 stored(): readonly Notice[]
 snapshot(): Promise<NoticeSnapshot>
@@ -148,6 +198,8 @@ markRead(id?: string): number
 dismiss(id: string): boolean
 clear(): number
 registerDiagnostic(diagnostic: Diagnostic): Disposable
+// ---cut-after---
+}
 ```
 
 - `push()` 将通知放到列表开头。`level` 可以是 `info`、`success`、`warning` 或 `error`。再次使用相同的 `key` 时，新通知会替换旧通知。

@@ -3,15 +3,15 @@
 :::info 参考
 ChatLuna 的模型适配器实现 `@chatluna/ai` 定义的 `Provider` 接口。关于模型工厂、请求参数和响应流，请参阅以下文档。
 
-- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/core/src/provider.ts)
-- [模型接口定义](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/core/src/model.ts)
+- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/core/src/provider.ts)
+- [模型接口定义](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/core/src/model.ts)
 - [编写模型提供商](/guide/extend/provider)
 - [模型绑定](/architecture/models)
 :::
 
 `ctx.ai` 解析模型地址，选择提供商并绑定具体模型。`ctx.ai.chat(address)` 返回可复用的模型对象。直接提交消息可使用 [ctx.chatluna.chat()](./chatluna#chat)。
 
-**服务**　`ctx.ai`　**来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/143642cf1a8a229162a866e777b2917b13162384/packages/ai/runtime/src/service.ts)
+**服务**　`ctx.ai`　**来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/runtime/src/service.ts)
 
 ## ctx.ai.model() {#model}
 
@@ -19,15 +19,24 @@ ChatLuna 的模型适配器实现 `@chatluna/ai` 定义的 `Provider` 接口。�
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Modality } from '@chatluna/ai'
+import type { Model } from '@chatluna/ai-runtime'
+interface AIService {
+// ---cut---
 model<M extends Modality>(modality: M, address: string): Model<M>
+// ---cut-after---
+}
 ```
 
 ## ctx.ai.chat() {#chat}
 
 以下方法分别创建对话、向量、重排、绘图、语音合成、语音识别和判断模型。
 
-```ts
+```ts twoslash
+import type { Model } from '@chatluna/ai-runtime'
+interface AIService {
+// ---cut---
 chat: (address: string) => Model<'chat'>
 embed: (address: string) => Model<'embed'>
 rerank: (address: string) => Model<'rerank'>
@@ -35,15 +44,23 @@ draw: (address: string) => Model<'draw'>
 speak: (address: string) => Model<'speak'>
 listen: (address: string) => Model<'listen'>
 decide: (address: string) => Model<'decide'>
+// ---cut-after---
+}
 ```
 
 `provider:model` 指向具体模型。`@chat` 等角色由注册的解析器选择模型。绑定时才确定此次请求使用的具体地址。
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/ai-runtime'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const model = ctx.ai.chat('@chat')
+//    ^?
 const bound = await model.bind()
+//    ^?
 console.log(bound.resolved.provider, bound.resolved.id)
 ```
 
@@ -53,7 +70,11 @@ console.log(bound.resolved.provider, bound.resolved.id)
 
 **类型**
 
-```ts
+```ts twoslash
+import type { KeyTarget, Modality } from '@chatluna/ai'
+import type { Bound } from '@chatluna/ai-runtime'
+interface Model<M extends Modality> {
+// ---cut---
 bind(options?: {
   signal?: AbortSignal
   owner?: object
@@ -61,6 +82,9 @@ bind(options?: {
   keyTarget?: KeyTarget
 }): Promise<Bound<M>>
 
+// ---cut-start---
+}
+// ---cut-end---
 interface CallTimeout {
   first?: number
   idle?: number
@@ -74,7 +98,7 @@ interface CallTimeout {
 
 使用内置密钥池的提供商支持为单次请求指定密钥。
 
-```ts
+```ts twoslash
 interface KeyTarget {
   readonly selector: string
   readonly mode: 'strict' | 'prefer'
@@ -88,7 +112,11 @@ interface KeyTarget {
 
 **示例**
 
-```ts
+```ts twoslash
+import type {} from '@chatluna/ai-runtime'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
 const model = ctx.ai.chat('@small')
 const bound = await model.bind({
   keyTarget: { selector: 'work', mode: 'strict' }
@@ -97,8 +125,12 @@ const bound = await model.bind({
 
 使用 [ChatLuna 服务](./chatluna)发起多次调用时，可以在派生的上下文中设置默认值。
 
-```ts
-const work = ctx.intercept('chatluna', {
+```ts twoslash
+import type {} from '@chatluna/ai-runtime/ops'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+const work = ctx.intercept('chatluna:core', {
   keyTarget: { selector: 'work', mode: 'prefer' }
 })
 const result = await work.chatluna.ask({ model: '@small', prompt: '把「会议」译成英文。' })
@@ -106,14 +138,37 @@ const result = await work.chatluna.ask({ model: '@small', prompt: '把「会议�
 
 **参考**　[密钥选择事件](./runtime-events#keys) · [配置多个密钥](/manual/usage/models#multiple-api-keys)
 
+## ctx.ai.keyStates() {#key-states}
+
+读取一个运行中的提供商所报告的密钥状态。没有注册该提供商，或提供商没有实现 `keyStates()` 时，返回 `undefined`。
+
+```ts twoslash
+import type { ProviderKeyState } from '@chatluna/ai'
+import type { ProviderId } from '@chatluna/symbol'
+interface AIService {
+// ---cut---
+keyStates(id: ProviderId): readonly ProviderKeyState[] | undefined
+// ---cut-after---
+}
+```
+
+`tail` 和可选的 `label` 用来区分密钥。`resting` 表示密钥是否在冷却中，`restRemainingMs` 表示剩余毫秒数。提供商还可以在 `reason` 中给出原因。
+
 ## ctx.ai.provide() {#provide}
 
 按提供商 ID 注册驱动实现。返回的句柄用于管理该提供商。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { Provider } from '@chatluna/ai'
+import type { ProviderHandle } from '@chatluna/ai-runtime'
+import type { ProviderId } from '@chatluna/symbol'
+interface AIService {
+// ---cut---
 provide(id: ProviderId, provider: Provider): ProviderHandle
+// ---cut-after---
+}
 ```
 
 ## ctx.ai.providers() {#providers}
@@ -122,9 +177,16 @@ provide(id: ProviderId, provider: Provider): ProviderHandle
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ProviderInfo } from '@chatluna/ai-runtime'
+import type { Context } from 'cordis'
+type ConfigurableProvider = ReturnType<Context['ai']['configurableProviders']>[number]
+interface AIService {
+// ---cut---
 providers(): readonly ProviderInfo[]
 configurableProviders(): ConfigurableProvider[]
+// ---cut-after---
+}
 ```
 
 ## ctx.ai.role() {#role}
@@ -133,7 +195,11 @@ configurableProviders(): ConfigurableProvider[]
 
 **类型**
 
-```ts
+```ts twoslash
+import type { RoleResolver } from '@chatluna/ai-runtime'
+import type { Disposable } from 'cordis'
+interface AIService {
+// ---cut---
 role(
   name: string,
   resolve: RoleResolver,
@@ -142,6 +208,8 @@ role(
 alias(name: string, target: string): Disposable
 listRoles(): readonly string[]
 listAliases(): readonly { name: string; target: string }[]
+// ---cut-after---
+}
 ```
 
 ## ctx.ai.models() {#models}
@@ -150,7 +218,11 @@ listAliases(): readonly { name: string; target: string }[]
 
 **类型**
 
-```ts
+```ts twoslash
+import type { CapabilityMap, Modality, ModelInfo } from '@chatluna/ai'
+import type { ProviderId } from '@chatluna/symbol'
+interface AIService {
+// ---cut---
 models(
   provider: ProviderId,
   modality: Modality,
@@ -160,6 +232,8 @@ caps<M extends Modality>(
   address: string,
   signal?: AbortSignal
 ): Promise<CapabilityMap[M]>
+// ---cut-after---
+}
 ```
 
 ## ctx.ai.use() {#use}
@@ -168,8 +242,14 @@ caps<M extends Modality>(
 
 **类型**
 
-```ts
+```ts twoslash
+import type { AIInterceptor } from '@chatluna/ai-runtime'
+import type { Disposable } from 'cordis'
+interface AIService {
+// ---cut---
 use(interceptor: AIInterceptor, options?: { owner?: object }): Disposable
+// ---cut-after---
+}
 ```
 
 ## ctx.ai.probe() {#probe}
@@ -178,24 +258,37 @@ use(interceptor: AIInterceptor, options?: { owner?: object }): Disposable
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ModelInfo, ProbeInput } from '@chatluna/ai'
+import type { ProbeHook } from '@chatluna/ai-runtime'
+import type { ProviderId } from '@chatluna/symbol'
+import type { Disposable } from 'cordis'
+interface AIService {
+// ---cut---
 probe(
   provider: ProviderId,
   endpoint: ProbeInput
 ): Promise<readonly ModelInfo[]>
 probeWith(hook: ProbeHook): Disposable
+// ---cut-after---
+}
 ```
 
 ## ctx.ai.compact() {#compact}
 
-请求提供商使用原生压缩能力处理消息，返回原生内容块。会话级压缩流程见 [ctx.compaction](./compaction)。
+请求提供商使用原生压缩能力处理消息，返回原生内容块。会话级压缩流程见 [ctx.chatluna.compaction](./compaction)。
 
 **类型**
 
-```ts
+```ts twoslash
+import type { ChatMessage, ChatNativeBlock } from '@chatluna/message'
+interface AIService {
+// ---cut---
 compact(
   address: string,
   input: readonly ChatMessage[],
   signal?: AbortSignal
 ): Promise<readonly ChatNativeBlock[]>
+// ---cut-after---
+}
 ```

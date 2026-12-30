@@ -4,7 +4,7 @@ ChatLuna 通过**插件**扩展功能。例如，内置的 `@chatluna/chat-comma
 
 下面是一个完整的插件。它注册了 `/hello` 指令，收到指令时回复「你好，世界！」。
 
-```ts [src/index.ts]
+```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 
@@ -15,6 +15,8 @@ export function apply(ctx: Context) {
   ctx.command('hello', '打个招呼').action(() => '你好，世界！')
 }
 ```
+
+将鼠标悬停在示例中的 `ctx` 或 `command` 上，就能查看类型和方法签名。在触摸屏上，轻点相应的名称即可。
 
 ChatLuna 基于 [Cordis](https://cordis.dev/) 构建。Cordis 加载插件时会调用它的 `apply` 函数，并传入一个**上下文** (Context)。这里的 `ctx.command()` 就是通过上下文访问指令系统的一种方式。
 

@@ -8,7 +8,7 @@
 
 在 `external/hello/src/` 下新建一个 `goodbye.ts` 文件。
 
-```ts [src/goodbye.ts]
+```ts twoslash [src/goodbye.ts]
 import type { Context } from 'cordis'
 import type {} from 'koishi'
 
@@ -74,7 +74,7 @@ yarn tsc -p external/hello --emitDeclarationOnly false
 
 试着在[插件设置](/manual/usage/plugin-settings)中停用 `goodbye`，再发送一次 `/hello 小明`。你仍然会收到「早上好，小明！」。两个条目各自管理自己的配置和生命周期。
 
-如果两条指令总是一起启用，在原来的 `apply` 中注册它们就足够了。你也可以用 [`ctx.plugin()`](../plugin/lifecycle#child-plugins) 在父插件中加载子插件。父插件停用时，子插件也会一并卸载。
+如果两条指令总是一起启用，在原来的 `apply` 中注册它们就足够了。你也可以用 [`ctx.use()`](../plugin/lifecycle#child-plugins) 在父插件中加载子插件。父插件停用时，子插件也会一并卸载。
 
 ## 发布多个入口 {#publishing-entries}
 
