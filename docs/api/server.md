@@ -1,7 +1,7 @@
 # 认证服务 {#server}
 
 :::info 参考
-`ctx.chatluna.server` 由 [`@chatluna/server`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/server/core/src/index.ts) 提供。
+`ctx.chatluna.server` 由 [`@chatluna/server`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/server/core/src/index.ts) 提供。
 
 - [请求认证](./http)
 :::

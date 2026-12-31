@@ -1,7 +1,7 @@
 # 技能服务 {#skills}
 
 :::info 参考
-`ctx.skills` 由 [`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/skill/skill/src/service.ts) 提供。
+`ctx.skills` 由 [`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/skill/skill/src/service.ts) 提供。
 
 - [技能](/manual/usage/skills)
 :::
@@ -29,6 +29,8 @@ addSource(
 // ---cut-after---
 }
 ```
+
+`SkillSource.chatPlatforms` 限定整个来源适用的聊天平台。单份技能也可以在 [`SKILL.md`](/manual/usage/skills#scope) 中声明 `chatPlatforms`。构建 Agent 的技能目录时，服务会先按来源过滤，再检查单份技能的平台和启停设置。
 
 ## ctx.skills.list() {#list}
 

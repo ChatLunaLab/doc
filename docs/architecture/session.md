@@ -96,4 +96,4 @@ const recent = await log?.read({ kind: 'message', last: 20 })
 
 `sessionId` 由[会话指针](./conversations)或历史索引提供。只读视图直接访问底层存储，无需为目标会话创建 Agent。
 
-[Session 实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/session.ts)中的 `append()`、`branch()` 和 `ingestUntil()` 分别处理上述三种操作。还可以对照[会话日志测试](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/tests/unit/session-log.test.ts)查看边界条件。
+[Session 实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/session/core/src/session.ts)中的 `append()`、`branch()` 和 `ingestUntil()` 分别处理上述三种操作。还可以对照[会话日志测试](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/tests/unit/session-log.test.ts)查看边界条件。

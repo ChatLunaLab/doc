@@ -1,12 +1,12 @@
 # 控制台服务 {#webui}
 
 :::info 参考
-`ctx.chatluna.webui` 由 [`@chatluna/ui-server`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/index.ts) 提供。
+`ctx.chatluna.webui` 由 [`@chatluna/ui-server`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/server/src/index.ts) 提供。
 
 - [共享状态](/guide/extend/webui-data)
 - [控制台客户端](./webui-client)
 - [控制台事件](./webui-events)
-- [状态订阅的实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/server/src/live.ts)
+- [状态订阅的实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/server/src/live.ts)
 :::
 
 WebUI 插件通过 `ctx.chatluna.webui` 提供静态入口、可订阅的状态和操作。客户端通过 [ctx.slots](./slots) 注册页面组件。
@@ -168,7 +168,7 @@ function requireActionLevel(
 
 ## 控制台通知 {#notifications}
 
-[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/notify/core/src/service.ts) 提供 `ctx.chatluna.notify`。例如，开放观测室后，可以从服务端向控制台发送一条通知。
+[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/notify/core/src/service.ts) 提供 `ctx.chatluna.notify`。例如，开放观测室后，可以从服务端向控制台发送一条通知。
 
 ```ts twoslash
 import type {} from '@chatluna/notify'

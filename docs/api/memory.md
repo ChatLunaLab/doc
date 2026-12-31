@@ -1,7 +1,7 @@
 # 长期记忆 {#memory}
 
 :::info 参考
-`ctx.chatluna.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/memory/memory/src/service.ts) 提供。
+`ctx.chatluna.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts) 提供。
 
 - [长期记忆](/architecture/memory)
 :::

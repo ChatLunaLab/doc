@@ -3,8 +3,8 @@
 :::info 参考
 提供商配方基于 ChatLuna 的模型接口，为控制台提供配置项。关于模型适配器的实现和配置方式，请参阅以下文档。
 
-- [组合提供商的模型发现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/provider/registry/src/composite-discovery.ts)
-- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/core/src/provider.ts)
+- [组合提供商的模型发现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/provider/registry/src/composite-discovery.ts)
+- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/core/src/provider.ts)
 - [编写模型提供商](/guide/extend/provider)
 - [提供商配方](/guide/extend/recipes)
 - [模型运行时](./ai)
@@ -12,7 +12,7 @@
 
 `@chatluna/provider-registry` 管理模型提供商的配置配方。驱动负责将一份用户配置转换成插件条目。一个配方可以创建多个实例。
 
-**服务**　`ctx.chatluna.providers`　**来源**　[`@chatluna/provider-registry`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/provider/registry/src/service.ts)
+**服务**　`ctx.chatluna.providers`　**来源**　[`@chatluna/provider-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/provider/registry/src/service.ts)
 
 ## ctx.chatluna.providers.register() {#register}
 
@@ -33,15 +33,16 @@ registerDriver(driver: ProviderDriver): Disposable
 
 ## ctx.chatluna.providers.recipes() {#recipes}
 
-返回当前已注册的配方定义。
+列出用于添加提供商的模板。包清单中的 [`chatluna.provider`](/guide/extend/recipes#declaration) 也会出现在列表中。要取得包含配置构型的配方，调用 `resolve()`。
 
 **类型**
 
 ```ts twoslash
-import type { ProviderRecipe } from '@chatluna/provider-registry'
+import type { ProviderRecipe, ProviderTemplate } from '@chatluna/provider-registry'
 interface ChatLunaProviders {
 // ---cut---
-recipes(): readonly ProviderRecipe[]
+recipes(): readonly ProviderTemplate[]
+resolve(template: ProviderTemplate): Promise<ProviderRecipe>
 // ---cut-after---
 }
 ```
@@ -53,9 +54,15 @@ import type {} from '@chatluna/provider-registry'
 import type { Context } from 'cordis'
 declare const ctx: Context
 // ---cut---
-const recipes = ctx.chatluna.providers.recipes()
-console.log(recipes.map(recipe => recipe.id))
+const providers = ctx.chatluna.providers
+const template = providers.recipes().find(item => item.id === 'club-ai')
+if (template) {
+  const recipe = await providers.resolve(template)
+  console.log(recipe.config)
+}
 ```
+
+同名模板按运行时注册、已安装的声明、内置配方的优先级选取。卸载注册配方的插件后，下一层同名模板会重新出现。读取已有实例时，请用 `catalog()` 找到它实际使用的配方。
 
 ## ctx.chatluna.providers.catalog() {#catalog}
 
@@ -71,7 +78,7 @@ catalog(candidates?: readonly ConfigEntry[]): ProviderCatalog
 }
 ```
 
-手写的模型路由也可以出现在目录中。根据这类路由推断出的配方只存在于本次快照里。需要列出插件明确注册的配方时，使用 [`recipes()`](#recipes)。
+手写的模型路由也可以出现在目录中。根据这类路由推断出的配方只存在于本次快照里。`templates` 保存可供新增的模板，`configured` 列出已配置的提供商，`instances` 按配方 ID 将这些实例分组。
 
 **示例**
 
@@ -113,27 +120,32 @@ instanceOf(recipeId: string, entryId: string): string | undefined
 
 ## ctx.chatluna.providers.probe() {#probe}
 
-`probe()` 查询端点支持的模型。`checkEndpoints()` 分别检查组合提供商的各个端点。`testModel()` 以当前草稿中的设置向指定模型发起一次请求。
+`probe()` 查询端点支持的模型。`checkEndpoints()` 分别检查组合提供商的各个端点。`testModel()` 根据模型用途选择检查方式。例如，对话模型会发起一次对话请求，绘图模型则检查配置和密钥绑定。
 
 **类型**
 
 ```ts twoslash
 import type { ModelInfo } from '@chatluna/ai'
-import type { EndpointCheck, ModelTestResult, ProviderConfig, ProviderDraftOptions, ProviderModelTestInput, ProviderRecipe } from '@chatluna/provider-registry'
+import type { EndpointCheck, ModelTestResult, ProviderConfig, ProviderDraftOptions, ProviderModelTestInput, ProviderTemplate, ProbeResult } from '@chatluna/provider-registry'
 interface ChatLunaProviders {
 // ---cut---
 probe(
-  id: string | ProviderRecipe,
-  config: ProviderConfig,
+  id: string | ProviderTemplate,
+  config?: ProviderConfig,
   entryId?: string | ProviderDraftOptions,
   providerId?: string
 ): Promise<readonly ModelInfo[]>
+probeWithCatalog(
+  id: string | ProviderTemplate,
+  config?: ProviderConfig,
+  options?: ProviderDraftOptions
+): Promise<ProbeResult>
 checkEndpoints(
   config: ProviderConfig,
   options?: ProviderDraftOptions & { detect?: boolean }
 ): Promise<EndpointCheck[]>
 testModel(
-  recipe: ProviderRecipe,
+  recipe: ProviderTemplate,
   input: ProviderModelTestInput
 ): Promise<ModelTestResult>
 // ---cut-after---
@@ -151,11 +163,11 @@ testModel(
 **类型**
 
 ```ts twoslash
-import type { ProviderConfig, ProviderRecipe, ProviderSetupOptions, SetupResult } from '@chatluna/provider-registry'
+import type { ProviderConfig, ProviderTemplate, ProviderSetupOptions, SetupResult } from '@chatluna/provider-registry'
 interface ChatLunaProviders {
 // ---cut---
 setup(
-  id: string | ProviderRecipe,
+  id: string | ProviderTemplate,
   config: ProviderConfig,
   options?: ProviderSetupOptions
 ): Promise<SetupResult>

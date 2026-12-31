@@ -9,7 +9,7 @@
 
 代理负责一个会话的输入队列和回合执行。`agent.ctx` 是该实例的上下文，`agent.session` 指向可写的[会话日志](./session)。
 
-**来源**　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/agent.ts)
+**来源**　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/agent.ts)
 
 ## agent.status {#status}
 
@@ -43,6 +43,21 @@ readonly capabilities: RuntimeCapabilities
 // ---cut-after---
 }
 ```
+
+## agent.preset {#preset}
+
+读取当前回合实际使用的预设。`agent.options.presetId` 是创建代理时传入的选项，之后的切换要等到[下一轮准备阶段](/architecture/engine#turn-preset)才会生效。
+
+```ts twoslash
+import type { AgentPreset } from '@chatluna/agent'
+interface Agent {
+// ---cut---
+readonly preset?: AgentPreset | undefined
+// ---cut-after---
+}
+```
+
+`presetId` 标识生效的预设，`record` 是这次挂载的预设记录。独立创建、尚未挂载引擎的代理可以用 `presetOfAgent(ctx, agent)` 从启动选项中解析预设。
 
 ## agent.receive() {#receive}
 
@@ -132,7 +147,9 @@ principal(): TurnPrincipal | undefined
 
 ## agent.abort() {#abort}
 
-请求中止当前执行。`pending` 指定如何处理尚未消费的输入。`abort()` 同步返回，等待收尾请调用 `idle()`。
+请求中止当前执行。`reason` 默认为 `'user'`。`abort()` 同步返回，等待收尾请调用 `idle()`。
+
+默认情况下，尚未消费的输入会被取消。传入 `{ pending: 'keep' }` 会将它们留在队列中，传入 `{ pending: 'admit' }` 则将它们写入会话历史。
 
 **类型**
 
@@ -141,7 +158,7 @@ interface Agent {
 // ---cut---
 abort(
   reason?: string,
-  options?: { pending?: 'keep' | 'admit' | 'record' }
+  options?: { pending?: 'keep' | 'admit' }
 ): void
 // ---cut-after---
 }

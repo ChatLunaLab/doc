@@ -64,7 +64,7 @@
 
 `@chatluna/tool-search` 默认使用 `search: 'auto'` 和 `policy: 'crowded'`。当候选工具声明的 token 总量超过 `threshold` 时，低频工具和匹配 `autoDefer` 的工具会[按需加载](./tool-search#explain-loading)。
 
-`threshold` 的[默认值](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/tool/tool-search/src/settings.ts)为 `12000`，最小值为 `1`。
+`threshold` 的[默认值](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/tool/tool-search/src/settings.ts)为 `12000`，最小值为 `1`。
 
 `autoDefer` 默认为 `['mcp__*']`。单次检索的 `limit` 默认为 `5`，范围为 1 到 20。
 
@@ -106,6 +106,15 @@
 - `maxDownloadSize` 默认为 200 MiB。用于按需下载、向平台发送文件和[网页聊天上传](./http-messages#submit)。网页上传还会检查一条消息中所有文件的总大小。
 
 入站附件的 `fileRetention` 默认为 24 小时。
+
+## 图片处理 {#images}
+
+[`@chatluna/image`](./media#image-encoder) 的 `maxSide` 默认为 `1024` 像素，`quality` 为 `80`，`minBytes` 为 `204800`（200 KiB）。以下设置分别作用于不同来源的图片。
+
+- `preview.enabled`　默认开启入站预览。`preview.gifFrames` 默认为 `4`，可取 1 到 9。设为 `1` 时只读取首帧。
+- `describe.enabled`　默认开启后台描述。`describe.model` 默认为 `@vision`，`describe.when` 默认为 `always`。改为 `no-vision` 后，仅在对话模型不支持图片时生成描述。
+- `tools.enabled`　默认关闭工具图片压缩。开启后，可以在 `tools` 中单独设置 `maxSide`、`quality` 和 `minBytes`，省略的选项沿用公共设置。
+- `normalize.enabled`　默认开启模型输入格式转换。模型拒绝图片时，插件会尝试重新编码或改用文字说明。
 
 ## 临时文件 {#files}
 

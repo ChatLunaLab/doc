@@ -17,7 +17,7 @@
   "description": "Adds a greeting command to ChatLuna",
   "keywords": ["chatluna-plugin"],
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.3",
+    "chatluna": "^2.0.0-alpha.4",
     "cordis": "^4.0.0-rc.16"
   },
   "cordis": {
@@ -31,7 +31,7 @@
 
 ### 声明兼容的版本 {#peer-dependencies}
 
-`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.3` 版启动器时，生成的版本范围是 `^2.0.0-alpha.3`。
+`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.4` 版启动器时，生成的版本范围是 `^2.0.0-alpha.4`。
 
 ChatLuna 会结合这项声明和包名或 `cordis` 元数据识别插件。如果你声明了 `peerDependencies.cordis`，插件市场还会检查当前实例的 Cordis 版本是否在这个范围内。
 
@@ -54,6 +54,12 @@ Cordis 的不同候选版本之间可能有不兼容的改动。对于候选版�
 开启[只看当前可用](/manual/usage/plugins#filtering-by-platform)时，只要有一个在线的机器人使用 QQ 或 Telegram，市场就会显示这个插件。可以用 `["*"]` 明确声明支持所有平台。省略这个字段时，插件也会通过「只看当前可用」的筛选。
 
 这项声明用于搜索和筛选。插件处理消息时，仍需根据当前平台提供的能力决定能否调用相应的接口。
+
+### 声明提供商或适配器 {#declarations}
+
+如果用户需要在「提供商」或「聊天平台」中配置插件，可以在 `package.json` 中声明[模型提供商](../extend/provider#declaration)或[平台适配器](../extend/platform-features#declaration)。安装后，对应页面即可列出模板。用户创建实例或添加账号时，再按填写的配置加载插件。
+
+`chatluna.provider` 和 `chatluna.adapter` 都接受单个对象或数组。注册表按声明的 `id` 区分模板。使用包内图标或独立的表单入口时，记得将对应文件包含在发布包中。
 
 ### 发布更新日志 {#changelog}
 
@@ -152,7 +158,7 @@ yarn npm whoami
 yarn npm publish --access public
 ```
 
-发布成功后，其他人就能用完整的包名安装这个版本了。如果插件用到了预发布版的 `@chatluna/*` 包，请在依赖中写明兼容的预发布版本。比如，[问候插件](./first-plugin#dependencies)使用的 `@chatluna/schema` 版本是 `2.0.0-alpha.3`。
+发布成功后，其他人就能用完整的包名安装这个版本了。如果插件用到了预发布版的 `@chatluna/*` 包，请在依赖中写明兼容的预发布版本。比如，[问候插件](./first-plugin#dependencies)使用的 `@chatluna/schema` 版本是 `2.0.0-alpha.4`。
 
 ## 发布插件包 {#publishing-a-bundle}
 

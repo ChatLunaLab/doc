@@ -1,7 +1,7 @@
 # 会话服务 {#conversations}
 
 :::info 参考
-`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/conversations/core/src/service.ts) 提供。
+`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/conversations/core/src/service.ts) 提供。
 
 - [会话管理](/architecture/conversations)
 :::
@@ -43,18 +43,19 @@ if (head) ctx.std.logger.debug('session %s', head.sessionId)
 
 ## ctx.conversations.head() {#head}
 
-取得当前会话 ID。首次建立映射时使用 `initial`，可同时记录来源、预设和身份。只查询已有记录时使用 [current()](#current)。
+取得当前会话 ID。首次建立映射时使用 `initial`，可同时记录来源、预设和身份。`identity` 接受 `RouteIdentity` 对象，也兼容旧版的 JSON 字符串。只查询已有记录时使用 [`current()`](#current)。
 
 **类型**
 
 ```ts twoslash
+import type { RouteIdentity } from '@chatluna/satori'
 import type { SessionId } from '@chatluna/symbol'
 interface ConversationsService {
 // ---cut---
 head(
   key: string,
   initial: SessionId,
-  options?: { peer?: string; presetId?: string; identity?: string }
+  options?: { peer?: string; presetId?: string; identity?: RouteIdentity | string }
 ): Promise<SessionId>
 // ---cut-after---
 }
@@ -109,6 +110,21 @@ list(
 // ---cut-after---
 }
 ```
+
+## ctx.conversations.botPresetCounts() {#bot-preset-counts}
+
+按机器人账号和预设 ID 统计会话数量。`ConversationBot` 包含 `platform` 和 `selfId` 两个字段。返回的每一项还包含 `presetId` 和 `count`。
+
+```ts twoslash
+import type { ConversationBot, BotPresetCount } from '@chatluna/conversations'
+interface ConversationsService {
+// ---cut---
+botPresetCounts(bots: readonly ConversationBot[]): Promise<BotPresetCount[]>
+// ---cut-after---
+}
+```
+
+控制台的[预设页](/manual/usage/presets#updating)会按当前路由计算各账号使用的预设。运行中的代理本轮采用的预设可从 [`agent.preset`](./agent#preset) 读取。
 
 ## ctx.conversations.updateTitle() {#update-title}
 
@@ -219,7 +235,7 @@ setReasoningEffort(
 
 ## ctx.conversations.remove() {#remove}
 
-`remove()` 以单份日志为目标。`removeConversation()` 按会话键删除关联记录，并返回删除的会话数。
+`remove()` 删除一份日志。`removeConversation()` 按会话键删除关联记录，返回是否执行了删除以及涉及的日志数。如果只想解除当前日志和会话键的关联，可以调用 `detachConversation()`。
 
 **类型**
 
@@ -228,8 +244,12 @@ interface ConversationsService {
 // ---cut---
 remove(sessionId: string): Promise<void>
 removeConversation(
-  conversationKey: string
-): Promise<{ sessionsRemoved: number }>
+  key: string,
+  options?: { expectedSessionId?: string, beforeRemove?: () => void }
+): Promise<{ removed: boolean, sessionsRemoved: number }>
+detachConversation(key: string): Promise<void>
 // ---cut-after---
 }
 ```
+
+如果删除操作需要等待用户确认，可将打开确认窗口时的日志 ID 传给 `expectedSessionId`。等待期间用户执行了 `/new`，当前指针已经改变，删除就会返回 `{ removed: false, sessionsRemoved: 0 }`。`beforeRemove` 只在检查通过后调用。

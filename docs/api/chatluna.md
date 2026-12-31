@@ -19,7 +19,7 @@ import type {} from '@chatluna/ai-runtime'
 export const inject = ['chatluna:core', 'ai']
 ```
 
-**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/runtime/src/ops/index.ts)
+**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/runtime/src/ops/index.ts)
 
 ## ctx.chatluna.core {#core}
 
@@ -186,6 +186,21 @@ listen(audio: BinaryLike, options?: ListenOptions): Promise<ListenResult>
 // ---cut-after---
 }
 ```
+
+**绘图参数**
+
+`model` 默认为 `@draw`。`negativePrompt` 描述希望避免的内容，`seed` 指定随机种子。`providerOptions` 按厂商名称传递扩展参数。实际支持的字段取决于模型和端点。例如，AI SDK 的通用绘图接口支持 `seed`，但没有通用的 `negativePrompt` 参数。
+
+```ts twoslash
+import type {} from '@chatluna/ai-runtime/ops'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+const result = await ctx.chatluna.draw('一棵松树，黑白木刻风格', { seed: 42 })
+const image = result.images[0]
+```
+
+对于支持 GIF 的 OpenAI 绘图端点，顶层的 `outputFormat`、`frameCount` 和 `frameDurationMs` 会分别覆盖 `providerOptions.openai` 中的同名设置。适配器合并参数后再检查帧数、时长和端点能力。
 
 ## ctx.chatluna.decide() {#decide}
 

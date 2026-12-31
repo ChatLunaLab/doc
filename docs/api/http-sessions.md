@@ -15,6 +15,7 @@
 分页查询会话，按创建时间从新到旧排列。
 
 - `origin`　按来源过滤。例如 `web` 表示网页会话。
+- `q`　按标题筛选，忽略大小写。搜索消息正文请使用[会话搜索](#search)。
 - `archived`　传入 `true` 查询已归档会话。默认查询未归档会话。
 - `limit`　每页条数。默认 `50`，必须为正整数，大于 `200` 时按 `200` 处理。
 - `cursor`　上一页返回的 `nextCursor` 字符串。首次查询省略。
@@ -26,9 +27,25 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 
 响应包含 `items` 数组。有下一页时，响应还包含 `nextCursor`。再次请求时保留筛选条件，将游标作为查询参数传回。
 
+## POST /api/sessions/lookup {#lookup}
+
+按 ID 一次查询多段网页会话，包括已归档的会话。例如，置顶的会话可能没有出现在当前页中，可以直接查询这些 ID。
+
+```json
+{
+  "ids": ["s1", "s2"]
+}
+```
+
+`ids` 接受 1 至 50 个会话 ID。返回值中的 `items` 按传入顺序排列，重复的 ID 只返回一次，找不到的会话会被跳过。
+
+## GET /api/sessions/archived-count {#archived-count}
+
+读取归档数量。可用 `origin` 指定来源。例如，`GET /api/sessions/archived-count?origin=web` 返回形如 `{ "count": 12 }` 的对象。
+
 ## GET /api/sessions/search {#search}
 
-在网页会话的标题和消息中搜索 `q`。`includeArchived=true` 将归档会话也纳入搜索。`limit` 默认为 `20`。
+在网页会话的标题和消息中搜索 `q`。`includeArchived=true` 将归档会话也纳入搜索。`limit` 默认为 `20`，最多返回 50 项。
 
 返回的 `items` 按匹配结果列出 `sessionId`、`title`、`matchKind` 和 `score` 等字段。命中消息时，`messageId` 可用于[定位消息](./http-messages#list)。`coverage` 给出本次扫描的会话数、总数和单个会话的消息扫描范围。
 

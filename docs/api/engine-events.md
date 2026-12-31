@@ -1,7 +1,7 @@
 # 引擎事件 {#engine-events}
 
 :::info 参考
-[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts) 在引擎注册、挂载以及处理回合时派发以下事件。监听器通过 Cordis 上下文注册。
+[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts) 在引擎注册、挂载以及处理回合时派发以下事件。监听器通过 Cordis 上下文注册。
 
 - [Cordis 事件分发](https://cordis.dev/reference/cordis/cordis/events)
 - [指南 · 执行引擎](/guide/extend/engines)
@@ -26,7 +26,7 @@ declare const ctx: Context
 ctx.on('chatluna/engines-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
 
 ## 挂载到代理 {#mount}
 
@@ -43,7 +43,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-unmount {#chatluna-engine-unmount}
 
@@ -58,11 +58,11 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-preset {#chatluna-engine-preset}
 
-代理以预设启动，或新选择的预设生效时触发。初始通知没有 `turn`。在回合边界切换时，`turn` 是新预设开始生效的回合编号。取消选择后，`presetId` 为 `undefined`。
+首次挂载了有 ID 的预设，或实际生效的预设 ID 发生变化时触发。初始通知省略 `turn`，之后的通知会带上生效的回合编号。清空选择时，`presetId` 取引擎回退到的预设 ID。没有回退预设时才是 `undefined`。只修改同一份预设的内容时，ID 保持不变，因而会跳过这次通知。
 
 ```ts twoslash
 import type { EnginePresetPayload } from '@chatluna/engine'
@@ -73,7 +73,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
 
 ## 处理回合 {#turn}
 
@@ -91,7 +91,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)
+**分发方式**　`parallel`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-action {#chatluna-engine-action}
 
@@ -106,7 +106,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-state {#chatluna-engine-state}
 
@@ -121,4 +121,4 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)

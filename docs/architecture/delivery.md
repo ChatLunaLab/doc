@@ -14,6 +14,25 @@ const content = [h.at('alice'), h.text(' 会议改到九点。')]
 
 `h.at('alice')` 保留了被提及用户的标识。投递前，插件可以展开自定义元素，恢复平台使用的引用 ID，或根据[平台能力](/guide/extend/platform-features)处理媒体。
 
+## 交互式回复 {#interactive-replies}
+
+模型输出的 [`ui` 代码块](/api/chat-ui#markup)保存在助手消息的文本中。网页聊天将其中的标记解析为组件，其他聊天平台收到的是根据初始值生成的文字。
+
+```mermaid
+flowchart TD
+  A[助手消息中的文本] --> B{显示位置}
+  B -->|网页聊天| C[分离 Markdown 和 ui 片段]
+  C --> D[解析组件树和初始值]
+  D --> E[应用当前页面的交互状态]
+  B -->|聊天平台| F[按初始值生成文字]
+  F --> G[保留原有的 Satori 消息元素]
+  G --> H[发送或结束流式编辑]
+```
+
+在网页聊天中，`UiFenceReader` 增量识别代码块，`UiDocumentReader` 解析其中的组件。每个代码块按它在回复里的位置保存用户修改过的值。草稿替换为已提交的消息时，[`UiEdits`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/webui/client/intelligent-ui/runtime.ts) 会沿用这些值。重试生成或重新加载页面时，组件从初始值开始渲染。
+
+投递到其他平台时，[`projectUiContent()`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/render/ui-fallback.ts) 先合并相邻的文本节点，再解析可能跨越多个节点的代码块。图片、提及等元素仍保留在原来的位置。[复制和搜索回复](/api/chat-ui#degrade-ui-blocks-for-text)时也使用初始值。
+
 ## 投递钩子 {#hooks}
 
 `chat/before-reply` 在普通模型回复交给发送端之前触发。`reply.index` 是回合内从 0 开始的回复序号，每次进入新回合时重置。监听器可以修改 `reply.content`，或返回 `true` 跳过这条回复。
@@ -58,4 +77,4 @@ edit  m1 会议改到九点。 → 更新 m1
 
 [轨迹](./traces)中的模型请求记录反映的是生成结果。判断回复是否已投递，还需检查渲染端输出的片段及适配器返回的消息 ID。
 
-对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/reply/deliver.ts)。
+对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/reply/deliver.ts)。

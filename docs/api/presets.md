@@ -1,7 +1,7 @@
 # 预设服务 {#presets}
 
 :::info 参考
-`ctx.chatluna.presets` 由 [`@chatluna/preset`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/preset/core/src/index.ts) 提供。
+`ctx.chatluna.presets` 由 [`@chatluna/preset`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/preset/core/src/index.ts) 提供。
 
 - [预设](/manual/usage/presets)
 :::
@@ -175,9 +175,12 @@ interface PresetService {
 // ---cut---
 blocks(record: PresetRecord): readonly PromptBlock[] | undefined
 mount(scoped: Context, preset: string | ChatPreset): Disposable
+mountRecord(scoped: Context, record: PresetRecord): Disposable
 // ---cut-after---
 }
 ```
+
+给 `mount()` 传入预设 ID 时，挂载会跟随预设目录的变化。`mountRecord()` 则使用传入的这份记录。[执行引擎](/architecture/engine#turn-preset)通过后者固定一轮对话中的预设，在下一轮开始时再检查更新。
 
 ## parsePresetMedia() {#parse-media}
 

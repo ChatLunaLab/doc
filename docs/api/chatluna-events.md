@@ -48,7 +48,7 @@ Agent 在调用[运行时](./agent-runtime)前依次分发 `agent/prepare-turn` 
 
 ## 控制台 {#webui}
 
-[控制台事件](./webui-events)包括设置表单、通知和用量统计等状态变化。要在浏览器中接收模型的实时输出，请参阅[事件流](./http-streams#live)。
+[控制台事件](./webui-events)包括设置表单、通知和匿名统计等状态变化。要跟踪正在执行的模型调用，请监听 [`ai/calls-change`](./runtime-events#ai-calls-change)。要在浏览器中接收模型的实时输出，请参阅[事件流](./http-streams#live)。
 
 ## 扩展插件 {#plugin}
 

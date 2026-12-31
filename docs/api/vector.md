@@ -1,11 +1,11 @@
 # 向量检索 {#vector}
 
 :::info 参考
-`ctx.chatluna.vector` 由 [`@chatluna/vector`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/storage/vector/src/service.ts) 提供。
+`ctx.chatluna.vector` 由 [`@chatluna/vector`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/storage/vector/src/service.ts) 提供。
 
 - [向量检索](/guide/extend/vector)
-- [检索类型定义](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/storage/vector/src/types.ts)
-- [Luna 向量后端](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/storage/vector-luna/src/store.ts)
+- [检索类型定义](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/storage/vector/src/types.ts)
+- [Luna 向量后端](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/storage/vector-luna/src/store.ts)
 :::
 
 向量服务按命名空间隔离索引。每个进程使用一个向量后端。`ctx.chatluna.vector.backend` 返回当前的 `VectorStore`。未注册后端时该属性为 `undefined`，读写操作会抛出错误。

@@ -5,7 +5,7 @@
 
 - [代理实例](./agent)
 - [会话管理](/architecture/conversations)
-- [运行时类型声明](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/conversations/core/src/live.ts)
+- [运行时类型声明](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/conversations/core/src/live.ts)
 :::
 
 [会话服务](./conversations)通过 `ctx.conversations.open()` 将当前日志关联到一个代理实例。返回的 `LiveConversation` 包含运行记录 `record` 和正在使用的 `agent`。

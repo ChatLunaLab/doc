@@ -27,6 +27,8 @@ flowchart TD
 
 `character:turn-input` 在 [`prepareStep`](/guide/extend/steps) 中检查 `stepNumber === 1`。当前回合第一次提供输入时，插件将 `active.contributed` 设为 `true`。即使第一步重试，提示词里也只会出现一份 `<turn>`。
 
+[`character/prepare`](/api/plugin-events#character-prepare) 和 [`character/settle`](/api/plugin-events#character-settle) 的监听器并行执行。单个扩展抛出异常时，引擎会记录异常堆栈并继续处理本轮回复或结算。对于 `AggregateError`，日志会逐项列出内部异常。
+
 ## 投递结算 {#settlement}
 
 在 `agent/after-turn` 中，引擎通过 [`ctx.chat.deliveryOf()`](/api/chat#delivery-of) 等待本轮投递完成。`sent` 记录实际发出的消息数，`actions` 记录执行的动作，`hidden` 中的隐藏元素用于解析状态、思考和静默标记。
@@ -63,4 +65,4 @@ const silent = sendFailed || (!actions.length && (silence || !messages))
 
 角色变量的基础声明来自预设。能力插件通过 `ctx.chatluna.character.variable()` 或 `declare()` 注册的声明跟随调用它的插件卸载。一个 Agent 的写入策略只作用于它自己的会话。后台抽取由 `CharacterService` 协调，同一时间只运行一个抽取任务。
 
-相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/engine/character/src/mount.ts)。
+相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/mount.ts)。

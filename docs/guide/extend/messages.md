@@ -50,6 +50,44 @@ ctx.on('chat/before-receive', (session) => {
 
 替换仅对聊天服务生效，平台上的原消息保持原样。`chat/before-receive` 通过 `serial` 分发。第一个返回字符串的监听器会终止后续监听器的执行。详见[采用第一个结果](../plugin/events#short-circuiting)。
 
+## 转换消息元素 {#transform}
+
+有些平台会用专门的元素表示表情。假设一个适配器用 `<sticker name="鼓掌"/>` 表示「鼓掌」，我们可以将它转换为一段模型能读懂的文字。
+
+```ts twoslash [src/index.ts]
+import type { Context } from 'cordis'
+import type {} from '@chatluna/transform'
+
+export const inject = ['chatluna:transform']
+
+export function apply(ctx: Context) {
+  ctx.chatluna.transform.element('sticker', element => {
+    const name = element.attrs.name
+    if (typeof name === 'string') return { type: 'text', text: '[' + name + ']' }
+  })
+}
+```
+
+这里的回调只处理带有名称的表情。省略返回值时，转换器会继续尝试后面的处理函数。要将处理范围限定到某个平台，可以给元素名加上平台前缀，例如 `demo:sticker`。
+
+发送时，`block()` 可以把指定类型的内容块转换回 Satori 元素。例如，下面的处理函数会把单独的 `[鼓掌]` 还原为表情。它会处理所有使用这个转换器的会话。如果只有某个平台支持这种表情，可以在[投递前](#reply-and-delivery)根据 `payload.session.platform` 处理。
+
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/transform'
+declare const ctx: Context
+// ---cut---
+import { h } from '@satorijs/core'
+
+ctx.chatluna.transform.block('text', block => {
+  if (block.type === 'text' && block.text === '[鼓掌]') {
+    return h('sticker', { name: '鼓掌' })
+  }
+}, 10)
+```
+
+最后一个参数 `10` 是优先级。它高于默认的 `0`，因此这个函数会先于内置的文本转换器执行。更多返回值见[消息转换器](/api/transform#element)。
+
 ## 投递钩子 {#reply-and-delivery}
 
 一条回复可能拆成多条平台消息。要给本轮的第一条普通回复添加一次前缀，可以在拆分前修改 `reply.content`。

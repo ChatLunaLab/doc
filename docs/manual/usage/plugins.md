@@ -14,6 +14,8 @@ ChatLuna 的许多功能都由插件提供。比如，`@chatluna/skill` 负责�
 
 如果你已经知道要安装哪个官方扩展包，可以直接搜索它的包名。例如，想使用[编码引擎](./coding)时，搜索 `@chatluna/bundle-coding` 即可。
 
+如果你安装的是[模型提供商](./models#adding-a-provider)或[聊天平台适配器](./adapters#connecting-a-bot)，安装完成后可以直接到相应的配置页面添加实例。插件会在你保存配置时加载。
+
 ### 按平台筛选 {#filtering-by-platform}
 
 点击排序菜单旁的「筛选插件」，开启「只看当前可用」。假设你只接入了一个在线的 QQ 机器人，市场会显示支持 QQ、支持所有平台以及尚未声明适配平台的插件。等你接入 Telegram 后，专为 Telegram 编写的插件也会出现在这里。
@@ -43,7 +45,7 @@ ChatLuna 的许多功能都由插件提供。比如，`@chatluna/skill` 负责�
 对于已经加载的包，页面可能会提示「需要重启」。由守护进程管理的实例可以直接点击「重启」。如果页面提示需要手动重启，请按部署时使用的方式重启 ChatLuna。
 
 ::: details 插件版本的选择
-插件市场会根据当前实例使用的 Cordis 版本筛选[兼容的插件版本](/guide/develop/publish#peer-dependencies)。[市场索引](/api/market#refresh)的默认缓存时间是 30 分钟。刚发布的版本还没出现时，可以点击右上角的刷新按钮。
+预发布版会优先从相应的发布渠道选择兼容版本。例如，使用 `chatluna@alpha` 时，安装官方插件会检查 `alpha` 渠道。插件市场还会根据当前实例使用的 Cordis 版本筛选[兼容的插件版本](/guide/develop/publish#peer-dependencies)。[市场索引](/api/market#refresh)的默认缓存时间是 30 分钟。刚发布的版本还没出现时，可以点击右上角的刷新按钮。
 :::
 
 ## 停用或卸载 {#removing-plugins}

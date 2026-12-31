@@ -1284,6 +1284,7 @@ function sidebarReleases(): DefaultTheme.SidebarItem[] {
   return [
     { text: "更新日志", link: "/releases/" },
     { text: "已发布版本", items: [
+      { text: "v2.0.0-alpha.4", link: "/releases/v2.0.0-alpha.4.md" },
       { text: "v2.0.0-alpha.3", link: "/releases/v2.0.0-alpha.3.md" },
       { text: "v2.0.0-alpha.2", link: "/releases/v2.0.0-alpha.2.md" },
       { text: "v2.0.0-alpha.1", link: "/releases/v2.0.0-alpha.1.md" },

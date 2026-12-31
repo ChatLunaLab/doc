@@ -41,7 +41,7 @@ sequenceDiagram
 
 ### 无人答复时的处理 {#unanswered}
 
-[权限服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/approvals.ts)按路由依次投递请求。如果请求没有路由 ID，则使用会话 ID。一个请求等待答复时，同一路由上的后续请求会排队，轮到它们时再检查取消信号和等待期限。
+[权限服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/approvals.ts)按路由依次投递请求。如果请求没有路由 ID，则使用会话 ID。一个请求等待答复时，同一路由上的后续请求会排队，轮到它们时再检查取消信号和等待期限。
 
 - 一次超时或投递失败后，服务会暂停询问同一路由上的同一项权限。连续发生时，暂停时间依次为 5、15、30 分钟，最长为 30 分钟。
 - 同一路由连续两次无人答复后，暂停范围扩大到整条路由。暂停期间需要发卡的请求会直接以 `timeout` 结束。
@@ -51,4 +51,4 @@ sequenceDiagram
 
 启用数据库时，保存的规则和审批记录分别使用 `chatluna_permission_rule` 与 `chatluna_permission_log`。可以用后者核对一次操作的判定来源和回答者。
 
-参见[审批生命周期](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/approvals.ts)、[等级策略](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/modes/src/index.ts)和[权限存储](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/permission/core/src/database.ts)。
+参见[审批生命周期](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/approvals.ts)、[等级策略](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/modes/src/index.ts)和[权限存储](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/database.ts)。

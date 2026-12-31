@@ -49,6 +49,36 @@ export function apply(ctx: Context) {
 
 `ctx.ai.provide()` 会占用这个提供商 ID。两个插件不能同时用同一个 ID 注册提供商。插件卸载后，相应的注册会一起移除。
 
+## 在控制台中添加提供商 {#declaration}
+
+如果想让用户从「配置 → 提供商」中添加刚才的模型，可以在插件的 `package.json` 中声明 `chatluna.provider`。这里沿用 `demo` 这个 ID。
+
+```json [package.json]
+{
+  "chatluna": {
+    "provider": {
+      "id": "demo",
+      "displayName": "标题生成器",
+      "category": "compatible",
+      "modalities": ["chat"],
+      "editableModels": true
+    }
+  }
+}
+```
+
+安装后，ChatLuna 会把「标题生成器」列为一个可用的**模板**。在这个模板下添加模型 `title` 并保存，才会生成对应的插件条目。之后就可以用 `demo:title` 调用它了。已经在插件树中手动启用了上面的示例时，请先停用那个条目，避免重复注册同一个 ID。
+
+如果模型列表是固定的，可以在刚才的 `src/index.ts` 中导出 `discover()`，让用户直接从列表中选择模型。
+
+```ts twoslash [src/index.ts]
+export function discover() {
+  return [{ id: 'title' }]
+}
+```
+
+此处省略了 `kind`，默认使用 `native` 驱动，直接加载提供声明的包。需要 API 密钥等选项时，可从入口导出 `Config`，或通过 `configExport` 指定[独立的配置入口](./recipes#config-export)。
+
 ## 流事件 {#stream-events}
 
 `stream()` 是一个异步生成器。这里我们只发出了一次 `text`，也可以把它换成两次。
@@ -73,4 +103,4 @@ yield { type: 'text', index: 0, delta: '观星活动' }
 
 如果服务只提供一次性响应，设置 `streaming: false`，取得完整文字后仍然可以按上面的顺序产生内容块。接入其他模态时，按需要提供 `embed`、`rerank`、`draw`、`speak`、`listen` 或 `decide` 工厂。每一个工厂都使用对应模态的输入和输出类型。
 
-上面的例子可以直接通过地址调用。让用户在控制台里添加实例、填写密钥和选择模型，还需要[注册一份配方](./recipes)。
+如果要为同一个模型服务配置多个实例，可以让用户在[提供商配方](./recipes#names)中指定实例名，用它来区分各个实例的模型地址。

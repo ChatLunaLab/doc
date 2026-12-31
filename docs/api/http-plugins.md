@@ -27,11 +27,6 @@
 - `POST /api/interaction/answer` 传入 `routeId` 和 `answer` 提交回答。
 - `POST /api/interaction/action` 传入 `interactionId`、`routeId` 和 `action` 处理组件操作。
 
-## 内嵌组件 {#widgets}
-
-- `GET /api/widget-config` 读取内嵌组件配置。
-- `GET /api/widgets/:id` 读取组件。`readonly=1` 请求只读版本。`GET /api/widgets/:id/download` 下载对应内容。
-
 ## MCP 应用 {#mcp-apps}
 
 - `GET /api/mcp-apps/:server/resource` 通过 `uri` 指定要读取的资源。
@@ -46,9 +41,11 @@
 ## 文件资源 {#files}
 
 - `GET /files/:name` 按[临时文件](./files)返回的文件名或 ID 读取数据，默认允许公开访问。
-- `GET /api/files/ref` 传入经过 URL 编码的 `ref` 参数，读取 `storage://`、`preset-file://` 或[插件提供的文件引用](./runtime-events#ai-resolve-file)。此接口需要认证。
+- `GET /api/files/ref` 传入经过 URL 编码的 `ref` 参数，读取 `storage://`、`preset-file://` 或[插件提供的文件引用](./runtime-events#file-resolve)。此接口需要认证。
 
 这两个接口都支持单个字节范围。例如，发送请求头 `Range: bytes=0-255` 可以读取文件的前 256 个字节。有效的范围请求返回 `206`，范围无效时返回 `416`。文件不存在或已过期时返回 `404`。
+
+响应中有 `ETag` 时，可以在下一次请求中用 `If-None-Match` 发送这个值。命中时，服务返回 `304`。分段下载时，可以用 `If-Range` 指定强 ETag 或上次响应的 `Last-Modified` 值。如果文件已经变化，服务会返回整份文件。
 
 ## 工作区文件 {#workspace}
 

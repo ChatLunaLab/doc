@@ -78,7 +78,7 @@ return 'tools'
 
 `<preset-img />` 和 Markdown 图片会生成图片附件，`<img>` 保留在示例文本中。代码区内的标签不参与附件解析。
 
-Markdown 对话预设和伪装预设共用[媒体解析器](/api/presets#parse-media)。相对路径按预设文件的位置解析，转换成 `preset-file://` 引用。预设服务通过 [`ai/resolve-file`](/api/runtime-events#ai-resolve-file) 提供字节，读取前检查解析后的真实路径是否仍在预设目录内。
+Markdown 对话预设和伪装预设共用[媒体解析器](/api/presets#parse-media)。相对路径按预设文件的位置解析，转换成 `preset-file://` 引用。预设服务通过 [`file/resolve`](/api/runtime-events#file-resolve) 返回文件资源。在返回之前，服务会检查真实路径是否仍在预设目录内。
 
 ```mermaid
 flowchart TD
@@ -104,4 +104,4 @@ Agent 还会保存上一次渲染所使用的变量值。`assemblePrompt()` 在�
 `immutableWindow` 默认是 30 分钟。声明为稳定的变量在该窗口内发生变化时，提示词服务会记录警告。提供商究竟能保留多久的前缀缓存，取决于上游实现，可以通过[实际用量](./compaction#cache-ttl)估算。
 :::
 
-源码见[提示词服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/prompt/core/src/index.ts)、[预设目录](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/preset/core/src/catalog.ts)和[步骤规划](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/planner.ts)。
+源码见[提示词服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/prompt/core/src/index.ts)、[预设目录](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/preset/core/src/catalog.ts)和[步骤规划](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/loop/planner.ts)。

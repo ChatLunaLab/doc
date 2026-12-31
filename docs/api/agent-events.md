@@ -43,7 +43,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### agent/admit-files {#agent-admit-files}
 
@@ -59,7 +59,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### agent/before-ingest {#agent-before-ingest}
 
@@ -75,7 +75,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### chatluna/agent-input {#chatluna-agent-input}
 
@@ -90,7 +90,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ## 回合执行 {#turn}
 
@@ -107,7 +107,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/prompt-submit {#chatluna-prompt-submit}
 
@@ -122,7 +122,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### agent/prepare-turn {#agent-prepare-turn}
 
@@ -138,7 +138,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### agent/before-turn {#agent-before-turn}
 
@@ -154,7 +154,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### chatluna/agent-source {#chatluna-agent-source}
 
@@ -169,7 +169,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### agent/turn-context {#agent-turn-context}
 
@@ -189,7 +189,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### agent/before-step {#agent-before-step}
 
@@ -205,7 +205,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### agent/before-request {#agent-before-request}
 
@@ -221,7 +221,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### chatluna/agent-dispatch {#chatluna-agent-dispatch}
 
@@ -236,7 +236,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### agent/before-restart {#agent-before-restart}
 
@@ -252,7 +252,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### chatluna/agent-output {#chatluna-agent-output}
 
@@ -271,7 +271,7 @@ interface Events {
 - `tool-update`　`update` 含有 `toolCallId` 和[进度信息](./agent-runtime#tool-updates)。
 - `settled`　`outcome` 记录本次尝试的结束状态。要读取已提交的步骤，请监听 [`chatluna/agent-step`](#chatluna-agent-step)。
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### agent/before-commit {#agent-before-commit}
 
@@ -287,7 +287,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### chatluna/agent-step {#chatluna-agent-step}
 
@@ -302,7 +302,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/agent-stop {#chatluna-agent-stop}
 
@@ -323,7 +323,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### agent/after-turn {#agent-after-turn}
 
@@ -339,7 +339,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### chatluna/agent-turn {#chatluna-agent-turn}
 
@@ -358,7 +358,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ## 失败处理 {#failure}
 
@@ -380,7 +380,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### agent/step-failed {#agent-step-failed}
 
@@ -399,7 +399,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ### agent/turn-failed {#agent-turn-failed}
 
@@ -419,7 +419,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/hooks.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/hooks.ts)
 
 ## 实例状态 {#status}
 
@@ -436,7 +436,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/session-start {#chatluna-session-start}
 
@@ -451,7 +451,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/session-end {#chatluna-session-end}
 
@@ -466,7 +466,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`serial`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/agent-status {#chatluna-agent-status}
 
@@ -484,7 +484,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/agent-abort {#chatluna-agent-abort}
 
@@ -499,7 +499,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/agent-idle {#chatluna-agent-idle}
 
@@ -514,7 +514,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)
 
 ### chatluna/agent-close {#chatluna-agent-close}
 
@@ -529,4 +529,4 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/events.ts)
+**分发方式**　`emit`　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/events.ts)

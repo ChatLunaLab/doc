@@ -107,11 +107,7 @@ docker compose pull
 docker compose up -d
 ```
 
-镜像和数据卷中的插件可以分别更新。下面的命令会在容器中运行 ChatLuna 的[命令行启动器](./cli#updating-plugins)，更新当前实例的插件。
-
-```sh
-docker compose exec chatluna chatluna update --plugins
-```
+从 alpha.4 起，官方镜像在启动时会自动将已有实例迁移到新版模板，并保留自行安装的插件。有关自动迁移的条件和回滚方法，请参阅[更新实例](../ops/updates#docker)。
 
 ## 从源码构建镜像 {#build-from-source}
 

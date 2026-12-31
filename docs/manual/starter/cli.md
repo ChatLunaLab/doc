@@ -85,14 +85,14 @@ yarn chatluna list
 
 注意，前面创建的 `my-bot` 如果放在这个目录之外，就不会出现在列表里。你仍然可以回到 `my-bot` 目录，运行 `yarn chatluna start --dir .` 启动它。
 
-## 更新插件 {#updating-plugins}
+## 更新实例 {#updating-plugins}
 
-在实例目录中运行以下命令，可以先看一下哪些插件会被更新。
+升级到新版模板时，请使用新版启动器的 [`chatluna migrate`](../ops/updates#migrate) 命令。要更新实例里的插件，可以在项目目录中预览可用的更新。
 
 ```sh
 yarn chatluna update --dir . --plugins --dry-run
 ```
 
-确认版本后，去掉 `--dry-run` 再执行一次。启动器会先备份 `package.json` 和锁文件，再安装依赖并检查实例能否正常启动。如果更新后的实例启动失败，启动器会尝试回滚。
+确认版本后，去掉 `--dry-run` 再执行一次。如果有待迁移的配置或内置依赖，启动器会先提示你同步模板。
 
 关于更新和回滚的详细步骤，请参考[更新实例](../ops/updates#cli)。完整的命令列表见 [CLI 参考](/api/cli)。

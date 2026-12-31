@@ -52,7 +52,7 @@ export default defineEngine({
 
 `mountEngineSlot()` 在选用 `proofread` 的 Agent 上下文中调用 `apply`。多个 Agent 使用同一引擎时，各自独立注册 `proofread:instructions`。
 
-这个区别也适用于工具。内置的[编码引擎](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/engine/coding/src/index.ts)在自己的上下文上挂载编码工具和命令工具。这样就算两个引擎都使用相同的模型，它们提供给模型的工具也可以不同。
+这个区别也适用于工具。内置的[编码引擎](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/coding/src/index.ts)在自己的上下文上挂载编码工具和命令工具。这样就算两个引擎都使用相同的模型，它们提供给模型的工具也可以不同。
 
 ## 引擎作用域 {#scope}
 
@@ -68,9 +68,26 @@ flowchart TD
 
 每个扩展在自己的 `inject` 中声明依赖。依赖暂时不可用时，扩展等待服务就绪。即使扩展在引擎启动后才加载，它也可以在 `chatluna/engine-turn` 分发前拦截回合。移除扩展时，等待依赖的子插件也会卸载。
 
-预设发生变化时，运行时可以等到回合边界再更新相关注册，正在执行的工具仍然可以把结果交回原来的步骤。
+## 每轮对话使用的预设 {#turn-preset}
 
-在 `agent/prepare-turn` 阶段，挂载点会检查待切换的预设，必要时重新扫描预设文件。它会比较预设的 ID、类型、加载器、版本和状态，以及引擎扩展的版本。相关内容发生变化时，才卸载旧的子插件，按当前配置重新应用引擎和扩展。外层 Agent 仍然持有原来的会话日志。
+引擎用 [`PresetSlot`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/preset.ts) 分别保存请求的预设 ID 和当前生效的记录。调用 `switchPreset()` 只会更新请求值。挂载引擎和每次分发 `agent/prepare-turn` 时，才会按当前机器人组查找预设。
+
+```mermaid
+flowchart TD
+  A[准备回合] --> B[在当前机器人组的目录中查找预设]
+  B --> C{预设内容或引擎扩展有变化吗}
+  C -->|否| D[复用当前挂载]
+  C -->|是| E[检查预设类型和内容]
+  E -->|通过| F[挂载预设和引擎扩展]
+  E -->|拒绝| G[返回拒绝原因]
+  F --> H[提交生效的选择]
+  D --> I[开始执行回合]
+  H --> I
+```
+
+两个预设文件可能引用同一个片段。即使主文件的修订号没有变化，引入的片段发生变化时，解析后的数据也会改变。引擎因此比较记录的 ID、类型和解析结果，并检查扩展的版本。需要更新时，先卸载原来的子插件，再用 [`mountRecord()`](/api/presets#blocks) 挂载选中的记录。外层 Agent 继续持有原来的会话日志。
+
+只有新挂载就绪后，引擎才会提交生效的选择。回合中切换了预设 ID 时，`preset/selected` 标记和切换通知会一起写入日志。若只是修改了同一预设的内容，下一轮仍会采用新内容，但会跳过 [`chatluna/engine-preset`](/api/engine-events#chatluna-engine-preset) 事件。
 
 ## 预设兼容性 {#presets}
 
@@ -78,4 +95,4 @@ flowchart TD
 
 模板里的 `agent` 是通用对话引擎。启用相应扩展后，`coding` 和 [`character`](./character) 分别提供编码与伪装行为。还有一个隐藏的 `setup` 引擎，初始引导和 `/setup` 可以临时选用它。插件也可以继续注册新的引擎。
 
-阅读源码时可以先看[引擎的定义](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/types.ts)，再看[挂载与预设切换](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/mount.ts)和[预设匹配](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/alignment.ts)。
+阅读源码时可以先看[引擎的定义](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)，再看[挂载与预设切换](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/mount.ts)和[预设匹配](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/alignment.ts)。

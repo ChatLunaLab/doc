@@ -1,7 +1,7 @@
 # 代理服务 {#agents}
 
 :::info 参考
-`ctx.agents` 由 [`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/service.ts) 提供。
+`ctx.agents` 由 [`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/service.ts) 提供。
 
 - [步骤控制](/guide/extend/steps)
 - [代理事件](./agent-events)

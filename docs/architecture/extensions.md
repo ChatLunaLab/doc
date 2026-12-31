@@ -47,4 +47,4 @@ flowchart TD
 
 服务连接状态、工具可见范围、构型兼容性和名称冲突共同决定注册结果。已注册的工具仍可能由[延迟加载策略](./tools#discovery)推迟到模型主动检索时再提供。
 
-对应的实现见[技能服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/skill/skill/src/service.ts)、[技能读取与执行](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/skill/skill/src/tool.ts)、[MCP 连接](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/mcp/mcp/src/connections.ts)和[MCP 工具注册](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/mcp/mcp-tools/src/index.ts)。
+对应的实现见[技能服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/skill/skill/src/service.ts)、[技能读取与执行](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/skill/skill/src/tool.ts)、[MCP 连接](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/mcp/mcp/src/connections.ts)和[MCP 工具注册](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/mcp/mcp-tools/src/index.ts)。

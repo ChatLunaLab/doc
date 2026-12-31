@@ -1,31 +1,37 @@
 # 临时文件 {#files}
 
 :::info 参考
-`ctx.chatluna.storage` 由 [`@chatluna/storage-files`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/storage/files/src/service.ts) 提供。
+[`@chatluna/storage-files`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/storage/files/src/service.ts) 提供 `ctx.chatluna.storage` 服务。插件通过 `chatluna:storage` 声明依赖。
 
-- [附件导出接口](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/storage/files/src/export.ts)
+- [开发指南 · 临时文件](/guide/extend/files)
 - [文件引用事件](./runtime-events#files)
-- [临时文件](/guide/extend/files)
+- [文件下载接口](./http-plugins#files)
 :::
 
-临时文件服务按内容摘要去重。文件记录的 `id` 用于查询元数据，`name` 用于文件读取，`url` 是访问路径。
+## ctx.chatluna.storage.create() {#create}
 
-## ctx.chatluna.storage.createTempFile() {#create-temp-file}
-
-保存字节并返回 `TempFileInfo`。`expireHours` 的单位是小时，`mimeType` 指定媒体类型。相同内容的并发写入按摘要排队。
+保存字节、异步字节流或[暂存文件](#stage-stream)，返回一个 `StoredFile`。
 
 **类型**
 
 ```ts twoslash
-import type { TempFileInfo } from '@chatluna/storage-files'
+import type { StorageStreamSource, StoredFile } from '@chatluna/storage-files'
 interface ChatLunaStorageService {
 // ---cut---
-createTempFile(
-  buffer: Buffer,
-  filename: string,
-  options?: { expireHours?: number; mimeType?: string }
-): Promise<TempFileInfo>
-// ---cut-after---
+create(
+  source: Uint8Array | StorageStreamSource,
+  options: CreateOptions
+): Promise<StoredFile>
+
+// ---cut-start---
+}
+// ---cut-end---
+interface CreateOptions {
+  filename: string
+  mimeType?: string
+  expireHours?: number
+  maxBytes?: number
+  signal?: AbortSignal
 }
 ```
 
@@ -36,169 +42,147 @@ import type {} from '@chatluna/storage-files'
 import type { Context } from 'cordis'
 declare const ctx: Context
 // ---cut---
-const file = await ctx.chatluna.storage.createTempFile(
-  Buffer.from('报告正文'), 'report.txt',
-  { expireHours: 1, mimeType: 'text/plain' }
-)
-console.log(file.id, file.url)
-```
-
-## ctx.chatluna.storage.createTempFileFromStream() {#create-from-stream}
-
-从异步字节流创建临时文件。返回值与 [`createTempFile()`](#create-temp-file) 相同。读取的字节数超过 `maxBytes` 时抛出 `StorageFileTooLargeError`。
-
-**类型**
-
-```ts twoslash
-import type { TempFileInfo } from '@chatluna/storage-files'
-interface ChatLunaStorageService {
-// ---cut---
-createTempFileFromStream(
-  stream: AsyncIterable<Uint8Array>,
-  filename: string,
-  options?: {
-    expireHours?: number
-    mimeType?: string
-    maxBytes?: number
-    signal?: AbortSignal
-  }
-): Promise<TempFileInfo>
-// ---cut-after---
-}
-```
-
-## ctx.chatluna.storage.stageStream() {#stage-stream}
-
-将字节流写入暂存目录，供后续的 `ingestStream()` 或 [`ctx.chatluna.transform.storeStream()`](./transform#store-stream) 使用。适用于需要先检查整个请求，再决定是否保存附件的场景。
-
-**类型**
-
-```ts twoslash
-interface ChatLunaStorageService {
-// ---cut---
-stageStream(
-  stream: AsyncIterable<Uint8Array>,
-  options?: { maxBytes?: number; signal?: AbortSignal }
-): Promise<StageStreamOutcome>
-
-// ---cut-start---
-}
-// ---cut-end---
-type StageStreamOutcome =
-  | { ok: true; file: StagedFile }
-  | { ok: false; failure: 'too-large'; fileSize: number }
-
-interface StagedFile {
-  readonly size: number
-  discard(): Promise<void>
-}
-```
-
-暂存文件只能由创建它的服务实例消费一次。若决定放弃保存，调用 `file.discard()` 删除暂存文件。可以在 `finally` 中调用该方法，已消费或已丢弃的文件会被忽略。
-
-## ctx.chatluna.storage.ingestStream() {#ingest}
-
-读取字节、数据 URL、文件地址或字节流，识别媒体类型并保存临时文件。
-
-**类型**
-
-```ts twoslash
-import type { IngestBytesOptions, IngestDataOptions, IngestUrlOptions, StagedFile, TempFileInfo } from '@chatluna/storage-files'
-interface ChatLunaStorageService {
-// ---cut---
-ingestBytes(bytes: Uint8Array, options?: IngestBytesOptions): Promise<IngestOutcome>
-ingestDataUri(uri: string, options?: IngestDataOptions): Promise<IngestOutcome>
-ingestUrl(url: string, options?: IngestUrlOptions): Promise<IngestOutcome>
-ingestStream(source: StorageStreamSource, options?: IngestBytesOptions): Promise<IngestOutcome>
-
-// ---cut-start---
-}
-// ---cut-end---
-type StorageStreamSource = AsyncIterable<Uint8Array> | StagedFile
-type IngestOutcome =
-  | { readonly ok: true; readonly file: TempFileInfo; readonly mediaType: string; readonly size: number }
-  | { readonly ok: false; readonly failure: IngestFailure; readonly fileSize?: number }
-type IngestFailure = 'expired' | 'too-large' | 'failed' | 'no-address'
+const file = await ctx.chatluna.storage.create(Buffer.from('朔：新月'), {
+  filename: 'dictionary.txt',
+  mimeType: 'text/plain',
+  expireHours: 1
+})
+console.log(file.reference, file.url)
 ```
 
 **详细信息**
 
-- `mimeType` 在无法从文件内容识别类型时使用。`detectText` 允许将不含空字符的 UTF-8 文本识别为 `text/plain`。
-- `maxBytes` 以字节为单位。传入 `transform` 时，服务会读取完整内容，并在转换前后分别检查大小。
-- `ingestUrl()` 还接受 `attempts` 和 `timeout`，分别设置尝试次数和超时时间。超时时间以毫秒为单位。
+- `id` 标识存储记录。`name` 是存储服务分配的文件名，可能与传入的 `filename` 不同。
+- `reference` 是形如 `storage://<id>` 的文件引用，用于消息中的文件块。`url` 是形如 `/files/<name>` 的下载路径。
+- `size` 以字节为单位，`hash` 是内容的 SHA-256 摘要。`expireAt` 是以毫秒为单位的时间戳，默认保留 24 小时。
 
-**示例**
+相同内容会复用已有记录，过期时间取两次请求中较晚的一个。写入的数据超过 `maxBytes` 时，`create()` 会抛出 `StorageFileTooLargeError`。
+
+## ctx.chatluna.storage.resolve() {#resolve}
+
+按 `id` 或 `name` 查找文件。记录已过期、文件缺失或大小与记录不符时返回 `undefined`。
 
 ```ts twoslash
-import type {} from '@chatluna/storage-files'
-import type { Context } from 'cordis'
-declare const ctx: Context
+import type { StoredFile } from '@chatluna/storage-files'
+interface ChatLunaStorageService {
 // ---cut---
-const result = await ctx.chatluna.storage.ingestBytes(Buffer.from('朔'), {
-  filename: 'word.txt',
-  detectText: true
-})
-if (result.ok) console.log(result.file.id, result.mediaType)
+resolve(key: string): Promise<StoredFile | undefined>
+// ---cut-after---
+}
 ```
 
-## ctx.chatluna.storage.export() {#export}
+如果手头的是带有协议前缀的引用，可以使用 [`resolveFile()`](#resolve-file)。
 
-收集消息中的 `file` 块，包括 `envelope` 和 `tool-result` 的内容块。也可以直接从 `@chatluna/storage-files` 导入 `exportAttachments()`。
+## resolveFile() {#resolve-file}
 
-**类型**
+通过 [`file/resolve`](./runtime-events#file-resolve) 查找资源。参数可以是 `storage://`、`preset-file://` 或插件定义的引用。
 
 ```ts twoslash
-import type { ChatMessage } from '@chatluna/message'
-import type { AttachmentResolver, ExportedAttachment } from '@chatluna/storage-files'
+import type { Context } from 'cordis'
+import type { FileRef } from '@cordisjs/fs'
+declare namespace Files {
+// ---cut---
+function resolveFile(ctx: Context, reference: string): Promise<ResolvedFile | undefined>
+
+interface ResolvedFile {
+  readonly reference: string
+  readonly source: FileRef | Blob
+  readonly size: number
+  readonly filename?: string
+  readonly mediaType?: string
+  readonly hash?: string
+  readonly version?: string
+  readonly expireAt?: number
+  readonly mtimeMs?: number
+  read?(): Promise<Buffer>
+}
+// ---cut-after---
+}
+```
+
+`StoredFile` 继承了 `ResolvedFile`。取得资源后可以先检查大小，再选择读取方式。以下函数均从 `@chatluna/storage-files` 导入。
+
+```ts twoslash
+import type { ResolvedFile } from '@chatluna/storage-files'
+import type { FileData } from '@chatluna/message'
 import type { Context } from 'cordis'
 declare namespace Files {
 // ---cut---
-interface ChatLunaStorageService {
-  export(messages: readonly ChatMessage[], resolver?: AttachmentResolver): Promise<ExportedAttachments>
-}
-
-function exportAttachments(
-  ctx: Context,
-  messages: readonly ChatMessage[],
-  resolver?: AttachmentResolver
-): Promise<ExportedAttachments>
-
-interface ExportedAttachments {
-  readonly files: readonly ExportedAttachment[]
-  dispose(): Promise<void>
-}
+function fileStream(file: ResolvedFile): ReadableStream<Uint8Array>
+function fileBytes(file: ResolvedFile): Promise<Buffer>
+function filePath(file: ResolvedFile): string | undefined
+function readFileData(ctx: Context, data: FileData): Promise<Buffer | undefined>
 // ---cut-after---
 }
 ```
 
-对文件引用，优先复用本地路径。只能取得字节时，服务将内容写入临时目录。无法解析的引用会被跳过。可以用 `resolver.locateFile` 和 `resolver.resolveFile` 分别提供路径和字节。
+- `fileStream()` 返回 Web 可读流，适合将大文件分块传给下游。
+- `fileBytes()` 读取完整内容。如果资源提供了 `read()`，优先使用这个方法。
+- `filePath()` 只对本地文件返回路径。
+- `readFileData()` 接收文件块的 `data` 字段，读取内联数据或解析文件引用。对于文本和远程 URL，返回 `undefined`。按需下载远程附件请使用 [`media.resolve()`](./transform#media-resolve)。
 
-导出的文件可通过 `read()` 读取。具有本地路径的附件还可用 `stream()` 读取。远程 URL 只在调用 `read()` 时下载，直接调用 `stream()` 会抛出异常。使用完毕后需调用 `dispose()` 清理临时目录。参见[读取消息中的附件](/guide/extend/files#attachments)。
+## ctx.chatluna.storage.stageStream() {#stage-stream}
 
-## ctx.chatluna.storage.getTempFile() {#get-temp-file}
-
-按 ID 查询文件信息。`readFile()` 可用文件名或 ID 读取内容。记录不存在或已过期时，`getTempFile()` 返回 `null`。`localPath()` 无法取得路径时返回 `undefined`。
-
-**类型**
+将字节流写入暂存目录。适用于需要先检查完整请求，再决定是否提交附件的场景。
 
 ```ts twoslash
-import type { TempFileInfo } from '@chatluna/storage-files'
+import type { StageStreamOutcome } from '@chatluna/storage-files'
 interface ChatLunaStorageService {
 // ---cut---
-getTempFile(id: string): Promise<TempFileInfo | null>
-readFile(
-  name: string
-): Promise<{ buffer: Buffer; type: string | null } | null>
-localPath(id: string): Promise<string | undefined>
+stageStream(
+  source: AsyncIterable<Uint8Array>,
+  options?: { maxBytes?: number, signal?: AbortSignal }
+): Promise<StageStreamOutcome>
 // ---cut-after---
 }
 ```
+
+成功时 `result.ok` 为 `true`，`result.file` 可以交给 `create()` 或 `ingestStream()` 使用一次。放弃提交时，调用 `await result.file.discard()` 清理暂存文件。超出限制时，`result.ok` 为 `false`，`result.failure` 为 `'too-large'`，`result.fileSize` 表示当时已读到的字节数。
+
+## ctx.chatluna.storage.ingestStream() {#ingest}
+
+接收附件，识别媒体类型并保存文件。根据来源选择相应的方法。
+
+```ts twoslash
+import type {
+  IngestBytesOptions, IngestDataOptions, IngestUrlOptions,
+  IngestOutcome, StorageStreamSource
+} from '@chatluna/storage-files'
+interface ChatLunaStorageService {
+// ---cut---
+ingestStream(source: StorageStreamSource, options?: IngestBytesOptions): Promise<IngestOutcome>
+ingestBytes(bytes: Uint8Array, options?: IngestBytesOptions): Promise<IngestOutcome>
+ingestDataUri(uri: string, options?: IngestDataOptions): Promise<IngestOutcome>
+ingestUrl(url: string, options?: IngestUrlOptions): Promise<IngestOutcome>
+// ---cut-after---
+}
+```
+
+成功时，`ok` 为 `true`，结果包含 `file`、`mediaType` 和 `size`。失败时，可以根据 `failure` 区分 `'no-address'`、`'expired'`、`'too-large'` 和 `'failed'`。例如，`ingestStream()` 超出大小限制时会返回 `'too-large'`。
+
+默认情况下，`ingestStream()` 边接收边写入。传入 `transform` 时，服务会先读出完整内容，将其交给转换函数，再保存转换结果。
+
+## ctx.chatluna.storage.export() {#export}
+
+按消息中的出现顺序收集附件。也可以直接调用 `exportAttachments(ctx, messages)`。
+
+```ts twoslash
+import type { ChatMessage } from '@chatluna/message'
+import type { ExportedAttachments } from '@chatluna/storage-files'
+interface ChatLunaStorageService {
+// ---cut---
+export(messages: readonly ChatMessage[]): Promise<ExportedAttachments>
+// ---cut-after---
+}
+```
+
+`files` 中的每个附件都保留原来的 `block`。本地文件可以用 `path` 或 `stream()` 读取。远程 URL 会保留在 `url` 中，调用 `read()` 时才会下载。直接对只有远程地址的附件调用 `stream()` 会抛出错误。
+
+在 `finally` 中调用 `await attachments.dispose()`，清理导出时创建的临时文件。示例见[读取消息中的附件](/guide/extend/files#attachments)。
 
 ## ctx.chatluna.storage.missing() {#missing}
 
-批量查询缺失的 ID 和文件大小。大小映射以文件 ID 为键，单位为字节。
-
-**类型**
+按文件 ID 批量查询存储记录。`sizes()` 返回仍在有效期内的文件大小，`missing()` 返回没有有效记录的 ID。两个方法都只查数据库。
 
 ```ts twoslash
 interface ChatLunaStorageService {
@@ -209,16 +193,14 @@ sizes(ids: readonly string[]): Promise<ReadonlyMap<string, number>>
 }
 ```
 
-## ctx.chatluna.storage.deleteTempFile() {#delete-temp-file}
+## ctx.chatluna.storage.remove() {#remove}
 
-按 ID 删除临时文件。多个使用者可能引用同一份去重后的文件。
-
-**类型**
+按 `id` 或 `name` 删除文件。删除记录后触发 [`file/invalidate`](./runtime-events#file-invalidate)。找不到记录时返回 `false`。
 
 ```ts twoslash
 interface ChatLunaStorageService {
 // ---cut---
-deleteTempFile(id: string): Promise<boolean>
+remove(key: string): Promise<boolean>
 // ---cut-after---
 }
 ```

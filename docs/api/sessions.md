@@ -1,7 +1,7 @@
 # 会话存储服务 {#sessions}
 
 :::info 参考
-`ctx.sessions` 由 [`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/service.ts) 提供。
+`ctx.sessions` 由 [`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/session/core/src/service.ts) 提供。
 
 - [会话运行时](./conversation-runtime)
 - [持久化存储](/architecture/storage)
@@ -86,7 +86,7 @@ getLocal<T = unknown>(
 ## ctx.sessions.appendMark() {#append-mark}
 
 :::info 写入已关闭的会话
-本节的[三个写入方法](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/session/core/src/service.ts)可以在会话关闭时使用。已打开的会话仍然通过 [`session.mark()`](./session#mark) 或 `session.write()` 写入。
+本节的[三个写入方法](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/session/core/src/service.ts)可以在会话关闭时使用。已打开的会话仍然通过 [`session.mark()`](./session#mark) 或 `session.write()` 写入。
 :::
 
 向一份已存在且当前没有打开的会话日志追加标记。只读取日志头就可以确定新标记的序号，无需加载整段历史。

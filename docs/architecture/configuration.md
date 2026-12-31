@@ -60,4 +60,4 @@ sequenceDiagram
 
 加载器完成启动后，配置服务会记录一份可用快照。`std:timer` 可用时，成功修改主清单会安排在 5 秒后更新恢复点。连续保存会重新计时，内容和上一次可用快照相同时跳过写入。
 
-相关实现见[配置服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/runtime/config/src/service.ts)、[写入器](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/runtime/config/src/writer.ts)、[配置事务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/runtime/config/src/transaction.ts)和[凭据服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/runtime/credentials/src/index.ts)。
+相关实现见[配置服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/config/src/service.ts)、[写入器](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/config/src/writer.ts)、[配置事务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/config/src/transaction.ts)和[凭据服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/credentials/src/index.ts)。

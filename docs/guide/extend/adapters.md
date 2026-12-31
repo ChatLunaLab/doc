@@ -10,6 +10,8 @@ ChatLuna 的平台适配器基于 Satori。关于机器人、平台连接和事�
 
 平台适配器将平台消息转换成 `Session`，并将回复发回原来的频道。要为现有适配器补充语音格式或成员查询等功能，请参阅[平台能力](./platform-features)。
 
+要在用户安装插件后显示配置表单，请在包清单中[声明适配器](./platform-features#declaration)。
+
 ## 一个本地机器人 {#local-bot}
 
 先把网络连接放到一边。下面的机器人从 `receive()` 接收私聊消息，把回复写到终端。
@@ -21,7 +23,7 @@ import type {} from '@cordisjs/logger'
 import { Bot, h, type Fragment } from '@satorijs/core'
 import { Schema, type InferOutput } from '@chatluna/schema'
 
-const Config = Schema.object({
+export const Config = Schema.object({
   selfId: Schema.string().default('demo')
 })
 

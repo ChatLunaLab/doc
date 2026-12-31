@@ -1,16 +1,16 @@
 # 插件市场服务 {#market}
 
 :::info 参考
-[`@chatluna/market`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/market/core/src/service.ts) 合并各个来源的插件索引。插件可以通过 `ctx.chatluna.market` 查询包信息，通过 [`ctx.chatluna.installer`](./installer) 读取当前实例实际安装的版本。
+[`@chatluna/market`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/market/core/src/service.ts) 合并各个来源的插件索引。插件可以通过 `ctx.chatluna.market` 查询包信息，通过 [`ctx.chatluna.installer`](./installer) 读取当前实例实际安装的版本。
 
 - [指南 · 发布插件](/guide/develop/publish)
 - [手册 · 插件市场](/manual/usage/plugins)
-- [市场条目类型](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/market/core/src/types.ts)
+- [市场条目类型](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/market/core/src/types.ts)
 :::
 
 ## ctx.chatluna.market.snapshot() {#snapshot}
 
-同步返回当前索引。首次读取时会尝试从磁盘加载缓存。如果缓存过期，服务会在后台刷新。要等刷新完成后再读取，请先调用 [`refresh()`](#refresh)。
+异步读取当前索引。首次查询时会从磁盘加载缓存，并发查询共用这次读取。如果缓存过期，服务会在后台刷新。要等刷新完成后再读取，请先调用 [`refresh()`](#refresh)。
 
 **类型**
 
@@ -18,12 +18,13 @@
 import type { MarketCategory, MarketEntry, SourceState } from '@chatluna/market'
 interface Market {
 // ---cut---
-snapshot(): MarketSnapshot
+snapshot(): Promise<MarketSnapshot>
 
 // ---cut-start---
 }
 // ---cut-end---
 interface MarketSnapshot {
+  revision: number
   at: number
   loading: boolean
   objects: MarketEntry[]
@@ -32,9 +33,9 @@ interface MarketSnapshot {
 }
 ```
 
-`objects` 按包名合并各个来源的结果。每项的 `package.name` 是完整包名，`manifest` 中包含[服务声明](/guide/develop/dependencies#package-dependencies)、[适配平台](/guide/develop/publish#platforms)和[插件包成员](/guide/develop/bundles)。`sources` 列出每个来源的更新时间和最近的错误。
+`revision` 标识当前索引的版本。`objects` 按包名合并各个来源的结果。每项的 `package.name` 是完整包名，`manifest` 中包含[服务声明](/guide/develop/dependencies#package-dependencies)、[适配平台](/guide/develop/publish#platforms)和[插件包成员](/guide/develop/bundles)。`sources` 列出每个来源的更新时间和最近的错误。
 
-控制台会为索引结果计算[推荐顺序](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/market/webui/src/catalog.ts#L254)。搜索框为空时，`chatluna` 和 `@chatluna/*` 排在其他插件之后。输入关键词后，这些包也参与匹配，推荐分数再乘以 `0.2`。
+控制台会为索引结果计算[推荐顺序](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/market/webui/src/catalog.ts#L254)。搜索框为空时，`chatluna` 和 `@chatluna/*` 排在其他插件之后。输入关键词后，这些包也参与匹配，推荐分数再乘以 `0.2`。
 
 ## ctx.chatluna.market.entry() {#entry}
 
@@ -44,9 +45,9 @@ interface MarketSnapshot {
 import type { MarketEntry } from '@chatluna/market'
 interface Market {
 // ---cut---
-entry(name: string): MarketEntry | undefined
-entries(names: readonly string[]): Record<string, MarketEntry>
-serviceProviders(services: readonly string[]): MarketEntry[]
+entry(name: string): Promise<MarketEntry | undefined>
+entries(names: readonly string[]): Promise<Record<string, MarketEntry>>
+serviceProviders(services: readonly string[]): Promise<MarketEntry[]>
 // ---cut-after---
 }
 ```
@@ -60,7 +61,7 @@ import type {} from '@chatluna/market'
 import type { Context } from 'cordis'
 declare const ctx: Context
 // ---cut---
-const providers = ctx.chatluna.market.serviceProviders(['chatluna:greeter'])
+const providers = await ctx.chatluna.market.serviceProviders(['chatluna:greeter'])
 const names = providers.map(entry => entry.package.name)
 ```
 
@@ -93,7 +94,7 @@ changelog(name: string, version?: string): Promise<PackageChangelog>
 }
 ```
 
-[`versions`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/market/core/src/registry.ts) 会忽略标记为 `stub: true` 的版本和发布过程中用于占位的 `0.0.0-stage`。
+[`versions`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/market/core/src/registry.ts) 会忽略标记为 `stub: true` 的版本和发布过程中用于占位的 `0.0.0-stage`。
 
 `changelog()` 的 `entries` 是按版本整理的更新记录。如果作者只提供了外部链接，可以从 `url` 读取地址。Markdown 中没有可识别的版本标题时，`raw` 会保留原文。详细格式请参阅[发布更新日志](/guide/develop/publish#changelog)。
 

@@ -46,7 +46,7 @@
 - 添加模型配方　[`ctx.chatluna.providers.register()`](./providers#register)
 - 拦截模型请求　[`ctx.ai.use()`](./ai#use)
 - 读取发送前的请求参数　[`ai/before-dispatch`](./runtime-events#ai-before-dispatch)
-- 解析文件引用　[`ai/resolve-file`](./runtime-events#ai-resolve-file)
+- 解析文件引用　[`file/resolve`](./runtime-events#file-resolve)
 - 记录实际使用的密钥　[`provider/key-used`](./runtime-events#provider-key-used)
 
 ## 工具执行 {#tools}

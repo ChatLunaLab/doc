@@ -48,4 +48,4 @@ flowchart TD
 
 子任务的执行环境和身份从委派信息中解析。父级来源会记录在权限上下文里，后续工具仍按[当前调用主体](./permissions#principal)授权。
 
-源码见[子代理服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/service.ts)、[运行配置](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/types.ts)、[子代理创建](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/spawn.ts)和[外部后端](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/subagent/subagent/src/external.ts)。
+源码见[子代理服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/subagent/subagent/src/service.ts)、[运行配置](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/subagent/subagent/src/types.ts)、[子代理创建](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/subagent/subagent/src/spawn.ts)和[外部后端](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/subagent/subagent/src/external.ts)。

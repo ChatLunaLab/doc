@@ -34,6 +34,14 @@ turn.end()
 
 要核对系统提示词和历史消息，可以使用[模型请求重建](./reconstruction)。要查看提供商交换的请求和响应，可以按 Span ID 读取已保存的载荷。`chatluna_trace_spans` 和 `chatluna_trace_payloads` 分开存储，读取轨迹树时无需载入全部请求正文。
 
+### 定位一次调用 {#calls}
+
+同一回合的一个步骤可能有多次尝试。例如，第一次请求在输出前超时，切换到另一个模型后才生成了回复。两次调用的回合号和步骤号相同，但各自有独立的 `spanId`。
+
+- 请求绑定到模型时，[`ctx.ai.calls`](/api/ai#calls) 按 `spanId` 暂存调用摘要。并发请求可以分别结束，互相独立。
+- 提交完整回复或中断时的部分回复时，Agent 将对应的 `modelSpanId` 写入会话日志。
+- 从[用量明细](/manual/usage/usage#request-details)打开轨迹时，客户端用这个标识定位具体调用。较早的消息缺少 `modelSpanId` 时，可以按回合、步骤或输入消息 ID 查找。
+
 ## 统计用量 {#usage}
 
 ```mermaid
@@ -51,4 +59,6 @@ flowchart TD
 
 `chatluna_usage` 存储调用明细，`chatluna_usage_daily` 保存日汇总。未缓存输入、缓存读取、缓存写入、输出和推理等字段可用于分析费用。`costMicrousd` 以百万分之一美元计。统计时还需要区分输入估算和上游实际报告的数值，详见[用量统计](/manual/usage/usage)。
 
-源码见[Span](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/trace/core/src/span.ts)、[用量折叠](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/trace/core/src/tree.ts)、[请求记录](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/agent/core/src/loop/request.ts)和[计费插件](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/trace/trace-billing/src/index.ts)。
+计费服务按 `spanId` 串行写入同一次调用的用量和工具计数。明细和日汇总在同一事务中更新，提交后才分发 [`usage/recorded`](/api/plugin-events#usage-recorded)。历史查询跨越明细保留期时，服务会按可用范围选择数据源。依赖明细的筛选条件可能缩短查询区间，`partialFrom` 和 `partialTo` 标识实际可查询的边界。
+
+源码见[Span](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/trace/core/src/span.ts)、[用量折叠](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/trace/core/src/tree.ts)、[请求记录](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/loop/request.ts)和[计费插件](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/trace/trace-billing/src/index.ts)。

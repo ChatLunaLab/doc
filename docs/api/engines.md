@@ -11,7 +11,7 @@ ChatLuna 使用 Cordis 子插件为每个代理挂载执行引擎。关于插件
 
 一个引擎定义一类会话使用的配置、预设和执行钩子。引擎注册在实例上，挂载时为具体的 Agent 创建运行作用域。
 
-**服务**　`ctx.engines`　**来源**　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/service.ts)
+**服务**　`ctx.engines`　**来源**　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/service.ts)
 
 ## ctx.engines.register() {#register}
 
@@ -101,7 +101,7 @@ agentConfigOf(agent: Agent, engineId?: string | undefined): unknown
 
 ## ctx.engines.presetsFor() {#presets-for}
 
-`presetsFor()` 按引擎筛选兼容的预设。`presetOf()` 查询当前 Agent 使用的预设，`switchPreset()` 修改该实例的选择。
+`presetsFor(id)` 列出指定引擎支持的预设。`presetOf(agent)` 返回当前生效的预设 ID。要读取对应的预设记录，使用 [`agent.preset`](./agent#preset)。
 
 **类型**
 
@@ -116,6 +116,12 @@ switchPreset(agent: Agent, presetId: string | undefined): void
 // ---cut-after---
 }
 ```
+
+**详细信息**
+
+`switchPreset()` 为已挂载引擎的 Agent 指定下一轮要使用的预设。传入 `undefined` 时，引擎会改用默认预设。没有挂载引擎时，调用会直接返回。
+
+例如，当前回合正在使用 `proofread`。调用 `ctx.engines.switchPreset(agent, 'translate')` 后立即读取 `ctx.engines.presetOf(agent)`，结果仍是 `'proofread'`。直到[下一轮开始](/architecture/engine#turn-preset)，引擎才会检查并挂载新预设。要在切换成功后收到通知，可以监听 [`chatluna/engine-preset`](./engine-events#chatluna-engine-preset)。
 
 ## ctx.engines.mount() {#mount}
 

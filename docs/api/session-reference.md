@@ -3,8 +3,8 @@
 :::info 参考
 `@chatluna/session-reference` 提供跨会话查询和消息投递服务。插件可以用它访问调用者有权读取的会话。
 
-- [会话引用服务实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/session/session-reference/src/service.ts)
-- [同群历史访问规则](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/session/session-reference/src/service.ts#L394)
+- [会话引用服务实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/session/session-reference/src/service.ts)
+- [同群历史访问规则](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/session/session-reference/src/service.ts#L394)
 - [会话日志](./session)
 - [会话引用工具](/manual/usage/sessions)
 :::

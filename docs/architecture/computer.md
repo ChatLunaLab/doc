@@ -66,8 +66,8 @@ const key = session === undefined ? name : `${name}:${session}`
 
 启用 `computer-history` 后，受跟踪的文件操作会记录路径和修改前后的内容信息。执行撤销时，服务需要区分原始内容、工具写入后的内容和当前磁盘上的内容。
 
-网页聊天的「改动」面板订阅 `fsHistory.changes`。一条记录发生变化时，服务只刷新对应会话的订阅。展开某一项后，客户端才会请求带有上下文的差异。历史服务[从最新记录开始读取](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/fs-webui/src/history.ts)，默认最多返回最近 500 项改动。按工具调用 ID 或回合筛选时，返回该次调用或该回合中匹配的改动。
+网页聊天的「改动」面板订阅 `fsHistory.changes`。一条记录发生变化时，服务只刷新对应会话的订阅。展开某一项后，客户端才会请求带有上下文的差异。历史服务[从最新记录开始读取](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/fs-webui/src/history.ts)，默认最多返回最近 500 项改动。按工具调用 ID 或回合筛选时，返回该次调用或该回合中匹配的改动。
 
 [`/chatluna.undo`](/manual/usage/machines#undo) 默认撤销最近一次仍有改动的工具调用。历史服务通过 `fs/file-change` 和 `fs/undo` 标记筛选待还原的操作。同一路径被修改多次时，服务用最后一次写入后的摘要检查冲突，用最早一次修改前的内容还原文件。
 
-源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer/src/index.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer/src/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer-history/src/service.ts)。
+源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/index.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer-history/src/service.ts)。

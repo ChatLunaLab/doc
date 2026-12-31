@@ -46,7 +46,20 @@ CHATLUNA_NO_OPEN=1 chatluna start --dir .
 
 ## CHATLUNA_TELEMETRY_DISABLED {#telemetry}
 
-设置为 `1` 时，[匿名统计插件](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/telemetry/telemetry/src/service.ts)会停用统计上报。`CI=true` 时也会停用。这两个环境变量只影响当前进程，插件仍然保留控制台中保存的开关值。
+设置为 `1` 时，[匿名统计插件](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/telemetry/telemetry/src/service.ts)会停用统计上报。`CI=true` 时也会停用。这两个环境变量只影响当前进程，插件仍然保留控制台中保存的开关值。
+
+## CHATLUNA_AUTO_MIGRATE {#auto-migrate}
+
+官方 Docker 镜像默认在启动时检查已有实例的模板标记 `.template-stamp.json`。标记缺失或与镜像中的标记不同时，容器会执行 [`chatluna migrate`](./cli-maintenance#migrate)。设置为 `false` 可以关闭自动迁移。
+
+使用 Docker Compose 时，在 `compose.yml` 的服务定义中加入以下配置。请保留已有的其他环境变量。
+
+```yaml [compose.yml]
+services:
+  chatluna:
+    environment:
+      CHATLUNA_AUTO_MIGRATE: "false"
+```
 
 ## 镜像和桌面端 {#distribution}
 

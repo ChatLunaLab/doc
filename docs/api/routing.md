@@ -11,7 +11,7 @@
 
 路由服务根据消息的来源和内容匹配规则，再按命名空间合并配置。插件通常在 `apply` 中声明命名空间，在处理消息时读取生效值。
 
-**服务**　`ctx.chatluna.routing`　**来源**　[`@chatluna/routing`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/routing/core/src/service.ts)
+**服务**　`ctx.chatluna.routing`　**来源**　[`@chatluna/routing`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/routing/core/src/service.ts)
 
 ## ctx.chatluna.routing.define() {#define}
 

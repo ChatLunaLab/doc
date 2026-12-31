@@ -53,7 +53,7 @@ export function apply(ctx: Context) {
 
 `render.call` 可以根据参数生成标题。`render.result` 还可以接收第二个参数，也就是序列化后的返回值。`meta` 会随工具消息保存，供轨迹页使用。模型看不到这个字段。要改变模型读到的内容，可以返回 `content` 消息块。省略时，运行时会把 JSON 结果转成文本。
 
-如果工具返回一张图片，启用 `@chatluna/tool-image-compress` 后，插件会在工具执行成功时检查图片的尺寸和大小。需要压缩时，模型会收到缩放后的 JPEG。具体的限制见[媒体处理](/api/media#tool-image-compressor)。
+如果工具经常返回大图，可以在 `@chatluna/image` 的「工具图片压缩」中启用「压缩工具返回的图片」。这项设置默认关闭。启用后，插件会检查成功返回的图片，必要时将其缩放并转为 JPEG。详见[图片处理](/api/defaults#images)。
 
 ## 取消异步调用 {#cancellation}
 

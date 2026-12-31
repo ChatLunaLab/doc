@@ -3,26 +3,26 @@
 :::info 参考
 `@chatluna/runtime-watcher` 为插件提供本地文件监听。监听器的生命周期由 Cordis 管理。
 
-- [文件监听服务实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/runtime/runtime-watcher/src/service.ts)
+- [文件监听服务实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/runtime/runtime-watcher/src/service.ts)
 - [插件的生命周期](/guide/plugin/lifecycle#cleanup)
 - [开发时的自动重载](/guide/develop/debugging#reloading)
 :::
 
 ## ctx.chatluna.watcher.watch() {#watch}
 
-监听一个文件或目录。文件发生变化时调用 `listener`，返回的函数可以提前取消监听。
+监听指定路径下的文件变化。注册时立即返回一个 [`WatchSubscription`](#ready)，初始化完成后开始分发变更。
 
 **类型**
 
 ```ts twoslash
-import type { Disposable } from 'cordis'
+import type { WatchSubscription } from '@chatluna/runtime-watcher'
 interface WatcherService {
 // ---cut---
 watch(
   path: string,
-  options: WatchOptions | undefined,
+  options: WatchOptions,
   listener: (change: WatchChange) => void
-): Disposable
+): WatchSubscription
 
 // ---cut-start---
 }
@@ -57,11 +57,12 @@ export const inject = ['chatluna:watcher', 'std:fs', 'std:logger']
 export async function apply(ctx: Context) {
   const dir = resolveDataPath(ctx, undefined, 'dictionary')
   await ctx.std.fs.mkdir(dir, { recursive: true })
-  ctx.chatluna.watcher.watch(
+  const subscription = ctx.chatluna.watcher.watch(
     dir,
     { filter: path => path.endsWith('.json') },
     ({ path, kind }) => ctx.std.logger.info('%s %s', kind, path)
   )
+  await subscription.ready
 }
 ```
 
@@ -76,17 +77,18 @@ export async function apply(ctx: Context) {
 
 相同根路径、递归和轮询设置的注册会共用一个底层监听器。停用插件时，它注册的回调会自动移除。最后一个回调移除后，服务会关闭底层监听器。
 
-## ctx.chatluna.watcher.ready() {#ready}
-
-等待当前已挂载的监听器完成初始扫描，记录已有文件的版本。初始扫描找到的文件不会逐个触发 `add`。
+## WatchSubscription {#ready}
 
 ```ts twoslash
-interface WatcherService {
-// ---cut---
-ready(): Promise<void>
-// ---cut-after---
+interface WatchSubscription {
+  readonly ready: Promise<void>
+  dispose(): Promise<void>
 }
 ```
+
+`ready` 是当前订阅的就绪通知。初始扫描用已有文件建立版本记录，跳过这些文件的 `add` 通知。多个订阅可以共享扫描结果，每个订阅的 `filter` 和 `debounce` 分别生效。
+
+插件卸载时，Cordis 会自动取消订阅。要提前停止监听，可以调用 `await subscription.dispose()`。即使初始扫描还在进行，也可以取消订阅。工作区的 [`Machine.watch()`](./computer#watch) 返回同一种订阅对象。
 
 ## ctx.chatluna.watcher.ignore() {#ignore}
 
@@ -104,12 +106,12 @@ ignore(path: string, content?: Uint8Array | string): void
 
 ## fileRevisionOf() {#file-revision-of}
 
-可以从 [`@chatluna/runtime-watcher`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/runtime/runtime-watcher/src/service.ts#L51) 导入这个函数。它按流读取文件，返回内容的 SHA-256 十六进制摘要。读取失败时返回 `undefined`。
+可以从 [`@chatluna/runtime-watcher`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/runtime/runtime-watcher/src/revision.ts#L16) 导入这个函数。它按流读取文件，返回内容的 SHA-256 十六进制摘要。读取失败时返回 `undefined`。通过 `signal` 取消读取时，Promise 会被拒绝。
 
 ```ts twoslash
 declare namespace Watcher {
 // ---cut---
-function fileRevisionOf(file: string): Promise<string | undefined>
+function fileRevisionOf(file: string, signal?: AbortSignal): Promise<string | undefined>
 // ---cut-after---
 }
 ```

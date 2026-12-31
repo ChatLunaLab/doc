@@ -1,12 +1,39 @@
 # 包管理服务 {#installer}
 
 :::info 参考
-[`@chatluna/runtime-packages`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/runtime/packages/src/service.ts) 通过 `ctx.chatluna.installer` 管理当前实例的依赖。一个 npm 包可以包含多个插件入口，每个入口又可以在[插件树](/guide/develop/config#plugin-tree)中有多个实例。
+[`@chatluna/runtime-packages`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/packages/src/service.ts) 通过 `ctx.chatluna.installer` 管理当前实例的依赖。一个 npm 包可以包含多个插件入口，每个入口又可以在[插件树](/guide/develop/config#plugin-tree)中有多个实例。
 
 - [插件市场服务](./market)
 - [插件配置](./config)
-- [插件包实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/runtime/packages/src/bundles.ts)
+- [插件包实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/packages/src/bundles.ts)
 :::
+
+## ctx.chatluna.installer.snapshot() {#snapshot}
+
+取得一次扫描产生的包信息、依赖、服务和版本解析规则。`packages` 以安装名为键。使用 npm 别名安装时，`name` 是安装名，`packageName` 是包清单里声明的名称。
+
+```ts twoslash
+import type { PackageSnapshot } from '@chatluna/runtime-packages'
+interface Installer {
+// ---cut---
+snapshot(forced?: boolean): Promise<PackageSnapshot>
+// ---cut-after---
+}
+```
+
+**示例**
+
+```ts twoslash
+import type {} from '@chatluna/runtime-packages'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+const snapshot = await ctx.chatluna.installer.snapshot()
+const pkg = snapshot.packages.get('chatluna-plugin-hello')
+console.log(pkg?.version, pkg?.chatluna)
+```
+
+连续读取时，服务会复用同一次扫描结果。安装完成或手动调用 `snapshot(true)` 后，服务会发布新的 [`packages/change`](./runtime-events#packages-change) 事件。可以用 `generation` 区分前后两份快照。
 
 ## ctx.chatluna.installer.dependencies() {#dependencies}
 
@@ -19,7 +46,6 @@ import type { Dependency, InstalledPackage } from '@chatluna/runtime-packages'
 interface Installer {
 // ---cut---
 dependencies(forced?: boolean): Promise<Record<string, Dependency>>
-manifest(name: string): Promise<Record<string, unknown> | undefined>
 installed(): Promise<InstalledPackage[]>
 // ---cut-after---
 }
@@ -36,7 +62,22 @@ const deps = await ctx.chatluna.installer.dependencies()
 const version = deps['@chatluna/skill']?.resolved
 ```
 
-并发读取会共用同一次扫描。在实例目录中手动安装了依赖后，可以用 `dependencies(true)` 重新扫描。`installed()` 还会列出 `node_modules` 中能解析到的其他包，包括本地工作区的插件。`manifest()` 返回已安装包的 `package.json` 内容，找不到时返回 `undefined`。
+并发读取会共用同一次扫描。在实例目录中手动安装了依赖后，可以用 `dependencies(true)` 重新扫描。`installed()` 还会列出 `node_modules` 中能解析到的其他包，包括本地工作区的插件。需要读取某个包的声明时，使用 [`snapshot()`](#snapshot) 的 `packages.get(name)`。
+
+## ctx.chatluna.installer.ensure() {#ensure}
+
+确保实例可以使用指定的包。对同一个包的并发请求会在安装队列里重新检查当前状态。
+
+```ts twoslash
+import type { EnsureOptions, InstallResult } from '@chatluna/runtime-packages'
+interface Installer {
+// ---cut---
+ensure(name: string, options?: EnsureOptions): Promise<InstallResult & { added: boolean }>
+// ---cut-after---
+}
+```
+
+`options.intent` 默认为 `'direct'`，要求包是实例的直接依赖。如果只要能加载模块即可，传入 `'loadable'`，此时传递依赖也可以满足要求。只有这次操作新增了直接依赖时，`added` 才为 `true`。
 
 ## ctx.chatluna.installer.install() {#install}
 
@@ -76,6 +117,8 @@ installAndEnable(
 }
 ```
 
+单独安装带有有效提供商或平台声明的包时，[`packages/before-mount`](./runtime-events#packages-before-mount) 会将创建实例的工作交给相应的配置页。
+
 `options.by` 记录操作者。`mount` 指定要添加到插件树的包名，省略时默认处理这次安装的所有包。可以用 `parent(name)` 为每个新条目选择父分组，返回 `null` 时放在根节点。
 
 ## ctx.chatluna.installer.dependents() {#dependents}
@@ -106,7 +149,7 @@ import type { MarketEntry } from '@chatluna/market'
 import type { BundleInstallOptions, BundleInstallResult, BundleListFilter, BundleUninstallResult, BundleView } from '@chatluna/runtime-packages'
 interface BundleManager {
 // ---cut---
-catalog(): MarketEntry[]
+catalog(): Promise<MarketEntry[]>
 list(filter?: BundleListFilter): Promise<BundleView[]>
 detail(name: string): Promise<BundleView | undefined>
 install(name: string, options: BundleInstallOptions): Promise<BundleInstallResult>

@@ -1,7 +1,7 @@
 # 执行环境 {#computer}
 
 :::info 参考
-`ctx.chatluna.computer` 由 [`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer/src/index.ts) 提供。
+`ctx.chatluna.computer` 由 [`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/index.ts) 提供。
 
 - [执行环境](/architecture/computer)
 :::
@@ -125,6 +125,21 @@ contains(machine: Machine, path: string): Promise<boolean>
 }
 ```
 
+## Machine.watch() {#watch}
+
+监听机器上的文件变化。这是可选方法。使用本机执行环境时，需要加载[文件监听服务](./watcher)。
+
+```ts twoslash
+import type { WatchListener, WatchSubscription } from '@chatluna/runtime-watcher'
+interface Machine {
+// ---cut---
+watch?(path: string, listener: WatchListener): WatchSubscription | undefined
+// ---cut-after---
+}
+```
+
+通过 `machine.watch?.(path, listener)` 发起订阅。取得订阅后，用 `await subscription.ready` 等待初始化，`await subscription.dispose()` 提前取消监听。
+
 ## ctx.chatluna.computer.readFile() {#read-file}
 
 读取文件并转换成模型可用的内容。`maxBytes` 限制图片、音频和视频的大小，`maxTextBytes` 单独限制文本，默认 8 MiB。
@@ -238,7 +253,7 @@ close(name: string, session?: string): Promise<void>
 
 ## ctx.chatluna.fs_history.undo() {#undo}
 
-由 [`@chatluna/computer-history`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer-history/src/service.ts) 提供。使用 `callId` 限定一次工具调用，或用 `turn` 指定回合。`lastUndoableCallId()` 返回最近仍有可撤销改动的调用 ID。
+由 [`@chatluna/computer-history`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer-history/src/service.ts) 提供。使用 `callId` 限定一次工具调用，或用 `turn` 指定回合。`lastUndoableCallId()` 返回最近仍有可撤销改动的调用 ID。
 
 ```ts twoslash
 import type { Agent } from '@chatluna/agent'

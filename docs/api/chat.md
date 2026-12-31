@@ -11,7 +11,7 @@
 
 `ctx.chat` 按会话调度输入，并将回复投递到指定路由。本页的 `Session` 指[平台事件对象](./platform-session)。
 
-**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/service.ts)
+**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/service.ts)
 
 ## ctx.chat.receive() {#receive}
 
@@ -206,7 +206,7 @@ fork(
 
 `reset()` 在同一个会话中串行执行。传入 `{ clean: true }` 时，新日志会记录切换时间，之后补齐平台历史时会跳过这个时间点以前的消息。切换完成后会触发 [`chat/reset`](./chat-events#chat-reset)。
 
-[`options.reason`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts#L496) 可以是 `'manual'` 或 `'idle'`，默认为 `'manual'`。要配置自动切换，请设置 [`chat.session.idleReset`](./defaults#chat-session)。
+[`options.reason`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts#L492) 可以是 `'manual'` 或 `'idle'`，默认为 `'manual'`。要配置自动切换，请设置 [`chat.session.idleReset`](./defaults#chat-session)。
 
 **示例**
 

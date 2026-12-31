@@ -1,7 +1,7 @@
 # 定时任务 {#schedule}
 
 :::info 参考
-`ctx.chatluna.schedule` 由 [`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/schedule/schedule/src/service.ts) 提供。
+`ctx.chatluna.schedule` 由 [`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/service.ts) 提供。
 
 - [定时调度](/architecture/tasks)
 :::

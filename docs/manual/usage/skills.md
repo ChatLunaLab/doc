@@ -63,6 +63,15 @@ meeting-notes/
 
 ## 限制技能的使用范围 {#scope}
 
+有些技能只适用于特定平台。例如，网页聊天会预加载 `intelligent-ui`，让模型知道如何编写[交互式回复](./chat#interactive-replies)。在群聊中，模型可以省去这部分说明。
+
+编写自己的技能时，可以在 `SKILL.md` 顶部的 YAML 中加入以下两个字段，让它只在网页聊天中预加载。
+
+```yaml
+chatPlatforms: [web]
+preload: true
+```
+
 在「对话设置 → 能力 → 技能」中，可以为某个群或私聊禁用指定技能。技能里提到的[工具](./tools)仍然遵守这个会话的权限设置。
 
 手动管理文件时，放在 `data/chatluna/skills/` 下的技能可供多个工作区使用。只在某个项目中使用的技能，可以放到该工作区的 `.chatluna/skills/own/` 下。两处有同名技能时，优先使用工作区里的版本。

@@ -16,13 +16,138 @@ ChatLuna 的各个包独立发布。举例来说，`chatluna@2.0.0-alpha.2` 的�
 
 如果旧项目还在引用 `vendor/` 下的压缩包，可以把自己编写的插件复制到[新项目](./setup)的 `external/` 目录中。将插件 `package.json` 中指向这些压缩包的依赖改成对应的 npm 版本，再运行 `yarn install`。
 
+## 升级到 alpha.4 {#alpha-4}
+
+[v2.0.0-alpha.4](/releases/v2.0.0-alpha.4.md) 的启动器可以[迁移已有实例](/manual/ops/updates#migrate)。如果你的插件直接调用了下列接口，还需要修改插件源码。
+
+### 等待文件监听就绪 {#watch-subscription}
+
+[`watch()`](/api/watcher#watch) 现在返回一个订阅对象。以前在注册完所有监听器之后调用 `watcher.ready()` 的地方，改为等待相应订阅的 `ready` 属性。
+
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/runtime-watcher'
+declare const ctx: Context
+declare const directory: string
+declare function reload(path: string): void
+// ---cut---
+const subscription = ctx.chatluna.watcher.watch(directory, {}, change => {
+  reload(change.path)
+})
+await subscription.ready
+```
+
+初始化完成时，服务已经记录了目录中已有文件的版本。只有依赖这个结果的代码才需要等待。插件卸载时订阅会自动释放。原先手动调用 `stop()` 的地方改用 `await subscription.dispose()`。[`Machine.watch()`](/api/computer#watch) 也采用这个接口，但执行环境可能没有提供监听能力。
+
+### 读写临时文件 {#file-storage}
+
+[`storage.create()`](/api/files#create) 合并了原来的 `createTempFile()` 和 `createTempFileFromStream()`。文件名现在放在第二个参数的 `filename` 字段中。取回文件时，先调用 `resolve()`，再选择读取字节或打开流。
+
+```ts twoslash
+import type { Context } from 'cordis'
+declare const ctx: Context
+declare const bytes: Uint8Array
+// ---cut---
+import { fileStream } from '@chatluna/storage-files'
+
+const storage = ctx.chatluna.storage
+const file = await storage.create(bytes, { filename: 'dictionary.json' })
+const stored = await storage.resolve(file.id)
+if (stored) {
+  const stream = fileStream(stored)
+  // 将 stream 交给需要读取词典的代码
+}
+```
+
+找不到文件时，`resolve()` 返回 `undefined`。删除文件使用 `await storage.remove(file.id)`。原来的 `storage://` 引用仍然有效。
+
+如果插件提供自己的文件协议，原来的 `ai/resolve-file` 和 `ai/locate-file` 合并为 [`file/resolve`](/api/runtime-events#file-resolve)。要将已有的 `Buffer` 包装成资源，可以用 `blobFile(reference, bytes, mediaType)`。内容变化时触发 `file/invalidate`。完整示例见[解析文件引用](../extend/files#resolving-references)。
+
+### 转换附件 {#media}
+
+对于要写入消息的附件，原先调用 `transform.storeBytes()`、`storeStream()` 或 `download()` 的地方，改用 [`transform.media.ingest()`](/api/transform#media-ingest)。已有的文件块可以交给 `media.resolve()`。两个方法都返回 `MediaResult`，其中的 `block` 可以写入消息，`status` 为 `'stored'` 时还可以直接读取 `file`。
+
+- 读取内联数据或文件引用时，用 `readFileData(ctx, block.data)` 代替 `transform.readFileBytes()`。
+- 处理语音时，用 [`transform.media.voice`](/api/media#voice-for-model) 的 `toModel()` 和 `toPlatform()` 代替 `voiceForModel()` 和 `transcodeVoice()`。
+- 原来用 `replaceBlock()` 覆盖出站转换的插件，改用 [`block(type, handler, priority)`](../extend/messages#transform)。将优先级设为正数，就可以先于内置处理函数运行。返回 `undefined` 让后面的处理函数继续转换。
+
+### 处理图片 {#image-encoder}
+
+`@chatluna/image-preview`、`@chatluna/image-describe` 和 `@chatluna/tool-image-compress` 已合并为 `@chatluna/image`。如果你只需要压缩工具返回的图片，启用[工具图片压缩](/api/defaults#images)即可。
+
+如果你的插件直接使用 `ToolImageCompressor`，请将依赖改为 `@chatluna/image`，并在插件加载时创建一个 [`ImageEncoder`](/api/media#image-encoder)。下面的函数返回一个可重复使用的编码函数。
+
+```ts twoslash
+import type { Context } from 'cordis'
+import { ImageEncoder } from '@chatluna/image'
+
+export function createPreviewer(ctx: Context) {
+  const encoder = new ImageEncoder()
+  ctx.effect(() => () => encoder.close())
+
+  return (image: Uint8Array) => encoder.encode(image, {
+    mode: 'tool',
+    maxSide: 1024,
+    quality: 80,
+    minBytes: 200 * 1024
+  })
+}
+```
+
+检查返回值的 `type`。`'jpeg'` 表示使用 `bytes` 中的新图片，`'original'` 表示沿用输入，`'unreadable'` 表示图片无法解码。
+
+### 读取提供商和账号 {#templates}
+
+控制台的 `providers` 和 `adapters` 都包含 `templates` 和 `instances`。添加时显示可用模板，编辑时从已配置的实例中选择。打开表单后，再分别订阅 `providers.config` 或 `adapters.config`。
+
+服务端读取[提供商模板](/api/providers#recipes)时，`recipes()` 返回 `ProviderTemplate[]` 的只读视图。只有需要配置构型时才调用 `resolve()`。
+
+```ts twoslash
+import type {} from '@chatluna/provider-registry'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+const providers = ctx.chatluna.providers
+const template = providers.recipes().find(item => item.id === 'club-ai')
+if (template) {
+  const recipe = await providers.resolve(template)
+  console.log(recipe.config)
+}
+```
+
+[平台适配器](/api/adapters#states)用 `{ adapterId }` 指定模板，用 `{ entryId }` 指定账号。`state()` 和 `states()` 现在都返回 Promise。只读列表时使用 `catalog()`。启停账号使用 `setEnabled(ref, enabled, by)`。查询、验证或取消扫码时，传入的是[本次扫码的 `attemptId`](/api/adapters#login)。
+
+### 查询已安装的包 {#package-snapshot}
+
+用 [`installer.snapshot()`](/api/installer#snapshot) 读取包声明，替换原来的 `installer.manifest(name)`。插件市场的 `snapshot()`、`entry()`、`entries()`、`serviceProviders()` 和插件包的 `bundles.catalog()` 也改为异步查询。
+
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/runtime-packages'
+declare const ctx: Context
+// ---cut---
+const { packages } = await ctx.chatluna.installer.snapshot()
+const declaration = packages.get('chatluna-plugin-hello')?.chatluna
+```
+
+### 访问代理 {#agent}
+
+- 用 `agent.session` 替换 `agent.log`。原先传给 `agent.abort()` 的 `pending: 'record'` 改为 [`pending: 'admit'`](/api/agent#abort)。
+- 需要取得本轮实际使用的预设时，读取 [`agent.preset`](/api/agent#preset)。`agent.options.presetId` 记录创建代理时的选项。
+- 浏览器插件从 [`@chatluna/agent/capabilities`](/api/agent-runtime#capabilities) 导入 `RuntimeCapabilities` 和 `LOOP_RUNTIME_CAPABILITIES`。
+- 跟踪正在执行的模型调用时，改为监听 [`ai/calls-change`](/api/runtime-events#ai-calls-change)，通过 `ctx.ai.calls` 查询调用记录。
+
+### 在回复中显示组件 {#interactive-replies}
+
+如果预设或技能要求模型调用 `show_widget`，请改为让它在回复中生成 [`ui` 代码块](/api/chat-ui#markup)。旧的 HTML 组件接口和 `chat/widget-present` 事件已经移除。仪表盘上的[小组件](../extend/slots#widgets)仍使用 `ctx.slots.widget()` 注册。
+
 ## 升级到 alpha.3 {#development}
 
 [v2.0.0-alpha.3](/releases/v2.0.0-alpha.3.md) 将 Cordis 升级到了 4.0.0-rc.16。首次启动时，启动器会自动迁移实例清单中的 `inject`、`isolate` 和 `intercept`。插件作者还需要更新依赖声明和访问服务的代码。
 
 ### 更新依赖 {#dependencies}
 
-在插件的 `package.json` 中声明[兼容的版本](./publish#peer-dependencies)。下面是新版启动器生成的声明。
+在插件的 `package.json` 中声明[兼容的版本](./publish#peer-dependencies)。下面是 alpha.3 启动器生成的声明。
 
 ```json [package.json]
 {
@@ -109,30 +234,7 @@ const formats = discovery.formats('campus', 'writer')
 
 ### 工具图片压缩 {#tool-images}
 
-从 `alpha.3` 起，同步函数 `compressToolImage()` 移到了 [`@chatluna/tool-image-compress/compress`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/transform/tool-image-compress/src/compress.ts)。它会在调用它的进程中执行图片编码。
-
-如果插件运行在 ChatLuna 的主进程里，可以使用[`ToolImageCompressor`](/api/media#tool-image-compressor)，将编码交给子进程。下面的函数在插件加载时创建一个压缩器，返回一个可以多次调用的函数。
-
-```ts twoslash
-import type { Context } from 'cordis'
-import { ToolImageCompressor } from '@chatluna/tool-image-compress'
-
-export function createPreviewer(ctx: Context) {
-  const compressor = new ToolImageCompressor()
-  ctx.effect(() => () => compressor.close())
-
-  return async (image: Uint8Array) => {
-    const preview = await compressor.compress(image, {
-      maxSide: 1024,
-      quality: 80,
-      minBytes: 200 * 1024
-    })
-    return preview?.bytes ?? image
-  }
-}
-```
-
-将 `@chatluna/tool-image-compress` 加入插件的依赖，在 `apply()` 里调用一次 `createPreviewer(ctx)`。如果图片已经足够小，`compress()` 会返回 `undefined`，这里直接使用原图。
+在 alpha.3 中，同步函数 `compressToolImage()` 移到了 [`@chatluna/tool-image-compress/compress`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/transform/tool-image-compress/src/compress.ts)。升级到 alpha.4 时，请直接使用[图片处理插件](#image-encoder)。
 
 ### 监听会话重置 {#session-reset}
 
@@ -170,7 +272,7 @@ export function apply(ctx: Context) {
 
 认证失败时，`authenticate()` 会抛出错误。`handler()` 将错误转换为 HTTP 响应，后面的依赖查询也就不会执行了。使用默认配置时，如果没有带上凭据，请求会得到 `401`。如果路由已经由 [`protect()`](/api/server#protect) 保护，认证会在进入处理函数之前完成。
 
-[包管理服务](/api/installer#dependencies)中的 `dependencies()`、`installed()` 和 `manifest()` 现在都返回 Promise。例如，要取得已安装的包的数量，可以这样写。
+[包管理服务](/api/installer#dependencies)中的 `dependencies()` 和 `installed()` 从这个版本起返回 Promise。读取单个包的声明时，alpha.4 使用[安装快照](#package-snapshot)。例如，要取得已安装的包的数量，可以这样写。
 
 ```ts twoslash
 import type {} from '@chatluna/runtime-packages'

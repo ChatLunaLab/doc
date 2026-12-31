@@ -31,6 +31,8 @@ curl -N -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 
 连接建立后首先收到 `snapshot`。快照包含 `sessionId`、`streamEpoch`、`attempt`、`turn` 和 `startedAt`。当前没有进行中的请求时，`attempt` 可以为 `null`。
 
+`attempt.parts` 保存这次尝试已经生成的内容块，`attempt.toolUpdates` 保存最近 128 个工具调用各自的最新进度。每次尝试最多保留 256 个内容块，增量文本合计上限为 1,048,576 个 UTF-16 码元。超出任一上限后，`attempt.truncated` 为 `true`，快照会清空内容块和工具进度。此时请从[事件流](#events)读取最终写入的消息。
+
 `agent/assistant-stream` 携带生成中的内容。`attemptId` 标识请求尝试，`revision` 描述对应实时状态的版本。发生背压时客户端可能收到 `lagged`，此时应重新获取快照。
 
 `agent/tool-update` 携带工具的实时状态。客户端用 `attemptId` 找到生成中的回复，再按 `update.toolCallId` 合并同一次调用的标题、状态、输入和输出。`status` 可以是 `pending`、`running`、`done` 或 `error`。工具的最终结果从持久化事件流读取。

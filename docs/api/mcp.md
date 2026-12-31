@@ -1,7 +1,7 @@
 # MCP 客户端 {#mcp}
 
 :::info 参考
-`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/mcp/mcp/src/index.ts) 提供。
+`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/mcp/mcp/src/index.ts) 提供。
 
 - [MCP](/manual/usage/mcp)
 :::

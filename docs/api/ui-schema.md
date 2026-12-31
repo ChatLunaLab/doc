@@ -1,7 +1,7 @@
 # 动态构型 {#ui-schema}
 
 :::info 参考
-[`@chatluna/ui-schema-registry`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/schema-registry/src/index.ts) 提供 `ctx.chatluna.schemas`。它允许插件在运行时提供选项列表，或将配置的一部分添加到控制台已有的设置面板。
+[`@chatluna/ui-schema-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/schema-registry/src/index.ts) 提供 `ctx.chatluna.schemas`。它允许插件在运行时提供选项列表，或将配置的一部分添加到控制台已有的设置面板。
 
 - [指南 · 配置构型](/guide/plugin/schema)
 - [表单元数据](./schema#form)
@@ -59,7 +59,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-`role('dynamic', { name })` 选择表单控件。这里声明的字段仍然是字符串。内置的工作区插件已经注册了 `machine` 和 `machines` 两个名称。如果只需要现成的单选或多选列表，可以直接[复用它们](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/computer/computer/src/routing.ts)。
+`role('dynamic', { name })` 选择表单控件。这里声明的字段仍然是字符串。内置的工作区插件已经注册了 `machine` 和 `machines` 两个名称。如果只需要现成的单选或多选列表，可以直接[复用它们](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/routing.ts)。
 
 同名构型以最后注册的定义为准。撤销这次注册后，之前的定义重新生效。
 
@@ -146,7 +146,7 @@ ctx.chatluna.schemas.section({
 
 ## ctx.chatluna.panel.registerTab() {#register-tab}
 
-[`@chatluna/ui-panel-registry`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/ui/ui-panel-registry/src/index.ts) 提供 `ctx.chatluna.panel`，按作用域将配置区块组合到同一个标签页。注册新标签页时，请在插件中注入这个服务。客户端可以通过 `panel.sections` 列出面板，再用 `panel.section` 按 ID 读取表单。要在「对话设置」中增加一个可按群配置的标签页，请用 [`ctx.chatluna.routing.tab()`](/guide/extend/routing-views#tabs)。
+[`@chatluna/ui-panel-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/ui/ui-panel-registry/src/index.ts) 提供 `ctx.chatluna.panel`，按作用域将配置区块组合到同一个标签页。注册新标签页时，请在插件中注入这个服务。客户端可以通过 `panel.sections` 列出面板，再用 `panel.section` 按 ID 读取表单。要在「对话设置」中增加一个可按群配置的标签页，请用 [`ctx.chatluna.routing.tab()`](/guide/extend/routing-views#tabs)。
 
 ```ts twoslash
 import type { PanelTab } from '@chatluna/ui-panel-registry'
@@ -183,4 +183,4 @@ ctx.effect(() => ctx.chatluna.panel.registerTab({
 }))
 ```
 
-将上一个例子的 `scope` 改为 `'club.settings'` 后，这个区块就属于新标签页了。面板通过 `plugin` 查找实际的配置条目。找不到对应条目时，该区块只读。启用凭据服务时，保存前会对有配置构型的条目[校验完整配置](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/ui/ui-panel-registry/src/data.ts)，再通过 [`changeMany()`](./config#change) 一次提交修改。
+将上一个例子的 `scope` 改为 `'club.settings'` 后，这个区块就属于新标签页了。面板通过 `plugin` 查找实际的配置条目。找不到对应条目时，该区块只读。启用凭据服务时，保存前会对有配置构型的条目[校验完整配置](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/ui/ui-panel-registry/src/data.ts)，再通过 [`changeMany()`](./config#change) 一次提交修改。

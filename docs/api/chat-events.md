@@ -38,7 +38,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/runtime/session.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/runtime/session.ts)
 
 ### chat/channel-close {#chat-channel-close}
 
@@ -53,7 +53,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/runtime/session.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/runtime/session.ts)
 
 ### chat/conversation-deleted {#chat-conversation-deleted}
 
@@ -70,7 +70,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/service.ts)
+**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/service.ts)
 
 ## 消息接收 {#receive}
 
@@ -87,7 +87,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/satori`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/core/satori/src/capabilities.ts)
+**分发方式**　`emit`　[`@chatluna/satori`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/core/satori/src/capabilities.ts)
 
 ### satori/normalize-request {#satori-normalize-request}
 
@@ -103,7 +103,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/satori`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/core/satori/src/capabilities.ts)
+**分发方式**　`emit`　[`@chatluna/satori`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/core/satori/src/capabilities.ts)
 
 ### chat/resolve-conversation-key {#chat-resolve-conversation-key}
 
@@ -120,7 +120,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/can-speak {#chat-can-speak}
 
@@ -138,7 +138,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/plugins/runtime/inbound.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/runtime/inbound.ts)
 
 ### chat/before-receive {#chat-before-receive}
 
@@ -157,7 +157,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/normalize {#chat-normalize}
 
@@ -177,7 +177,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/sanitize-elements {#chat-sanitize-elements}
 
@@ -192,7 +192,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-observe {#chat-before-observe}
 
@@ -211,7 +211,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-queue {#chat-before-queue}
 
@@ -231,7 +231,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ## 输入调度 {#queue}
 
@@ -253,7 +253,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-burst-close {#chat-before-burst-close}
 
@@ -274,7 +274,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-decide {#chat-before-decide}
 
@@ -295,7 +295,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-ignore {#chat-before-ignore}
 
@@ -314,7 +314,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-open {#chat-before-open}
 
@@ -333,7 +333,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-input {#chat-before-input}
 
@@ -349,7 +349,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-wake {#chat-before-wake}
 
@@ -367,7 +367,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/receive {#chat-receive}
 
@@ -387,7 +387,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/wake {#chat-wake}
 
@@ -402,7 +402,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/describe-wake {#chat-describe-wake}
 
@@ -418,7 +418,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/update-pending {#chat-update-pending}
 
@@ -434,7 +434,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/settle {#chat-settle}
 
@@ -449,7 +449,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/discard-pending {#chat-discard-pending}
 
@@ -468,7 +468,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`parallel`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/reset {#chat-reset}
 
@@ -485,7 +485,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ## 消息观察 {#observation}
 
@@ -502,7 +502,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/observer/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/observer/src/service.ts)
 
 ### chatluna/observed {#chatluna-observed}
 
@@ -517,7 +517,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/observer/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/observer/src/service.ts)
 
 ### chatluna/observed-settled {#chatluna-observed-settled}
 
@@ -532,7 +532,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/observer/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/observer/src/service.ts)
 
 ### chatluna/observed-backfill {#chatluna-observed-backfill}
 
@@ -547,7 +547,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/observer/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/observer/src/service.ts)
 
 ## 旁路提问 {#aside}
 
@@ -565,7 +565,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/aside-ask {#chat-aside-ask}
 
@@ -586,7 +586,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ## 附件解析 {#attachments}
 
@@ -607,7 +607,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/attachments.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/attachments.ts)
 
 ### transform/resolve-media {#transform-resolve-media}
 
@@ -625,7 +625,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/transform/core/src/resolve-media.ts)
+**分发方式**　`serial`　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/core/src/resolve-media.ts)
 
 ### transform/alt {#transform-alt}
 
@@ -640,7 +640,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/transform/core/src/alt.ts)
+**分发方式**　`serial`　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/core/src/projection.ts)
 
 ## 回复投递 {#delivery}
 
@@ -658,7 +658,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/before-send {#chat-before-send}
 
@@ -677,7 +677,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`waterfall`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`waterfall`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/encode-message-id {#chat-encode-message-id}
 
@@ -695,7 +695,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/decode-message-id {#chat-decode-message-id}
 
@@ -713,7 +713,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`bail`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/sent {#chat-sent}
 
@@ -728,7 +728,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/session.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/session.ts)
 
 ### chat/send-slow {#chat-send-slow}
 
@@ -743,7 +743,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/failure-receipt {#chat-failure-receipt}
 
@@ -758,7 +758,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/recalled {#chat-recalled}
 
@@ -776,7 +776,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)
 
 ### chat/recall {#chat-recall}
 
@@ -794,4 +794,4 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts)

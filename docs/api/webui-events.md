@@ -25,7 +25,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/ui-schema-registry`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ui/schema-registry/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/ui-schema-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/schema-registry/src/index.ts)
 
 ### chatluna/after-panel-tabs-changed {#chatluna-after-panel-tabs-changed}
 
@@ -39,7 +39,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/ui-panel-registry`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/ui/ui-panel-registry/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/ui-panel-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/ui/ui-panel-registry/src/index.ts)
 
 ### chatluna/setup-change {#chatluna-setup-change}
 
@@ -54,7 +54,7 @@ declare const ctx: Context
 ctx.on('chatluna/setup-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/engine/core/src/setup.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/setup.ts)
 
 ## 通知 {#notices}
 
@@ -71,24 +71,9 @@ declare const ctx: Context
 ctx.on('notice/changed', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/notify/core/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/notify/core/src/service.ts)
 
 ## 网页聊天 {#chat}
-
-### chat/widget-present {#chat-widget-present}
-
-组件文档保存后触发。`widgetId` 可用于[读取组件](./http-plugins#widgets)。`title` 和 `height` 用于展示卡片，`interactive` 表示是否允许交互。
-
-```ts twoslash
-import type { WidgetChannelPresentation } from '@chatluna/interaction-web'
-interface Events {
-// ---cut---
-'chat/widget-present'(presentation: WidgetChannelPresentation): void
-// ---cut-after---
-}
-```
-
-**分发方式**　`emit`　[`@chatluna/widgets`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/chat/widgets/src/index.ts)
 
 ### chatluna/creator-change {#chatluna-creator-change}
 
@@ -102,24 +87,9 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/runtime-dynamic`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/runtime/runtime-dynamic/src/creator.ts)
+**分发方式**　`emit`　[`@chatluna/runtime-dynamic`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/runtime/runtime-dynamic/src/creator.ts)
 
-## 用量统计 {#usage}
-
-### usage/running {#usage-running}
-
-用量页面跟踪的模型调用开始或结束时触发。`usage.running` 返回仍在进行的调用，已完成的用量记录见 [`usage/recorded`](./plugin-events#usage-recorded)。
-
-```ts twoslash
-import type { Context } from 'cordis'
-import type {} from '@chatluna/usage-webui'
-declare function listener(): void
-declare const ctx: Context
-// ---cut---
-ctx.on('usage/running', listener)
-```
-
-**分发方式**　`emit`　[`@chatluna/usage-webui`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/trace/usage-webui/src/index.ts)
+## 匿名统计 {#usage}
 
 ### chatluna/telemetry-change {#chatluna-telemetry-change}
 
@@ -134,4 +104,4 @@ declare const ctx: Context
 ctx.on('chatluna/telemetry-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/telemetry`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/telemetry/telemetry/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/telemetry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/telemetry/telemetry/src/service.ts)

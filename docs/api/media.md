@@ -1,117 +1,88 @@
 # 媒体处理 {#media}
 
 :::info 参考
-`@chatluna/transform-voice` 提供语音转码函数。`@chatluna/tool-image-compress` 是可选的工具图片压缩插件。这些接口都在服务端使用。
+[`@chatluna/transform`](./transform) 为每个转换器创建一个语音编解码器。图片预览、描述和压缩由 `@chatluna/image` 提供。
 
-- [消息转换器](./transform)
 - [读取附件](/guide/extend/files#attachments)
-- [语音转码实现](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/transform/voice/src/voice.ts)
-- [工具图片压缩插件](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/transform/tool-image-compress/src/index.ts)
+- [语音转码实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/voice/src/codec.ts)
+- [图片处理插件](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/transform/image/src/index.ts)
 :::
 
-## voiceForModel() {#voice-for-model}
+## VoiceCodec.toModel() {#voice-for-model}
 
-把一段语音转换为单声道、16 kHz、16 位 PCM 的 WAV 文件，返回包含文件头的 `Buffer`。
-
-**类型**
+把语音转换成单声道、16 kHz、16 位 PCM 的 WAV 音频，返回包含文件头的 `Buffer`。
 
 ```ts twoslash
-declare namespace Media {
+interface VoiceCodec {
 // ---cut---
-function voiceForModel(
-  input: Buffer,
-  signal?: AbortSignal,
-  options?: { maxDurationSeconds?: number }
-): Promise<Buffer>
+toModel(input: Buffer, signal?: AbortSignal, maxSeconds?: number): Promise<Buffer>
 // ---cut-after---
 }
 ```
 
-**示例**
-
-下面的函数接收一个音频[文件块](./message)，将处理时长限制为 60 秒。它使用 [`ctx.chatluna.transform.readFileBytes()`](./transform#file-size-of) 读取内联数据或 `storage://` 引用。使用这个函数的插件需要在 `inject` 中声明 `chatluna:transform` 服务。
+声明 `chatluna:transform` 依赖后，通过 `ctx.chatluna.transform.media.voice` 使用编解码器。下面的函数从一条消息中读取内联音频或文件引用，限制音频时长为 60 秒。
 
 ```ts twoslash
 import type { Context } from 'cordis'
 import type { ChatFileBlock } from '@chatluna/message'
 import type {} from '@chatluna/transform'
-import { voiceForModel } from '@chatluna/transform-voice'
+import { readFileData } from '@chatluna/storage-files'
 
-export async function readVoice(ctx: Context, block: ChatFileBlock, signal: AbortSignal) {
-  const audio = await ctx.chatluna.transform.readFileBytes(block.data)
-  if (!audio) return
-  return voiceForModel(audio, signal, { maxDurationSeconds: 60 })
+export async function decodeVoice(ctx: Context, block: ChatFileBlock) {
+  const input = await readFileData(ctx, block.data)
+  if (input) return ctx.chatluna.transform.media.voice.toModel(input, ctx.fiber.signal, 60)
 }
 ```
 
-`maxDurationSeconds` 默认为 `600`。SILK 音频超过限制时，函数会在解码前抛出错误。其他格式通过 FFmpeg 转码，输出会截取到指定的时长。传入的 `signal` 可以取消处理。
+`maxSeconds` 默认是 `600`。编解码器会先根据 SILK 的帧头估算时长，再交给工作线程解码。其他格式使用 FFmpeg 处理。卸载转换器时，正在进行的转码任务会被取消。
 
-## transcodeVoice() {#transcode-voice}
+## VoiceCodec.toPlatform() {#transcode-voice}
 
-按目标平台的要求转换语音。`'ogg'` 使用 Opus 编码，`'silk'` 使用 24 kHz 的单声道输入。转换需要可执行的 `ffmpeg` 命令。
+将语音转换成平台要求的 SILK 或 OGG Opus 格式。输入已经符合要求时返回 `undefined`，调用方可以直接发送原始音频。
 
 ```ts twoslash
-declare namespace Media {
+interface VoiceCodec {
 // ---cut---
-function transcodeVoice(
+toPlatform(
   input: Buffer,
   format: 'silk' | 'ogg',
-  signal?: AbortSignal
-): Promise<{ data: Buffer; mediaType: string; filename: string }>
-
-function hasFfmpeg(): Promise<boolean>
-function isVoiceIn(format: 'silk' | 'ogg', data: Buffer, mediaType: string): Promise<boolean>
+  mediaType: string
+): Promise<{ data: Buffer, mediaType: string, filename: string } | undefined>
 // ---cut-after---
 }
 ```
 
-`hasFfmpeg()` 会复用第一次检查的结果。发送语音前，可以先用 `isVoiceIn()` 判断数据是否已经符合目标格式。例如，发送到 Telegram 时，已有的 Ogg/Opus 音频就可以直接使用。
+## ImageEncoder {#image-encoder}
 
-## ToolImageCompressor {#tool-image-compressor}
-
-启用 `@chatluna/tool-image-compress` 后，插件会自动检查成功的[工具返回值](/guide/extend/tool-results#rendering)中的图片。要在自己的插件里处理图片，可以从同一个包导入 `ToolImageCompressor`。
-
-**类型**
+从 `@chatluna/image` 导入。`encode()` 接收原始字节和编码选项，返回 [`ImageResult`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/transform/image/src/encoder.ts)。
 
 ```ts twoslash
-declare namespace Media {
+import type { ImageOptions, ImageResult } from '@chatluna/image'
 // ---cut---
-class ToolImageCompressor {
+declare class ImageEncoder {
   constructor(idleMs?: number, maxQueueBytes?: number)
-  compress(buffer: Uint8Array, options: CompressOptions): Promise<CompressedImage | undefined>
+  encode(buffer: Uint8Array, options: ImageOptions): Promise<ImageResult>
   close(): Promise<void>
-}
-
-interface CompressOptions {
-  readonly maxSide: number
-  readonly quality: number
-  readonly minBytes: number
-}
-
-interface CompressedImage {
-  readonly bytes: Uint8Array
-  readonly width: number
-  readonly height: number
-}
-// ---cut-after---
 }
 ```
 
-**详细信息**
+**选项**
 
-`compress()` 按原始比例缩放图片，返回 JPEG 数据和实际尺寸。无需转换时返回 `undefined`，此时可以继续使用原图。直接调用时需要传入全部三个选项。内置的工具中间件使用以下默认值。
+- `mode`　`'preview'` 用于入站预览，`'tool'` 用于工具结果，`'normalize'` 用于模型输入，`'repair'` 用于重新编码模型拒绝的图片。
+- `maxSide`　缩放后的最长边，单位为像素。缩放时保留宽高比。
+- `quality`　JPEG 质量，取值范围为 1 到 100。
+- `minBytes`　预览和工具模式下，尺寸合适、格式检查通过且小于这个值的图片可以直接使用。
+- `frames`　可选。指定 GIF 抽帧数，结果按阅读顺序拼成一张图片。
 
-- `maxSide`　最长边为 1,024 像素。
-- `quality`　JPEG 质量为 `80`，取值范围为 1 到 100。
-- `minBytes`　200 KiB。JPEG、PNG 和 WebP 图片小于这个值且最长边未超限时会跳过压缩。
+返回值的 `type` 为 `'jpeg'` 时，从 `bytes` 读取编码结果。`'original'` 表示可以沿用原图，`'unreadable'` 表示无法解码。插件的内置默认值见[图片处理](./defaults#images)。
 
-压缩在子进程中进行。`idleMs` 默认是 10,000 毫秒，`maxQueueBytes` 默认为 32 MiB。加入本次请求后待处理的图片总大小超过限制时，`compress()` 返回的 Promise 会被拒绝。内置插件会保留原来的图片块。自己创建的压缩器应在[插件卸载](/guide/plugin/lifecycle#async-cleanup)时调用 `close()`。示例见[更新已有插件](/guide/develop/updating#tool-images)。
+编码工作在子进程中进行。`idleMs` 默认是 10,000 毫秒，`maxQueueBytes` 默认是 32 MiB。加入本次请求后，队列中的图片总大小超过限制时，`encode()` 返回的 Promise 会被拒绝。自己创建的编码器应在[插件卸载](/guide/plugin/lifecycle#async-cleanup)时调用 `close()`。示例见[迁移图片处理代码](/guide/develop/updating#image-encoder)。
 
 ## 读取文件头 {#headers}
 
-以下函数它们只检查传入的字节，适合在解码前判断是否需要继续处理。
+以下函数只检查传入的字节，适合在解码前判断是否需要继续处理。
 
-从 [`@chatluna/utils/media-sniff`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/core/utils/src/media-sniff.ts) 导入 `sniffMediaType()` 和 `probeImageDimensions()`。
+从 [`@chatluna/utils/media-sniff`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/core/utils/src/media-sniff.ts) 导入 `sniffMediaType()` 和 `probeImageDimensions()`。
 
 ```ts twoslash
 declare namespace Media {
@@ -130,7 +101,7 @@ interface PortableImageHeader {
 
 `sniffMediaType()` 返回 MIME 类型，例如 `'image/jpeg'`。`probeImageDimensions()` 可以读取 JPEG、PNG 和 WebP 的尺寸。文件头无法识别或数据不足时，函数会返回 `undefined`。
 
-从 [`@chatluna/transform-voice`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/transform/voice/src/voice.ts#L55) 导入 `isSilk()` 和 `silkDurationMs()`。
+从 [`@chatluna/transform-voice`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/voice/src/codec.ts#L8) 导入 `isSilk()` 和 `silkDurationMs()`。
 
 ```ts twoslash
 declare namespace Media {

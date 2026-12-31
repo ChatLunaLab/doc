@@ -443,21 +443,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/agent@npm:2.0.0-alpha.3, @chatluna/agent@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/agent@npm:2.0.0-alpha.3"
+"@chatluna/agent@npm:2.0.0-alpha.4, @chatluna/agent@npm:^2.0.0-alpha.3, @chatluna/agent@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/agent@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/c7690f3975aa43c24f5ed19e1c0715e034f7af61341c49f206557f8cf84d7f3fe40913238933f35b2b3400c02743d0ef51d2b5ec1b5b692c78431afdc2fd8052
+  checksum: 10c0/fd0b5ca770ef9acc0c38187dc345eb4c4c7ac7cc44d996b27211609c2f962c911653fc8362f1f73c07074c1e34bc73736becc218744532d2f517a4af8d11a8c9
   languageName: node
   linkType: hard
 
@@ -478,18 +478,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/ai-models-dev@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ai-models-dev@npm:2.0.0-alpha.3"
+"@chatluna/ai-models-dev@npm:2.0.0-alpha.4, @chatluna/ai-models-dev@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ai-models-dev@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/08591e1d385373d019725c1c756fa12c73adc7365a2970f53c382c06907fbb973efbbef8d82e063292798bf0459f3e25b0cf898a35cd30820a79959cd2d409e1
+  checksum: 10c0/7bff4307789a51765f399c9bb0880fb5cb05276f84cacd4cd3fb45f24f56e4c92dac564ff8156a2cf1261f028ed5c6075b3635fbe1f30649c10731ec7818292e
   languageName: node
   linkType: hard
 
@@ -509,46 +508,47 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/ai-runtime@npm:2.0.0-alpha.3, @chatluna/ai-runtime@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ai-runtime@npm:2.0.0-alpha.3"
+"@chatluna/ai-runtime@npm:2.0.0-alpha.4, @chatluna/ai-runtime@npm:^2.0.0-alpha.3, @chatluna/ai-runtime@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ai-runtime@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
     "@chatluna/core": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/d77f79a6907013d5adc24127ebd5d8b6f9f4759ac71a6b3a564fdb47c9a5f5c4a6f206d892776efd9a55dfc7c719057de46ddf46c6506f3d4c9919d7964d6bc9
+  checksum: 10c0/08f78f3d5693f47745003dac0c471ac4c9b1c80508e814fe916fbf29892dc8a40eb48bba32bb432839e3c122265c605eeeda2edf530dc4faebf4ed2a6cfba759
   languageName: node
   linkType: hard
 
-"@chatluna/ai-tokens@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ai-tokens@npm:2.0.0-alpha.3"
+"@chatluna/ai-tokens@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ai-tokens@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/baf120f89248666b711e4415afcaba6f885a17c462a21e685335bbe49acf3fbc2aaee95a94226bc1a118f0ca996d4df7d6cf213933eeb349c958d0d6917a773b
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/e491d62c5f1edb3d22ba4ab9ce34aad7cfa9f7a696de55ac59a0ab6fd81fc3da1bd49d5b1d1c22b8773dade5a5a17ee37df39d59cb7e95f9bee4a8e1a69d1e9c
   languageName: node
   linkType: hard
 
-"@chatluna/ai@npm:2.0.0-alpha.3, @chatluna/ai@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ai@npm:2.0.0-alpha.3"
+"@chatluna/ai@npm:2.0.0-alpha.4, @chatluna/ai@npm:^2.0.0-alpha.3, @chatluna/ai@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ai@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/de6155d043f0b01f0833f5859d2ede5360c80d9a6258490a267239c5ec7f2dd4c4694521d7a9f292fc1cf8bf6125ab21c378d5a1a8f45fa81464108dc9f9b692
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/b31132a9fbf9e5b6d8e938e7443cf950f6d41ca1defbd627898641e14dce3950a49f74a70670457436a845282ce11cd24ebbfdfcb4384daaea92b2a1f73079f2
   languageName: node
   linkType: hard
 
@@ -585,163 +585,168 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/character@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/character@npm:2.0.0-alpha.3"
+"@chatluna/character@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/character@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/engine": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/preset": "npm:^2.0.0-alpha.3"
-    "@chatluna/routing": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/engine": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/preset": "npm:^2.0.0-alpha.4"
+    "@chatluna/routing": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/search-text": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     js-yaml: "npm:^4.1.0"
     schemastery: "npm:3.18.1"
     yaml: "npm:^2.9.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/bd5809c9f4937a7cb5895746bf527fa8da031fec3cd8cd5d9606c90bbf77712019650c38800c0cd6c73613a18c3635b7439077647115e181fbea69d4fed1dae6
+  checksum: 10c0/96a9dbaf200721c0da150e56481c291fc240887606084e06cdb0c137fd97876f6cc74d41e5447947544c28769eaaa0bbad83897c468edbd415bbe4834f77763d
   languageName: node
   linkType: hard
 
-"@chatluna/chat-observer@npm:2.0.0-alpha.3, @chatluna/chat-observer@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/chat-observer@npm:2.0.0-alpha.3"
+"@chatluna/chat-observer@npm:2.0.0-alpha.4, @chatluna/chat-observer@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/chat-observer@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/routing": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/routing": "npm:^2.0.0-alpha.4"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/transform": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/transform": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/22c35d062b2d005061376d27bdf62895f857e8bbb8b475d364bb210b705b8857404bce25e761af510627ee40526cd2c3672fd65b62e3de537e46f10e47ef59b9
+  checksum: 10c0/7602475c397fe80e15b20a41067fd3152fc423dbbaf12343e7c969b243829268a1ef3d3861c412c25ba1ff7d5610567893038a93de640ce62f353322df8dc341
   languageName: node
   linkType: hard
 
-"@chatluna/chat-ui@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/chat-ui@npm:2.0.0-alpha.3"
+"@chatluna/chat-ui@npm:2.0.0-alpha.4, @chatluna/chat-ui@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/chat-ui@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-client": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-kit": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-storage": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-client": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-kit": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-storage": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@pierre/highlights": "npm:^0.7.0"
     "@tabler/icons-react": "npm:^3.62.0"
     "@tanstack/react-query": "npm:^5.108.10"
     react: "npm:^19.3.1"
-  checksum: 10c0/a2169732c0f602bf211dcf537d6b65b702f05b7aa449cf65ac5f2c9b2db5c5749325ebb9846facbd7d145d688f4a89dcba207293ab69d94a7d3bb56812f93d4c
+  checksum: 10c0/531e63bd2e863f04eceb39397a56863e1d0fbd4b4b6707edfa06802917cb57027414d4dfad95e76037762b074a6ad965a4cf5317dcecb140843c76e27a0324fc
   languageName: node
   linkType: hard
 
-"@chatluna/chat-web@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/chat-web@npm:2.0.0-alpha.3"
+"@chatluna/chat-web@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/chat-web@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/engine": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/platform-web": "npm:^2.0.0-alpha.3"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/engine": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/platform-web": "npm:^2.0.0-alpha.4"
     "@chatluna/routing-schema": "npm:^2.0.0-alpha.3"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/search-text": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/transform": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
+    "@cordisjs/database": "npm:4.2.0"
     "@cordisjs/server": "npm:2.0.0-rc.2"
     "@fastify/busboy": "npm:^3.2.7"
     "@satorijs/core": "npm:~4.6.1"
     koishi: "npm:^4.18.11"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/bf69f43dceea54c0831b296a7cdb09093c32c3167fb175590507fa87c72ca65c329a71d453d8197254133c80240929e94290fe21605513a128222d6575a2f678
+  checksum: 10c0/44985fea8e4daf86e1b84cebb97cdb16837722bdbd98c0108a802e1ad44ca2eeaa3616574dc4f468010349bfbe34ccc9375fa516fab0aa754e0afef0373267e1
   languageName: node
   linkType: hard
 
-"@chatluna/chat@npm:2.0.0-alpha.3, @chatluna/chat@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/chat@npm:2.0.0-alpha.3"
+"@chatluna/chat@npm:2.0.0-alpha.4, @chatluna/chat@npm:^2.0.0-alpha.3, @chatluna/chat@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/chat@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/permission": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/permission": "npm:^2.0.0-alpha.4"
     "@chatluna/prompt": "npm:^2.0.0-alpha.3"
-    "@chatluna/routing": "npm:^2.0.0-alpha.3"
+    "@chatluna/prompt-template": "npm:^2.0.0-alpha.4"
+    "@chatluna/routing": "npm:^2.0.0-alpha.4"
     "@chatluna/routing-schema": "npm:^2.0.0-alpha.3"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/storage-files": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/storage-files": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
     "@chatluna/trace": "npm:^2.0.0-alpha.3"
-    "@chatluna/transform": "npm:^2.0.0-alpha.3"
-    "@chatluna/transform-voice": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/transform": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     "@streamparser/json": "npm:^0.0.26"
     koishi: "npm:^4.18.11"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/56e1d365e298ca413ecdb83043c2578e530d48603fbfecea75bf063eef402a3963dffe68bba4a89e91c26432c3cfdce38533070d40de2534469a19b095dface4
+  checksum: 10c0/7df3eb6421b61ed114cd380986e8060b56211f10632f461b31c09b0580939734e72c25cf10a34f7fda664f68ac01b016b29c90f5c1fc009758e1614dfebff524
   languageName: node
   linkType: hard
 
-"@chatluna/compaction@npm:2.0.0-alpha.3, @chatluna/compaction@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/compaction@npm:2.0.0-alpha.3"
+"@chatluna/compaction@npm:2.0.0-alpha.4, @chatluna/compaction@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/compaction@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/ai-tokens": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/ai-tokens": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/687538d70cb46748c16b4aff7072e31c875c9ec4742f6e8d87e932f0d73016d719100e9f47f3775f333bb4180d4685d0632e7d65866c72e9e270801cc1317b1d
+  checksum: 10c0/58b49021d5919506dabdc4927d85c2967a560e84ede76af8c95c7d2b85258f563a14dc1a7841bce4ca0e4e8af6e1f9df669cc2896f1b1a3daf4087426d922646
   languageName: node
   linkType: hard
 
-"@chatluna/computer-history@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/computer-history@npm:2.0.0-alpha.3"
+"@chatluna/computer-history@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/computer-history@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
+    "@chatluna/storage-files": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    "@chatluna/computer": ^2.0.0-alpha.3
-    chatluna: ^2.0.0-alpha.3
+    "@chatluna/computer": ^2.0.0-alpha.4
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/089a32a439aea47a04f6e599340ba6cc257afe72630f3087f8954a45badbfdf7bbaec3b5626651527cfeaf65b6f166db07464bd75503800c397f28ed348563fd
+  checksum: 10c0/e7d7d63bb551d97db2dc3e4565e7b07bbdb54258d572e96b5e8d77e1a831a32decd90ad84b7f7899d1bcb3e6b99c137a7401a11d57ee30e182cbdc510a881757
   languageName: node
   linkType: hard
 
@@ -754,41 +759,41 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/computer@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/computer@npm:2.0.0-alpha.3"
+"@chatluna/computer@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/computer@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
     "@chatluna/path-guard": "npm:^0.1.0"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
-    "@chatluna/storage-files": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
+    "@chatluna/storage-files": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/b8c661f432db8d72b5e7d87509d77c2d25e826a80fc657cdf6ac3779c85776892b7dc0d8ce775b7fa3b7ff1b33b184705c9c88252e5b1407ca258e003336a66a
+  checksum: 10c0/344a67666bbeca9bd8a2e25211709a190ff29bf9ecc07f381371b56486737d776d49edce774e066aa3ed17097574ccb1f2fd7393ef0d491e3c2f8b0f3af34779
   languageName: node
   linkType: hard
 
-"@chatluna/conversations@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/conversations@npm:2.0.0-alpha.3"
+"@chatluna/conversations@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/conversations@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
     "@cordisjs/database": 4.2.0
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/57ed0ec9caf405b56ff4274a047233b31693dc0ca868f15be68401320680ae2d9026e314c2bcba7689574fc06245e09315d1781d2dd5b8e766dd7ee09baf7822
+  checksum: 10c0/ba6998d18864c56b20d1647eacb3d1bc4f635ba7475d2793344b18934d0adfda87844e647056264bb8099bd9cb63aa9be11c9ee8d438b875dc3c71f036b9e6b2
   languageName: node
   linkType: hard
 
@@ -805,113 +810,138 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/desktop@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/desktop@npm:2.0.0-alpha.3"
+"@chatluna/desktop@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/desktop@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
-  checksum: 10c0/b3791d1d3a9d43bcb39e85b8dae8d0863b74a0e72affc3c77993c0e944860e56388a7d592fdb7ec88eba5552c2887f74df00a0e17aaa8c95bc33c7879b6bb013
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
+  checksum: 10c0/1c490e3e3d01909c23494b2f01e50c5114f126eded18a9ca957a63fdbe51d4ecc4ffaf4d17acfbf0d5f213b1a02eb249cbab74b55609d66a1b35bf3a9bc19a92
   languageName: node
   linkType: hard
 
-"@chatluna/draw@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/draw@npm:2.0.0-alpha.3"
+"@chatluna/draw@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/draw@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/transform": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/storage-files": "npm:^2.0.0-alpha.4"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     koishi: "npm:^4.18.11"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/95199126c9c5dfba57efc26ca2efbf6bf03c8218860a88a6f88b869886aefeffa7399f8e10d8a3adebc2afc638af78486a2bcd44bf8b5927e5cbe9c54aeaafb0
+  checksum: 10c0/967ab17e38586e544549e2e3457da45a64c79c0c8abf5c9b2720dba9aac109e1949f7dc3e575681d91e413d4a253554057b32ef54a8e68e0a313ff06979da71a
   languageName: node
   linkType: hard
 
-"@chatluna/engine@npm:2.0.0-alpha.3, @chatluna/engine@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/engine@npm:2.0.0-alpha.3"
+"@chatluna/engine@npm:2.0.0-alpha.4, @chatluna/engine@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/engine@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/routing": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/routing": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/66353801fd4b609c093f92695e71feaf4f95bf5018d6c3eb2285ff3c7f14ab871e0be72e930539b46815dba11114481459a2c57b4a817e51d6629a7bf28f9489
+  checksum: 10c0/2f742ff26ac30a9f3cb4244f717fadc921540f4af3e9965d4e019e6e658971f7c7deeb99ff8a9244215f529fe8d60d078c064abbe8e134567c1ef1c61af1a00c
   languageName: node
   linkType: hard
 
-"@chatluna/identity@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/identity@npm:2.0.0-alpha.3"
+"@chatluna/identity@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/identity@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/permission": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/permission": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@cordisjs/database": "npm:4.2.0"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/1f96bb2d39b7f7fa1da6ee40a9b493eeac97f5323e214d425e66bc0b262cc6d869e35f849508a2ade1a809738e95ac593ca7998a9072cf8df400751e8173c427
+  checksum: 10c0/0732eb569d0f3913abbf7a04c06ec2c0c663f12ae697e68849192d8f60a99aa00cae00fd62109b7d0eddeec46846a6f2d56480efc5e3e50397c78ef50071b108
   languageName: node
   linkType: hard
 
-"@chatluna/interaction-web@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/interaction-web@npm:2.0.0-alpha.3"
+"@chatluna/image@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/image@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/interaction": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-client": "npm:^2.0.0-alpha.3"
+    "@cf-wasm/photon": "npm:^0.4.2"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/ai-runtime": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/storage-files": "npm:^2.0.0-alpha.4"
+    "@chatluna/symbol": "npm:^2.0.0-alpha.3"
+    "@chatluna/transform": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
+    image-size: "npm:^2.4.0"
+    omggif: "npm:^1.0.10"
+  peerDependencies:
+    chatluna: ^2.0.0-alpha.4
+    cordis: 4.0.0-rc.16
+  checksum: 10c0/8c58aeca9c88028e09f6f0c8f15683ce4d6a9fc2c0e0135897b27633897f8366ad89534d723793cc609c838917b472ff43c2be82da99711a5a0135ee6af016e3
+  languageName: node
+  linkType: hard
+
+"@chatluna/interaction-web@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/interaction-web@npm:2.0.0-alpha.4"
+  dependencies:
+    "@chatluna/chat-ui": "npm:^2.0.0-alpha.4"
+    "@chatluna/interaction": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-client": "npm:^2.0.0-alpha.4"
     "@chatluna/ui-server": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/49eee9b8afaa9e4867e1c4a888f842d559337fa4d6b9e43107a0c4833c6363340c7b65ef00c6edf20319fdf2c35cc0a946fc424fcfacf3c4c8b870498619bb3f
+  checksum: 10c0/90199a6eb0d36caad8da6e8e5653e7d94453f8e72c03dbf8e880de6ac0d51bcafd3a40003bfed2f91349a6cebb2bfd8da02050f4f9f87d5e33660e0a511787d9
   languageName: node
   linkType: hard
 
-"@chatluna/interaction@npm:2.0.0-alpha.3, @chatluna/interaction@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/interaction@npm:2.0.0-alpha.3"
+"@chatluna/interaction@npm:2.0.0-alpha.4, @chatluna/interaction@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/interaction@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/14ed01c6aa19492967479541e030bd96d5a070da4e9094f0d3ff7c75a9e597c78b8ddcefcadbf20502912cc335562ee6ba436af680df4c01f7e665bf9b9aedad
+  checksum: 10c0/4ac3655058d2da3b2c583bc9a41a40c5a7b4f663d1b9143bc0e53b4a0feedb46f02feb82ab60e2371dc68fe8b5948b93b696ab40b7b3cfb1b1dcaaa4c8612eea
   languageName: node
   linkType: hard
 
-"@chatluna/market@npm:2.0.0-alpha.3, @chatluna/market@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/market@npm:2.0.0-alpha.3"
+"@chatluna/market@npm:2.0.0-alpha.4, @chatluna/market@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/market@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
     semver: "npm:^7.8.6"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/9115f09da4af74335fde492052063976fea1de41b69a9191524051b6707d2870e4529911787b2e29def1d37a8cabc60c5b292d96335477976ad6c9f808d419ee
+  checksum: 10c0/a35d20e7c67c666a2c504818fa260e3668ef4b32ccc2def3cd6882f3d84bcafab5e75b2b05dfac456f269c71657cf45e8709ccc6714eee08ca6bd3d8e9e9b740
   languageName: node
   linkType: hard
 
@@ -929,49 +959,49 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/memory@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/memory@npm:2.0.0-alpha.3"
+"@chatluna/memory@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/memory@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/search-text": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     croner: "npm:^11.2.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/afa1441f8134c0619c48f9de4dddc021a1ee88d18adc1a1204225f797f838a5783267cf4c23ab630d00d93569dc022d0390c3438ac3c571de7afa5db0f588a7a
+  checksum: 10c0/17ed5e2c6586f7863fbaa27a75d6188932a8d00efe47000f4e2528d75701b90f1258ba245dcd400599a5985d30ef0b4c6442c6da05d88f0e2cc8b7d597c85c8f
   languageName: node
   linkType: hard
 
-"@chatluna/message@npm:2.0.0-alpha.3, @chatluna/message@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/message@npm:2.0.0-alpha.3"
+"@chatluna/message@npm:2.0.0-alpha.4, @chatluna/message@npm:^2.0.0-alpha.3, @chatluna/message@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/message@npm:2.0.0-alpha.4"
   dependencies:
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/b4a6f2c170cb28c9641a21efb3aae1db14d70e0be4e1d62c0e0f32141c94eed8ac56f77f0a4096e659e59a209001eba9d7614384b3936d0cc8ec65c64cf864fd
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/c25d77d4f91d120c486e94493544a5c28521b0532720ca760c6a9dec709bf5897a3a682090311c5d2f445c4b111c0fd491e0db4b2733ad14f9c2622d5fda5baf
   languageName: node
   linkType: hard
 
-"@chatluna/notify@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/notify@npm:2.0.0-alpha.3"
+"@chatluna/notify@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/notify@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/0f46c1c2b6b84b830c2c70cf1cb141c6c855a994bcebc1bee0cfead9eeb4e227fdc13e86520c22a2240360df012c0c2ee7040096aef2bc8fb4fe973b6ae6c38b
+  checksum: 10c0/471cd7b9c6c0b6e07a563896c4693b64ec177a03f06fb72c57c5c33485bba52d3945ea60f336375659470e6fc3eb5b4b9b7b961992016d982b9b61252b379353
   languageName: node
   linkType: hard
 
@@ -994,109 +1024,109 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/permission@npm:2.0.0-alpha.3, @chatluna/permission@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/permission@npm:2.0.0-alpha.3"
+"@chatluna/permission@npm:2.0.0-alpha.4, @chatluna/permission@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/permission@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
     "@chatluna/routing-schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     koishi: "npm:^4.18.11"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/2fd2265ce8a39f5d0bf331e2afc361eba1734f450f50f0e2afe53c4af3de2073b3e6e4df2b20f0dc9a957d575dbdbbd8b90f1d0a752559eeca4693d95162d737
+  checksum: 10c0/96efbf36bafa1730504632c317d399a4c3c5fa6b724059caa667fe5ad721350376fb58558dd3bf897bd261a89369396427a891d2e3b5dd7a324b533fb8758e19
   languageName: node
   linkType: hard
 
-"@chatluna/platform-login@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/platform-login@npm:2.0.0-alpha.3"
+"@chatluna/platform-login@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/platform-login@npm:2.0.0-alpha.4"
   dependencies:
     qrcode-generator: "npm:^2.0.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/c72b456e9fa5771d9d7cb9e09fca837aa0dfbc1e3f6970700742d05bfdadd64ac76f1f1e5151e0ce3800e682d69ef81a694e05ca17c18b7edfee1d2521fc8c00
+  checksum: 10c0/ea10645becd3cd63c70f78b353d923da48de94ecbd148dfd8bb3830ce49b5a0eb06c74cf21cf437723701c0210aaa631c97d70446157c272b7e06a203d6be217
   languageName: node
   linkType: hard
 
-"@chatluna/platform-ui@npm:2.0.0-alpha.3, @chatluna/platform-ui@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/platform-ui@npm:2.0.0-alpha.3"
+"@chatluna/platform-ui@npm:2.0.0-alpha.4, @chatluna/platform-ui@npm:^2.0.0-alpha.3":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/platform-ui@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ui-client": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-kit": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-schema-form": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/platform": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-client": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-kit": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-schema-form": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@tabler/icons-react": "npm:^3.62.0"
     "@tanstack/react-query": "npm:^5.108.10"
     react: "npm:^19.3.1"
-  checksum: 10c0/611b6158297216cc5d831b7f0b9d9680839a06cffa09b25bdb229b712f31c416bc9f2ab78524ffb244669bf60cc608e2254a9aacc47d0cae17cc5f434df80885
+  checksum: 10c0/6cd1683af608936e853d49250df893203b1c2b5bae37f91862fd874826ad1746236183b3d77a494fecc2637eed4422eda48536d9a5862f59944b976a45245ffc
   languageName: node
   linkType: hard
 
-"@chatluna/platform-web@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/platform-web@npm:2.0.0-alpha.3"
+"@chatluna/platform-web@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/platform-web@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/8f114fd6b2ad1543346e69c8df600d99bda50214d75ddb3752e8e120359127a540610eb5092cc1bf09d304e94fe2e3451fc4338b47aa0d6e36e35253c8335cb1
+  checksum: 10c0/ce187075de2267870e4565072697e35bdc68f38d183698b799d9cd8f515f9277e55d8d17c7ce8b84c6f1223984e652b63a8ca6e5c930e13f1910dc17dc900949
   languageName: node
   linkType: hard
 
-"@chatluna/platform@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/platform@npm:2.0.0-alpha.3"
+"@chatluna/platform@npm:2.0.0-alpha.4, @chatluna/platform@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/platform@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/platform-login": "npm:^2.0.0-alpha.3"
-    "@chatluna/platform-ui": "npm:^2.0.0-alpha.3"
+    "@chatluna/platform-login": "npm:^2.0.0-alpha.4"
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
-    "@chatluna/runtime-credentials": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/runtime-packages": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/2cdfccd78b11b5aaa93a89f871a80f18389158e931af47ea93cf9ae6107d6d4750bb37094ad15990324bf17babc61024320a1a7d606bf72d80728a448f11ac7f
+  checksum: 10c0/6d85b44eee150023206ec120e45fae07e01d362b32d1ae44193b6beb4f66294241fb8745e0a938c380f3551235ea437b1484919f29048ec1b1fde65021bf8107
   languageName: node
   linkType: hard
 
-"@chatluna/preset@npm:2.0.0-alpha.3, @chatluna/preset@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/preset@npm:2.0.0-alpha.3"
+"@chatluna/preset@npm:2.0.0-alpha.4, @chatluna/preset@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/preset@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/prompt-template": "npm:^2.0.0-alpha.3"
+    "@chatluna/prompt-template": "npm:^2.0.0-alpha.4"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/storage-files": "npm:^2.0.0-alpha.4"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/69ceeb33187925711d46f51593feec932766b6a1fc84352c62ee5cad0a463bd99a1d904d5689090d4e14887d6b8fb66e184b5e9544a222a197b342b391ddfa48
+  checksum: 10c0/16e9f41fc459879d4ca5318db688f4180a545434a5f42fb15aa7a1d77cc4c55ca87be960f11fa658f5eeb03d4b6121154639dbcf7456bad2a2726cab448c2be1
   languageName: node
   linkType: hard
 
-"@chatluna/prompt-template@npm:2.0.0-alpha.3, @chatluna/prompt-template@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/prompt-template@npm:2.0.0-alpha.3"
+"@chatluna/prompt-template@npm:2.0.0-alpha.4, @chatluna/prompt-template@npm:^2.0.0-alpha.3, @chatluna/prompt-template@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/prompt-template@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/4cab4de70aa31fbb20b97df9e4b16014669ee8dd599279d44640346a60c42fa945064109fb8985c0ce238ebbaded0765b05b16e594eaa1fa866d74687613d503
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/e0ecb42fcf3dd29cd0cf0e6aa1a391466f14f1d7991bfe5d9258edb94587966a8b8d56b141c41b383b23863a2b86a5ab636caed44851d84a7327f5706be32883
   languageName: node
   linkType: hard
 
@@ -1124,22 +1154,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/provider-registry@npm:2.0.0-alpha.3, @chatluna/provider-registry@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/provider-registry@npm:2.0.0-alpha.3"
+"@chatluna/provider-registry@npm:2.0.0-alpha.4, @chatluna/provider-registry@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/provider-registry@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/ai-models-dev": "npm:^2.0.0-alpha.4"
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/runtime-packages": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@cordisjs/http": "npm:2.0.0-rc.2"
     "@cordisjs/spec": "npm:1.0.0-rc.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/01cc3f031b284a30f7ec575b7a58bf5f147c050d74d2e2e4210a1c8f260590243a3a32a1a9ea1ce2ff8cc5b1c16e9650679eb1c60dfecf68611e8454e5c60757
+  checksum: 10c0/78c7dd6bfabf93ddf246dd4e2c3b76695e794a27e3fa388b542b70cfbbeeaea005addd52c4acea92426ea4eda2591fa21446d0889d0f884a1940ddc1f134921f
   languageName: node
   linkType: hard
 
@@ -1175,53 +1207,40 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/routing@npm:2.0.0-alpha.3, @chatluna/routing@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/routing@npm:2.0.0-alpha.3"
+"@chatluna/routing@npm:2.0.0-alpha.4, @chatluna/routing@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/routing@npm:2.0.0-alpha.4"
   dependencies:
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
     "@chatluna/routing-schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
   peerDependencies:
     "@cordisjs/database": 4.2.0
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/88dcec9ae2c31dd32d9ae637dbab85f36fd0acc69911ca3dca0b0e96890f6be7b77c956194416b7fb396568e85515eea208706534be295b2b08be48f1b76d7af
+  checksum: 10c0/ba600b6e299603c4bc85e6947062afd1a6ebce987bf0c403b31465cedebeb2302b6666315ed710a5e6241b42d949bcd2f4513896bfcdfcc1963016acb70f8398
   languageName: node
   linkType: hard
 
-"@chatluna/runtime-config@npm:2.0.0-alpha.3, @chatluna/runtime-config@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/runtime-config@npm:2.0.0-alpha.3"
+"@chatluna/runtime-config@npm:2.0.0-alpha.4, @chatluna/runtime-config@npm:^2.0.0-alpha.3, @chatluna/runtime-config@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/runtime-config@npm:2.0.0-alpha.4"
   dependencies:
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@cordisjs/fs": "npm:2.0.0-rc.3"
     "@cordisjs/group": "npm:2.0.0-rc.1"
     "@cordisjs/include": "npm:2.0.0-rc.3"
     "@cordisjs/spec": "npm:1.0.0-rc.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/a59cdc7f355a38b9a93fe28dbedf86a6695e34d6b6a6e9819a77f36fc947d35c04664cbe54c712ebd1ec9399faeed427ab82172b28522249faf34107399395b6
-  languageName: node
-  linkType: hard
-
-"@chatluna/runtime-credentials@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/runtime-credentials@npm:2.0.0-alpha.3"
-  dependencies:
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
-  peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-    cordis: 4.0.0-rc.16
-  checksum: 10c0/1305fcd91fe87634b6a13bc97ca263fd8fdd4eeb163ff21973da499c1b4f0f2f57d1e8ff7fd3a368738f44bc466906c6b9980d79cdaec23994f995389fd50756
+  checksum: 10c0/0a29f0d9bf0ddf48883f8f2883a2b805e27b598da3c24353cf1bc9828a9268977c4b802d4e87e49c411a702977f94ee9ce7fedf04cd2417a086629aafd2b49d0
   languageName: node
   linkType: hard
 
@@ -1256,36 +1275,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/runtime-packages@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/runtime-packages@npm:2.0.0-alpha.3"
+"@chatluna/runtime-packages@npm:2.0.0-alpha.4, @chatluna/runtime-packages@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/runtime-packages@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/market": "npm:^2.0.0-alpha.3"
-    "@chatluna/runtime-config": "npm:^2.0.0-alpha.3"
+    "@chatluna/market": "npm:^2.0.0-alpha.4"
+    "@chatluna/runtime-config": "npm:^2.0.0-alpha.4"
     "@chatluna/runtime-koishi": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@cordisjs/package-manager": "npm:1.0.0-rc.2"
     "@cordisjs/spec": "npm:1.0.0-rc.1"
     schemastery: "npm:3.18.1"
     semver: "npm:^7.8.6"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/c43ce7b8dcdc0684e8943e79b9175b273b3729882aa4fe3cb5e563887dd0b3cf95d40a734524d5e409b338f56d7f703e1d20ff713af23217c29a52121cf7ea37
+  checksum: 10c0/4e38b7c9a1abca23c1043286a3edbb3033c60b6c3f449cb65d496ef7c8a4178011b5a58dc983dfbc5ba8b595a0d7adb7f6a6038043ce60f5b3361874850075de
   languageName: node
   linkType: hard
 
-"@chatluna/runtime-watcher@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/runtime-watcher@npm:2.0.0-alpha.3"
+"@chatluna/runtime-watcher@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/runtime-watcher@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     chokidar: "npm:^6.0.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/715d4c40b22aca35f0e873240d13334a24495c36c10fade1a76ca02f8f28f46089416599a7b5fc2aaae01deb57e40d7799ecb71c3338e781c25beb97e4148366
+  checksum: 10c0/ec57ad06337cab1c41e0dee693deb7e40bda0c40d4218036822562a76df7895005b3d5d30a87011ca71769370ebb66218126aac5aa0d6bdf6b54ab97b65113f3
   languageName: node
   linkType: hard
 
@@ -1303,21 +1323,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/schedule@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/schedule@npm:2.0.0-alpha.3"
+"@chatluna/schedule@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/schedule@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat-observer": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat-observer": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@cordisjs/database": "npm:4.2.0"
     "@satorijs/core": "npm:~4.6.1"
     chrono-node: "npm:^2.10.3"
@@ -1326,21 +1346,21 @@ __metadata:
     schemastery: "npm:3.18.1"
   peerDependencies:
     "@chatluna/background": ^2.0.0-alpha.3
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/868baa3c049755530853668885486f12c383b4adb51e92eaee40b52c84ade338a899de8514d03e2d0e4fa8ddfc5da57ee59b9f778e9caad8f0e2884b9ae77a89
+  checksum: 10c0/b5f2e59e3c8c1cf901d2252c1a93a5abeba00afee35a3e2599e2918554f757f761d05c36321666eec4fe9379cab05391c734b00562bf4dc7c56e69f48d413c06
   languageName: node
   linkType: hard
 
-"@chatluna/schema@npm:2.0.0-alpha.3, @chatluna/schema@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/schema@npm:2.0.0-alpha.3"
+"@chatluna/schema@npm:2.0.0-alpha.4, @chatluna/schema@npm:^2.0.0-alpha.3, @chatluna/schema@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/schema@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/d925c40abbe1381eb7f9e65180fd78dfc389ea4210bd71c9db7eaecb0fd592eb04b67d4094ff97ff5c426b64b6d24ed953acaecd8820841783abd39a23d9b7fe
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/05be6ea071b0742a843b6e9dda377b8357f513ca9f151dba395ebb7f3db9cbbec365c2842481f6e738672a715e21b7abdf778a5ba66d47aa90f49864910a959d
   languageName: node
   linkType: hard
 
@@ -1368,57 +1388,57 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/server@npm:2.0.0-alpha.3, @chatluna/server@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/server@npm:2.0.0-alpha.3"
+"@chatluna/server@npm:2.0.0-alpha.4, @chatluna/server@npm:^2.0.0-alpha.3, @chatluna/server@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/server@npm:2.0.0-alpha.4"
   dependencies:
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@cordisjs/server": "npm:2.0.0-rc.2"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/07c557bb097b161f01108a51ab54626d22d1127058f5f5ff63f9804534b7f0fbfd9f1b3d98ca9c0315c019d602b1d27af2f1f5ceba280d5c401727de2d0385f0
+  checksum: 10c0/9ba43e0da9b08c0b350d5d16cefae39ed7a618b707fe66fe747439d7435a35e0461751777bf9aaf88f25bb4a683e3359e303f1c1103a575e108ec51c06af71f4
   languageName: node
   linkType: hard
 
-"@chatluna/session-reference@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/session-reference@npm:2.0.0-alpha.3"
+"@chatluna/session-reference@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/session-reference@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/transform": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/transform": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/7bcc4b8da188d99af4692c300f39fd9ad1542c9e863ca1e84052a2487ef21b9abee9a2d14a7fc888a1d11dced232cd4cf9728c47f1fdb3760cbb838dc7af2c0e
+  checksum: 10c0/ccb78e2efa575143e1b54b6d9dc1870935220adf3ae4e3ad17579539945c53d7b1e23da8661a5b2dc0a8fccd89ecbf5357d3e8fbe9895aba17b42ee42b6dd8bf
   languageName: node
   linkType: hard
 
-"@chatluna/session@npm:2.0.0-alpha.3, @chatluna/session@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/session@npm:2.0.0-alpha.3"
+"@chatluna/session@npm:2.0.0-alpha.4, @chatluna/session@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/session@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/14e8f06d440ff1bf974fce48b61bf1c7e3946e61e2fbf257572a83d29910fad503da22be118fc0b34997b1d4f356726a778ccef15be3d8fb7716e8624ee43d30
+  checksum: 10c0/72b3afb371403a38e8af1575ad90bdb3d2797297877ac040798cb74ebdf5bf34a9100745e6fbace10e47071d2dfaf7f493edfe7461d681d7593c2ed991ef98a3
   languageName: node
   linkType: hard
 
@@ -1443,39 +1463,41 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/skill@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/skill@npm:2.0.0-alpha.3"
+"@chatluna/skill@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/skill@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/agent": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
+    "@chatluna/agent": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/platform-web": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     js-yaml: "npm:^4.1.0"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    "@chatluna/computer": ^2.0.0-alpha.3
-    chatluna: ^2.0.0-alpha.3
+    "@chatluna/computer": ^2.0.0-alpha.4
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/882b7d573e761a11e205186a32da311f2d34c904f224726134f258cd02f3c96e5016f26d5fadc34fc9f0d4ee3b5b1eb76cd945b90cfc209cdc584e9cbe5ae473
+  checksum: 10c0/f7a3215cb68b31d5a75fd61b90b98d702cb404e29e7eb4faa59ee77b74f646a08f86fef3695e7ccc0add1fb3c0fbee58bfb66c4eec25cec283aac2377cd27390
   languageName: node
   linkType: hard
 
-"@chatluna/storage-files@npm:2.0.0-alpha.3, @chatluna/storage-files@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/storage-files@npm:2.0.0-alpha.3"
+"@chatluna/storage-files@npm:2.0.0-alpha.4, @chatluna/storage-files@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/storage-files@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     file-type: "npm:^22.4.0"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/a6745b9e68505dee88c14c9d0fecc488f47bd5d088ea0474050e7a4054c1153695859d0e85c90742257990569d0cd347ee7065476100ad6087f27be1c717437f
+  checksum: 10c0/b65d09ab24637c9ffb9bcf01caa18eb47ecd586697f9ac8a7cfac2fc02021ba5f212560736c72b6b07861b6651f7d93cd467ff8be63b97f3ebc65a09d85179f8
   languageName: node
   linkType: hard
 
@@ -1505,73 +1527,57 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/telemetry@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/telemetry@npm:2.0.0-alpha.3"
+"@chatluna/telemetry@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/telemetry@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    "@chatluna/trace-billing": ^2.0.0-alpha.3
-    chatluna: ^2.0.0-alpha.3
+    "@chatluna/trace-billing": ^2.0.0-alpha.4
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/898872370b349146dd61c468730d07bfa4bf5fa6a7d91e635980e902e128244cbbe29f9a3fe83cef6a71c1363a109ff1b45057d5865828bea5bd972311ee953e
+  checksum: 10c0/619b4ab85b01bf9cbf5b39d35fe0c4245666774ebe92de2d189e729036bc561be34f5e614c3a0bc4debe7008dd9c7a38b71c7001ea494bf37a415751e4725d47
   languageName: node
   linkType: hard
 
-"@chatluna/tool-config@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/tool-config@npm:2.0.0-alpha.3"
+"@chatluna/tool-config@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/tool-config@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
     "@chatluna/ai-group": "npm:^2.0.0-alpha.3"
-    "@chatluna/chat": "npm:^2.0.0-alpha.3"
-    "@chatluna/engine": "npm:^2.0.0-alpha.3"
+    "@chatluna/chat": "npm:^2.0.0-alpha.4"
+    "@chatluna/engine": "npm:^2.0.0-alpha.4"
     "@chatluna/protocol": "npm:^2.0.0-alpha.3"
-    "@chatluna/provider-registry": "npm:^2.0.0-alpha.3"
-    "@chatluna/routing": "npm:^2.0.0-alpha.3"
+    "@chatluna/provider-registry": "npm:^2.0.0-alpha.4"
+    "@chatluna/routing": "npm:^2.0.0-alpha.4"
     "@chatluna/routing-schema": "npm:^2.0.0-alpha.3"
     "@chatluna/satori": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool-schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool": "npm:^2.0.0-alpha.4"
+    "@chatluna/tool-schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     run: "npm:2.1.10"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/e81e8f7d49fbe167a64572c07f8d013059ee8271007bac7bd7367379582e1e5b8c671b1952716b5a230c764388851df6afc54997ca4504720047e11f97921e61
+  checksum: 10c0/2c25c05106af41ec2d129055baf632c4702520751e323a2a7d1e526dd297e99343c53ffa66c8cf8240dd01a82384d6ecd4c37270b07f3a37a4248afc0738957a
   languageName: node
   linkType: hard
 
-"@chatluna/tool-image-compress@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/tool-image-compress@npm:2.0.0-alpha.3"
+"@chatluna/tool-schema@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/tool-schema@npm:2.0.0-alpha.4"
   dependencies:
-    "@cf-wasm/photon": "npm:^0.4.2"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
-    image-size: "npm:^2.4.0"
-    schemastery: "npm:3.18.1"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-    cordis: 4.0.0-rc.16
-  checksum: 10c0/cfcc404b92ce63fa77c2d99d4092395779c74deb669dd0fbd91e5ce2cad2e01b9d773107f97e9e0f0d3a7298850745cd53e95945b90f04eabc7a936fded7adc4
-  languageName: node
-  linkType: hard
-
-"@chatluna/tool-schema@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/tool-schema@npm:2.0.0-alpha.3"
-  dependencies:
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
-  peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/94913f7f12aebd2522e7f45189385490a84f5d4ddd0fbcc694db26117090e4fd32b3988e9531cb66f51450005601730b6669298c017d06df81b4f5e6c628a7e3
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/dbd4245300a6f519fd6351cee51a9357c98a57fd10aa086867b3bc46545096667440bd82aaebd65d14e4d9749e21130069baa878643defe941dc04f8f7297535
   languageName: node
   linkType: hard
 
@@ -1590,60 +1596,60 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/tool@npm:2.0.0-alpha.3, @chatluna/tool@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/tool@npm:2.0.0-alpha.3"
+"@chatluna/tool@npm:2.0.0-alpha.4, @chatluna/tool@npm:^2.0.0-alpha.3, @chatluna/tool@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/tool@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/tool-schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/tool-schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/e87252d10ad42c3645e643591c0159fe7183388f1aa6909e53e50fa72739820738a7faf67aaca22ca9cd83ff78b997899dd90a11bb35df4fa5920a4f2943ad54
+  checksum: 10c0/44b87dec91f9397be2ac04851c7b2f9c7c1f003340ecd89f8b526243dbb93770250e33c4755fb670afc56538278edfcc138293ed0bc5f4366a8fc8d6d8fc5479
   languageName: node
   linkType: hard
 
-"@chatluna/trace-billing@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/trace-billing@npm:2.0.0-alpha.3"
+"@chatluna/trace-billing@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/trace-billing@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@cordisjs/database": "npm:4.2.0"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/8144cec4fcd7eaa8ce77b16b22e5def6f13ce250210959c85a47cede9ffd41653b609251f3d418d9616f301ecbc7150193d235647b0b7a24eb39b16f73474739
+  checksum: 10c0/62b3564ca0ce90bb100c1aa805d23fa57dd680d4df61348a140563d7e01791feb5c4e72c574fec2db8d656a4f28f030d835f1b69405a715bbcbbd47d46ab4bcb
   languageName: node
   linkType: hard
 
-"@chatluna/trace-webui@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/trace-webui@npm:2.0.0-alpha.3"
+"@chatluna/trace-webui@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/trace-webui@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/ai-tokens": "npm:^2.0.0-alpha.3"
-    "@chatluna/compaction": "npm:^2.0.0-alpha.3"
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/session": "npm:^2.0.0-alpha.3"
+    "@chatluna/ai-tokens": "npm:^2.0.0-alpha.4"
+    "@chatluna/compaction": "npm:^2.0.0-alpha.4"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/session": "npm:^2.0.0-alpha.4"
     "@chatluna/symbol": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-client": "npm:^2.0.0-alpha.3"
+    "@chatluna/ui-client": "npm:^2.0.0-alpha.4"
     "@chatluna/ui-code": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/2938e185fb6a22ce485f0d1a622cac3729100155a897d0eb93bda75a034c4cc6048f0cba81afb7f77cdcb3aa68abfa3ff9fb73f0cd5453280500092bcb463a16
+  checksum: 10c0/988c33f9976b06581ae488336170e3d6215aac9b75eb25cb2c5f6cdca9bf16e2397bff2db63df9ce721b736bf45c152a8383d38c74c1c19925d3b06b6f27e5fd
   languageName: node
   linkType: hard
 
@@ -1663,31 +1669,33 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/transform-voice@npm:2.0.0-alpha.3, @chatluna/transform-voice@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/transform-voice@npm:2.0.0-alpha.3"
+"@chatluna/transform-voice@npm:2.0.0-alpha.4, @chatluna/transform-voice@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/transform-voice@npm:2.0.0-alpha.4"
   dependencies:
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     silk-wasm: "npm:3.7.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/3595a5742e056faef424a1171ea6544ae384eeb6fb6a50d711cf7021e72263cd5bb08e5d358c5eceba16e6b5763e9069c438aa28e34677c881e2459894c6a53f
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/8ce66847ea6f2701df5d3a96894cb939e2f068ae3c33be2f8e57cd3faf80e2f7d958aac1d7ae478cd6836646a332d8e942645ee162454ae4efac01738ea4e25a
   languageName: node
   linkType: hard
 
-"@chatluna/transform@npm:2.0.0-alpha.3, @chatluna/transform@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/transform@npm:2.0.0-alpha.3"
+"@chatluna/transform@npm:2.0.0-alpha.4, @chatluna/transform@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/transform@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/message": "npm:^2.0.0-alpha.3"
-    "@chatluna/storage-files": "npm:^2.0.0-alpha.3"
-    "@chatluna/transform-voice": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/message": "npm:^2.0.0-alpha.4"
+    "@chatluna/satori": "npm:^2.0.0-alpha.3"
+    "@chatluna/storage-files": "npm:^2.0.0-alpha.4"
+    "@chatluna/transform-voice": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@satorijs/core": "npm:~4.6.1"
     schemastery: "npm:3.18.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/28855872ab6ad13f0b53b1808bee664bdf39ec16fd61a0d241e8fe13cf491ac4f4b42fcb00543d70fccc31792a6d75771ebbb501b333e1399138e4e6ca335432
+  checksum: 10c0/50098ba729069a148505b098d38aac270acc2611ef0d1cc78f6c8135879bef16888ad487fb8324200ead2f5f80ac7f6e7a47da8e3f9aa7fe8a249f8f067d313b
   languageName: node
   linkType: hard
 
@@ -1708,14 +1716,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/ui-client@npm:2.0.0-alpha.3, @chatluna/ui-client@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ui-client@npm:2.0.0-alpha.3"
+"@chatluna/ui-client@npm:2.0.0-alpha.4, @chatluna/ui-client@npm:^2.0.0-alpha.3, @chatluna/ui-client@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ui-client@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/desktop": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-kit": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-storage": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/desktop": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-kit": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-storage": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     "@codemirror/autocomplete": "npm:^6.20.4"
     "@codemirror/commands": "npm:^6.11.2"
     "@codemirror/lang-json": "npm:^6.0.2"
@@ -1736,7 +1744,6 @@ __metadata:
     "@tailwindcss/vite": "npm:^4.3.5"
     "@tanstack/react-query": "npm:^5.108.10"
     "@vitejs/plugin-react": "npm:^6.4.0"
-    "@xyflow/react": "npm:^12.11.6"
     markdown-it-ts: "npm:^1.1.8"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
@@ -1748,9 +1755,9 @@ __metadata:
     virtua: "npm:^0.56.1"
     vite: "npm:^8.4.6"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/e061c92459abdfb30c55d8117bdeaa0a87e080e4f6680d11589943991f06e39390dca06d46ef1e424e5bcd926dd2a357d0ebc936f82d90e4a208aab04c06f84c
+  checksum: 10c0/8ff2c17199508964797acf02142f27c626e17512768ea567c6b9a0ce3d8fd99ddb2152d1e9982835f5b4f1127a4b15dc3d715cee2be902bfec734f3a8e488815
   languageName: node
   linkType: hard
 
@@ -1785,9 +1792,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/ui-kit@npm:2.0.0-alpha.3, @chatluna/ui-kit@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ui-kit@npm:2.0.0-alpha.3"
+"@chatluna/ui-kit@npm:2.0.0-alpha.4, @chatluna/ui-kit@npm:^2.0.0-alpha.3, @chatluna/ui-kit@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ui-kit@npm:2.0.0-alpha.4"
   dependencies:
     "@base-ui/react": "npm:1.8.0"
     "@dnd-kit/core": "npm:^6.3.1"
@@ -1809,10 +1816,10 @@ __metadata:
     tw-animate-css: "npm:^1.5.0"
     virtua: "npm:^0.56.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     react: ^19.2.0
     react-dom: ^19.2.0
-  checksum: 10c0/e3bf1baa6c7a9f55308f90f08cf96e1e453a99391c7376c1a4b72f75d546b77df331e7efa5b8bfb60ee1de9c5772f97902000691e1be4e3dc237a1f04453e42c
+  checksum: 10c0/ef052a1d86f6796dac92b8c08f9df95d88a5a4e74bda1e4b1c21ab219372486063d782cbe86859a61d9b7bce20b849f411231dde6509c24f20c21e2e298e1603
   languageName: node
   linkType: hard
 
@@ -1833,18 +1840,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/ui-schema-form@npm:2.0.0-alpha.3, @chatluna/ui-schema-form@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ui-schema-form@npm:2.0.0-alpha.3"
+"@chatluna/ui-schema-form@npm:2.0.0-alpha.4, @chatluna/ui-schema-form@npm:^2.0.0-alpha.3, @chatluna/ui-schema-form@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ui-schema-form@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-client": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-kit": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-storage": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-client": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-kit": "npm:^2.0.0-alpha.4"
+    "@chatluna/ui-storage": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/9cfd73f610d5e5933f41581f97895f71074f340cc83739eea2f6e1ff927cb106594c36ac6fda20aaa3defe6e8c797878000e0c2540217e21b7bc369951e5ff13
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/b60e7ae84890d97f24f0061b71e7072e25822346913b1066c1daadbc7f87f54d54bcea92582eae2d12f504a54bde911672819cad7c022bc9ebb8ee586bdd2fd6
   languageName: node
   linkType: hard
 
@@ -1880,42 +1887,42 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chatluna/ui-storage@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/ui-storage@npm:2.0.0-alpha.3"
+"@chatluna/ui-storage@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/ui-storage@npm:2.0.0-alpha.4"
   dependencies:
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
     react: "npm:^19.3.1"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
-  checksum: 10c0/b5c80a96de4ece3f3d6a450fb4cac0c85a28f0f9dc0c495db1e073396f157dec91f4a7ee2e3865b3fff9a9e61a54b608810765fcd600871f0eda6de4b1d53fdd
+    chatluna: ^2.0.0-alpha.4
+  checksum: 10c0/1707d4b84e197b3611c23e91acd26d3ccfbfd3dc5cc85e5430b6f73847434d228f86a28b61b82e81316f0ec71b6050b3eeba6f4da7bb756c430b22dcc7fce7bf
   languageName: node
   linkType: hard
 
-"@chatluna/usage-webui@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/usage-webui@npm:2.0.0-alpha.3"
+"@chatluna/usage-webui@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/usage-webui@npm:2.0.0-alpha.4"
   dependencies:
-    "@chatluna/schema": "npm:^2.0.0-alpha.3"
-    "@chatluna/server": "npm:^2.0.0-alpha.3"
-    "@chatluna/ui-client": "npm:^2.0.0-alpha.3"
-    "@chatluna/utils": "npm:^2.0.0-alpha.3"
-    "@cordisjs/database": "npm:4.2.0"
-    schemastery: "npm:3.18.1"
+    "@chatluna/schema": "npm:^2.0.0-alpha.4"
+    "@chatluna/server": "npm:^2.0.0-alpha.4"
+    "@chatluna/trace": "npm:^2.0.0-alpha.3"
+    "@chatluna/ui-client": "npm:^2.0.0-alpha.4"
+    "@chatluna/utils": "npm:^2.0.0-alpha.4"
   peerDependencies:
-    "@chatluna/trace-billing": ^2.0.0-alpha.3
-    chatluna: ^2.0.0-alpha.3
+    "@chatluna/trace-billing": ^2.0.0-alpha.4
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/66e3ff9942fbbfb865b9a931c456bbaf34e9e702745053eb468c17badd1eff8d1e9f60f433c2a7c4181b25bc6ad5ad2ba4b4289b0585422598dd043f0828f399
+  checksum: 10c0/eb45913b0f6cda2fb899eca71f96a447174a98d6c36156d12b8c42a2f6605221e3632b397e1a22f28d3cbe52ba861e5aee70db73a40481378df1c6a43cc22f0c
   languageName: node
   linkType: hard
 
-"@chatluna/utils@npm:2.0.0-alpha.3, @chatluna/utils@npm:^2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "@chatluna/utils@npm:2.0.0-alpha.3"
+"@chatluna/utils@npm:2.0.0-alpha.4, @chatluna/utils@npm:^2.0.0-alpha.3, @chatluna/utils@npm:^2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "@chatluna/utils@npm:2.0.0-alpha.4"
   peerDependencies:
-    chatluna: ^2.0.0-alpha.3
+    chatluna: ^2.0.0-alpha.4
     cordis: 4.0.0-rc.16
-  checksum: 10c0/eb4ec971fc98819179332978c867ba5e766a87e274a1304595cbc38c142eb5264c8e2e22721a357dd7088c88ace2ee7c5087531802a3999469d9a443160ce671
+  checksum: 10c0/2284acedd8392bfe9fadddecb072655bd195b4fbc0df9622d1682fbef6560e988117e35ccfcbcc99fcf3d1beff007fc8b6864cefd7151b59aa3781024f7e626c
   languageName: node
   linkType: hard
 
@@ -5623,15 +5630,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/d3-drag@npm:^3.0.7":
-  version: 3.0.7
-  resolution: "@types/d3-drag@npm:3.0.7"
-  dependencies:
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/65e29fa32a87c72d26c44b5e2df3bf15af21cd128386bcc05bcacca255927c0397d0cd7e6062aed5f0abd623490544a9d061c195f5ed9f018fe0b698d99c079d
-  languageName: node
-  linkType: hard
-
 "@types/d3-ease@npm:^3.0.0":
   version: 3.0.2
   resolution: "@types/d3-ease@npm:3.0.2"
@@ -5639,7 +5637,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/d3-interpolate@npm:*, @types/d3-interpolate@npm:^3.0.1, @types/d3-interpolate@npm:^3.0.4":
+"@types/d3-interpolate@npm:^3.0.1":
   version: 3.0.4
   resolution: "@types/d3-interpolate@npm:3.0.4"
   dependencies:
@@ -5664,13 +5662,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/d3-selection@npm:*, @types/d3-selection@npm:^3.0.10":
-  version: 3.0.14
-  resolution: "@types/d3-selection@npm:3.0.14"
-  checksum: 10c0/5298e7f6c2e5e343c485b3f3641e38e1562821f298c5edc591833c46803989ce57c9a8340be9b83cc2e121e0cee86ff5d046091d84c9b24173f527b72339418f
-  languageName: node
-  linkType: hard
-
 "@types/d3-shape@npm:^3.1.0":
   version: 3.2.0
   resolution: "@types/d3-shape@npm:3.2.0"
@@ -5691,25 +5682,6 @@ __metadata:
   version: 3.0.2
   resolution: "@types/d3-timer@npm:3.0.2"
   checksum: 10c0/c644dd9571fcc62b1aa12c03bcad40571553020feeb5811f1d8a937ac1e65b8a04b759b4873aef610e28b8714ac71c9885a4d6c127a048d95118f7e5b506d9e1
-  languageName: node
-  linkType: hard
-
-"@types/d3-transition@npm:^3.0.8":
-  version: 3.0.9
-  resolution: "@types/d3-transition@npm:3.0.9"
-  dependencies:
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/4f68b9df7ac745b3491216c54203cbbfa0f117ae4c60e2609cdef2db963582152035407fdff995b10ee383bae2f05b7743493f48e1b8e46df54faa836a8fb7b5
-  languageName: node
-  linkType: hard
-
-"@types/d3-zoom@npm:^3.0.8":
-  version: 3.0.9
-  resolution: "@types/d3-zoom@npm:3.0.9"
-  dependencies:
-    "@types/d3-interpolate": "npm:*"
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/4073f0db99b4715346b590bd85ee6ea4b31626065e70c0aff6b980e3ee61354824f3f861fb622e53bbd9011012d65a9d58ae63be4b99e9148999cdffc058b8c7
   languageName: node
   linkType: hard
 
@@ -6820,44 +6792,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@xyflow/react@npm:^12.11.6":
-  version: 12.12.1
-  resolution: "@xyflow/react@npm:12.12.1"
-  dependencies:
-    "@xyflow/system": "npm:0.0.84"
-    classcat: "npm:^5.0.3"
-    zustand: "npm:^4.4.0"
-  peerDependencies:
-    "@types/react": ">=17"
-    "@types/react-dom": ">=17"
-    react: ">=17"
-    react-dom: ">=17"
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-    "@types/react-dom":
-      optional: true
-  checksum: 10c0/dff7d4045d0255f01917cabb4e03925632920358eadad3c917bcf8f0b6b14a04063a1d6c64a8ffa819bbbf54c8384541ce98435235e4743026a6c9b5c19d87f6
-  languageName: node
-  linkType: hard
-
-"@xyflow/system@npm:0.0.84":
-  version: 0.0.84
-  resolution: "@xyflow/system@npm:0.0.84"
-  dependencies:
-    "@types/d3-drag": "npm:^3.0.7"
-    "@types/d3-interpolate": "npm:^3.0.4"
-    "@types/d3-selection": "npm:^3.0.10"
-    "@types/d3-transition": "npm:^3.0.8"
-    "@types/d3-zoom": "npm:^3.0.8"
-    d3-drag: "npm:^3.0.0"
-    d3-interpolate: "npm:^3.0.1"
-    d3-selection: "npm:^3.0.0"
-    d3-zoom: "npm:^3.0.0"
-  checksum: 10c0/4233e508183b2a2d4e391a7b66c5376bf945667e31472a762016a4a64f5b3a5ab5d74fa2998695735066e35214397dff2e97a0ff09d9ef72aff6aa6b99bc1ba1
-  languageName: node
-  linkType: hard
-
 "abbrev@npm:^2.0.0":
   version: 2.0.0
   resolution: "abbrev@npm:2.0.0"
@@ -7324,82 +7258,82 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "chatluna-doc-examples@workspace:examples"
   dependencies:
-    "@chatluna/agent": "npm:2.0.0-alpha.3"
+    "@chatluna/agent": "npm:2.0.0-alpha.4"
     "@chatluna/agent-model-selection": "npm:2.0.0-alpha.3"
-    "@chatluna/ai": "npm:2.0.0-alpha.3"
+    "@chatluna/ai": "npm:2.0.0-alpha.4"
     "@chatluna/ai-group": "npm:2.0.0-alpha.3"
-    "@chatluna/ai-models-dev": "npm:2.0.0-alpha.3"
+    "@chatluna/ai-models-dev": "npm:2.0.0-alpha.4"
     "@chatluna/ai-retry": "npm:2.0.0-alpha.3"
-    "@chatluna/ai-runtime": "npm:2.0.0-alpha.3"
+    "@chatluna/ai-runtime": "npm:2.0.0-alpha.4"
     "@chatluna/assignee": "npm:2.0.0-alpha.3"
     "@chatluna/background": "npm:2.0.0-alpha.3"
-    "@chatluna/character": "npm:2.0.0-alpha.3"
-    "@chatluna/chat": "npm:2.0.0-alpha.3"
-    "@chatluna/chat-observer": "npm:2.0.0-alpha.3"
-    "@chatluna/chat-ui": "npm:2.0.0-alpha.3"
-    "@chatluna/chat-web": "npm:2.0.0-alpha.3"
-    "@chatluna/compaction": "npm:2.0.0-alpha.3"
-    "@chatluna/computer": "npm:2.0.0-alpha.3"
-    "@chatluna/computer-history": "npm:2.0.0-alpha.3"
+    "@chatluna/character": "npm:2.0.0-alpha.4"
+    "@chatluna/chat": "npm:2.0.0-alpha.4"
+    "@chatluna/chat-observer": "npm:2.0.0-alpha.4"
+    "@chatluna/chat-ui": "npm:2.0.0-alpha.4"
+    "@chatluna/chat-web": "npm:2.0.0-alpha.4"
+    "@chatluna/compaction": "npm:2.0.0-alpha.4"
+    "@chatluna/computer": "npm:2.0.0-alpha.4"
+    "@chatluna/computer-history": "npm:2.0.0-alpha.4"
     "@chatluna/computer-ui": "npm:2.0.0-alpha.3"
-    "@chatluna/conversations": "npm:2.0.0-alpha.3"
+    "@chatluna/conversations": "npm:2.0.0-alpha.4"
     "@chatluna/core": "npm:2.0.0-alpha.3"
-    "@chatluna/draw": "npm:2.0.0-alpha.3"
-    "@chatluna/engine": "npm:2.0.0-alpha.3"
-    "@chatluna/identity": "npm:2.0.0-alpha.3"
-    "@chatluna/interaction": "npm:2.0.0-alpha.3"
-    "@chatluna/interaction-web": "npm:2.0.0-alpha.3"
-    "@chatluna/market": "npm:2.0.0-alpha.3"
+    "@chatluna/draw": "npm:2.0.0-alpha.4"
+    "@chatluna/engine": "npm:2.0.0-alpha.4"
+    "@chatluna/identity": "npm:2.0.0-alpha.4"
+    "@chatluna/image": "npm:2.0.0-alpha.4"
+    "@chatluna/interaction": "npm:2.0.0-alpha.4"
+    "@chatluna/interaction-web": "npm:2.0.0-alpha.4"
+    "@chatluna/market": "npm:2.0.0-alpha.4"
     "@chatluna/mcp": "npm:2.0.0-alpha.3"
-    "@chatluna/memory": "npm:2.0.0-alpha.3"
-    "@chatluna/message": "npm:2.0.0-alpha.3"
-    "@chatluna/notify": "npm:2.0.0-alpha.3"
-    "@chatluna/permission": "npm:2.0.0-alpha.3"
-    "@chatluna/platform": "npm:2.0.0-alpha.3"
-    "@chatluna/platform-ui": "npm:2.0.0-alpha.3"
-    "@chatluna/preset": "npm:2.0.0-alpha.3"
+    "@chatluna/memory": "npm:2.0.0-alpha.4"
+    "@chatluna/message": "npm:2.0.0-alpha.4"
+    "@chatluna/notify": "npm:2.0.0-alpha.4"
+    "@chatluna/permission": "npm:2.0.0-alpha.4"
+    "@chatluna/platform": "npm:2.0.0-alpha.4"
+    "@chatluna/platform-ui": "npm:2.0.0-alpha.4"
+    "@chatluna/preset": "npm:2.0.0-alpha.4"
     "@chatluna/prompt": "npm:2.0.0-alpha.3"
-    "@chatluna/prompt-template": "npm:2.0.0-alpha.3"
+    "@chatluna/prompt-template": "npm:2.0.0-alpha.4"
     "@chatluna/protocol": "npm:2.0.0-alpha.3"
-    "@chatluna/provider-registry": "npm:2.0.0-alpha.3"
-    "@chatluna/routing": "npm:2.0.0-alpha.3"
+    "@chatluna/provider-registry": "npm:2.0.0-alpha.4"
+    "@chatluna/routing": "npm:2.0.0-alpha.4"
     "@chatluna/routing-schema": "npm:2.0.0-alpha.3"
     "@chatluna/routing-ui": "npm:2.0.0-alpha.3"
-    "@chatluna/runtime-config": "npm:2.0.0-alpha.3"
+    "@chatluna/runtime-config": "npm:2.0.0-alpha.4"
     "@chatluna/runtime-inspect": "npm:2.0.0-alpha.3"
-    "@chatluna/runtime-packages": "npm:2.0.0-alpha.3"
-    "@chatluna/runtime-watcher": "npm:2.0.0-alpha.3"
+    "@chatluna/runtime-packages": "npm:2.0.0-alpha.4"
+    "@chatluna/runtime-watcher": "npm:2.0.0-alpha.4"
     "@chatluna/satori": "npm:2.0.0-alpha.3"
-    "@chatluna/schedule": "npm:2.0.0-alpha.3"
-    "@chatluna/schema": "npm:2.0.0-alpha.3"
+    "@chatluna/schedule": "npm:2.0.0-alpha.4"
+    "@chatluna/schema": "npm:2.0.0-alpha.4"
     "@chatluna/search": "npm:2.0.0-alpha.3"
-    "@chatluna/server": "npm:2.0.0-alpha.3"
-    "@chatluna/session": "npm:2.0.0-alpha.3"
-    "@chatluna/session-reference": "npm:2.0.0-alpha.3"
-    "@chatluna/skill": "npm:2.0.0-alpha.3"
+    "@chatluna/server": "npm:2.0.0-alpha.4"
+    "@chatluna/session": "npm:2.0.0-alpha.4"
+    "@chatluna/session-reference": "npm:2.0.0-alpha.4"
+    "@chatluna/skill": "npm:2.0.0-alpha.4"
     "@chatluna/skill-forge-auto": "npm:2.0.0-alpha.3"
-    "@chatluna/storage-files": "npm:2.0.0-alpha.3"
+    "@chatluna/storage-files": "npm:2.0.0-alpha.4"
     "@chatluna/subagent": "npm:2.0.0-alpha.3"
     "@chatluna/symbol": "npm:2.0.0-alpha.3"
-    "@chatluna/telemetry": "npm:2.0.0-alpha.3"
-    "@chatluna/tool": "npm:2.0.0-alpha.3"
-    "@chatluna/tool-config": "npm:2.0.0-alpha.3"
-    "@chatluna/tool-image-compress": "npm:2.0.0-alpha.3"
+    "@chatluna/telemetry": "npm:2.0.0-alpha.4"
+    "@chatluna/tool": "npm:2.0.0-alpha.4"
+    "@chatluna/tool-config": "npm:2.0.0-alpha.4"
     "@chatluna/tool-search": "npm:2.0.0-alpha.3"
     "@chatluna/trace": "npm:2.0.0-alpha.3"
-    "@chatluna/trace-billing": "npm:2.0.0-alpha.3"
-    "@chatluna/trace-webui": "npm:2.0.0-alpha.3"
-    "@chatluna/transform": "npm:2.0.0-alpha.3"
-    "@chatluna/transform-voice": "npm:2.0.0-alpha.3"
+    "@chatluna/trace-billing": "npm:2.0.0-alpha.4"
+    "@chatluna/trace-webui": "npm:2.0.0-alpha.4"
+    "@chatluna/transform": "npm:2.0.0-alpha.4"
+    "@chatluna/transform-voice": "npm:2.0.0-alpha.4"
     "@chatluna/tts": "npm:2.0.0-alpha.3"
-    "@chatluna/ui-client": "npm:2.0.0-alpha.3"
-    "@chatluna/ui-kit": "npm:2.0.0-alpha.3"
+    "@chatluna/ui-client": "npm:2.0.0-alpha.4"
+    "@chatluna/ui-kit": "npm:2.0.0-alpha.4"
     "@chatluna/ui-panel-registry": "npm:2.0.0-alpha.3"
-    "@chatluna/ui-schema-form": "npm:2.0.0-alpha.3"
+    "@chatluna/ui-schema-form": "npm:2.0.0-alpha.4"
     "@chatluna/ui-schema-registry": "npm:2.0.0-alpha.3"
     "@chatluna/ui-server": "npm:2.0.0-alpha.3"
-    "@chatluna/usage-webui": "npm:2.0.0-alpha.3"
-    "@chatluna/utils": "npm:2.0.0-alpha.3"
+    "@chatluna/usage-webui": "npm:2.0.0-alpha.4"
+    "@chatluna/utils": "npm:2.0.0-alpha.4"
     "@chatluna/vector": "npm:2.0.0-alpha.3"
     "@cordisjs/database": "npm:4.2.0"
     "@cordisjs/fs": "npm:2.0.0-rc.3"
@@ -7410,7 +7344,7 @@ __metadata:
     "@types/node": "npm:24.19.5"
     "@types/react": "npm:^19.2.0"
     "@types/react-dom": "npm:^19.2.0"
-    chatluna: "npm:2.0.0-alpha.3"
+    chatluna: "npm:2.0.0-alpha.4"
     cordis: "npm:4.0.0-rc.16"
     diff: "npm:^8.0.4"
     koishi: "npm:@koishijs/core@4.18.11"
@@ -7455,9 +7389,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"chatluna@npm:2.0.0-alpha.3":
-  version: 2.0.0-alpha.3
-  resolution: "chatluna@npm:2.0.0-alpha.3"
+"chatluna@npm:2.0.0-alpha.4":
+  version: 2.0.0-alpha.4
+  resolution: "chatluna@npm:2.0.0-alpha.4"
   dependencies:
     "@chatluna/patchbay": "npm:^0.1.33"
     "@cordisjs/cli": "npm:5.0.0-rc.2"
@@ -7476,7 +7410,7 @@ __metadata:
     cordis: 4.0.0-rc.16
   bin:
     chatluna: lib/bin.js
-  checksum: 10c0/fd119e728f122767698ff542bcfb0cf1a8aa7367382c3906df02a72ec34a03f6c8fe3c3a75ca105a5eaaa780584d27ca75d724fd9b353f3491680e96ac017e64
+  checksum: 10c0/1c584b94a2e70f7db7215aea5614e4cbd91759f461282a3ed2b7f029029c39fa0262223c050a08bd570acdc0f5987ee45385ba26b008b84b5a5b18fdac1a4eb9
   languageName: node
   linkType: hard
 
@@ -7527,13 +7461,6 @@ __metadata:
   dependencies:
     clsx: "npm:^2.1.1"
   checksum: 10c0/0f438cea22131808b99272de0fa933c2532d5659773bfec0c583de7b3f038378996d3350683426b8e9c74a6286699382106d71fbec52f0dd5fbb191792cccb5b
-  languageName: node
-  linkType: hard
-
-"classcat@npm:^5.0.3":
-  version: 5.0.5
-  resolution: "classcat@npm:5.0.5"
-  checksum: 10c0/ff8d273055ef9b518529cfe80fd0486f7057a9917373807ff802d75ceb46e8f8e148f41fa094ee7625c8f34642cfaa98395ff182d9519898da7cbf383d4a210d
   languageName: node
   linkType: hard
 
@@ -8026,16 +7953,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-drag@npm:^3.0.0":
-  version: 3.0.1
-  resolution: "d3-drag@npm:3.0.1"
-  dependencies:
-    d3-dispatch: "npm:1 - 3"
-    d3-selection: "npm:3"
-  checksum: 10c0/ab96eaf9766593ec6c46fc1310018f414027a3ddc3906a24ba215969cd9c1c4b9863075416118a4dc1433e8f99027da242f8d0f82822bd7428a3c11cfe15d2a8
-  languageName: node
-  linkType: hard
-
 "d3-dsv@npm:1 - 3, d3-dsv@npm:3":
   version: 3.0.1
   resolution: "d3-dsv@npm:3.0.1"
@@ -8210,13 +8127,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-selection@npm:^3.0.0":
-  version: 3.0.1
-  resolution: "d3-selection@npm:3.0.1"
-  checksum: 10c0/7efd83b1bd6ce00e791e2eaa721ce9413d15f7037fa4c30b2106e80c147be6f37ad5ebf4bf2c0a7118b984b68a4ee92780dc91ae418a72e1fce0534d4c09d5a3
-  languageName: node
-  linkType: hard
-
 "d3-shape@npm:3":
   version: 3.2.0
   resolution: "d3-shape@npm:3.2.0"
@@ -8301,19 +8211,6 @@ __metadata:
     d3-selection: "npm:2 - 3"
     d3-transition: "npm:2 - 3"
   checksum: 10c0/ee2036479049e70d8c783d594c444fe00e398246048e3f11a59755cd0e21de62ece3126181b0d7a31bf37bcf32fd726f83ae7dea4495ff86ec7736ce5ad36fd3
-  languageName: node
-  linkType: hard
-
-"d3-zoom@npm:^3.0.0":
-  version: 3.0.1
-  resolution: "d3-zoom@npm:3.0.1"
-  dependencies:
-    d3-dispatch: "npm:1 - 3"
-    d3-drag: "npm:2 - 3"
-    d3-interpolate: "npm:1 - 3"
-    d3-selection: "npm:2 - 3"
-    d3-transition: "npm:2 - 3"
-  checksum: 10c0/0d19ed18cafa08de623ff0a8dd55fe9526a404e652fa70b361d02fd760a6c53659a8c892cdc2ec9196c795595eaab6acbea21fb6033ab44c586c7bb31ca1d09c
   languageName: node
   linkType: hard
 
@@ -11919,6 +11816,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"omggif@npm:^1.0.10":
+  version: 1.0.10
+  resolution: "omggif@npm:1.0.10"
+  checksum: 10c0/5ddb6959555bf16ac93ee8724a6f600b0e97e77855515af9df0f657c69ebe0eb7d769763fdc4765f888827e4e64ca71ebeaf7255c7f51058e4bba5cc7950fe8e
+  languageName: node
+  linkType: hard
+
 "on-finished@npm:^2.3.0":
   version: 2.4.1
   resolution: "on-finished@npm:2.4.1"
@@ -14889,26 +14793,6 @@ __metadata:
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b
-  languageName: node
-  linkType: hard
-
-"zustand@npm:^4.4.0":
-  version: 4.5.7
-  resolution: "zustand@npm:4.5.7"
-  dependencies:
-    use-sync-external-store: "npm:^1.2.2"
-  peerDependencies:
-    "@types/react": ">=16.8"
-    immer: ">=9.0.6"
-    react: ">=16.8"
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-    immer:
-      optional: true
-    react:
-      optional: true
-  checksum: 10c0/55559e37a82f0c06cadc61cb08f08314c0fe05d6a93815e41e3376130c13db22a5017cbb0cd1f018c82f2dad0051afe3592561d40f980bd4082e32005e8a950c
   languageName: node
   linkType: hard
 

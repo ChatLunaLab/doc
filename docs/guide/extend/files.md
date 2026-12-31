@@ -4,7 +4,7 @@
 
 ## 创建临时文件 {#creating-a-file}
 
-`@chatluna/storage-files` 提供的 `chatluna:storage` 服务接收一个 `Buffer` 和文件名。下面的函数把一组词条保存为一个 UTF-8 编码的 JSON 文件。
+调用 [`ctx.chatluna.storage.create()`](/api/files#create) 时，第一个参数是要保存的内容，第二个参数指定文件名、类型和保留时间。下面的函数把一组词条保存为一个 UTF-8 编码的 JSON 文件。
 
 ```ts twoslash [src/export.ts]
 import type { Context } from 'cordis'
@@ -15,7 +15,8 @@ export async function exportEntries(
   entries: readonly { word: string, meaning: string }[]
 ) {
   const bytes = Buffer.from(JSON.stringify(entries, null, 2))
-  return ctx.chatluna.storage.createTempFile(bytes, 'dictionary.json', {
+  return ctx.chatluna.storage.create(bytes, {
+    filename: 'dictionary.json',
     mimeType: 'application/json',
     expireHours: 24
   })
@@ -33,7 +34,8 @@ export async function exportEntries(
   entries: readonly { word: string, meaning: string }[]
 ) {
   const bytes = Buffer.from(JSON.stringify(entries, null, 2))
-  return ctx.chatluna.storage.createTempFile(bytes, 'dictionary.json', {
+  return ctx.chatluna.storage.create(bytes, {
+    filename: 'dictionary.json',
     mimeType: 'application/json',
     expireHours: 24
   })
@@ -51,20 +53,22 @@ console.log(file.id, file.name, file.size)
 要在以后读回文件，保存 `file.id` 就可以了。
 
 ```ts twoslash
-import type {} from '@chatluna/storage-files'
+import type { StoredFile } from '@chatluna/storage-files'
 import type { Context } from 'cordis'
-declare const file: Awaited<ReturnType<Context['chatluna:storage']['createTempFile']>>
+declare const file: StoredFile
 declare const ctx: Context
 // ---cut---
-const stored = await ctx.chatluna.storage.getTempFile(file.id)
+import { fileBytes } from '@chatluna/storage-files'
+
+const stored = await ctx.chatluna.storage.resolve(file.id)
 //    ^?
 if (stored) {
-  const bytes = await stored.data
+  const bytes = await fileBytes(stored)
   console.log(bytes.toString('utf8'))
 }
 ```
 
-文件可能已经被清理。`getTempFile()` 找不到记录时会返回 `null`。如果只关心文件内容，也可以用 `readFile(file.name)` 或 `readFile(file.id)` 取得包含 `buffer` 和 `type` 的对象。
+`resolve()` 先返回文件的大小、类型和来源。调用 `fileBytes()` 时才会读取完整内容。如果文件已经过期或被删除，`resolve()` 会返回 `undefined`。
 
 ## 从流中写入 {#streams}
 
@@ -76,21 +80,21 @@ import type { Context } from 'cordis'
 import type {} from '@chatluna/storage-files'
 
 export function exportDictionary(ctx: Context, path: string) {
-  return ctx.chatluna.storage.createTempFileFromStream(
-    createReadStream(path),
-    'dictionary.json',
-    { mimeType: 'application/json', maxBytes: 10 * 1024 * 1024 }
-  )
+  return ctx.chatluna.storage.create(createReadStream(path), {
+    filename: 'dictionary.json',
+    mimeType: 'application/json',
+    maxBytes: 10 * 1024 * 1024
+  })
 }
 ```
 
-这里把文件大小限制在 10 MiB 以内。超过限制时，`createTempFileFromStream()` 会抛出 `StorageFileTooLargeError`。如果还需要识别媒体类型，或根据超限原因给用户不同的提示，可以使用 [`ingestStream()`](/api/files#ingest)。
+这里把文件大小限制在 10 MiB 以内。超过限制时，`create()` 会抛出 `StorageFileTooLargeError`。如果还需要识别媒体类型，或根据超限原因给用户不同的提示，可以使用 [`ingestStream()`](/api/files#ingest)。
 
 ## 文件去重 {#deduplication}
 
 试着用相同的词条连续调用两次 `exportEntries()`，比较两次返回的 `id`。只要字节内容相同，并且原记录还在，存储服务就会复用它。即使第二次传入了另一个文件名，返回的仍然是原来的文件名。
 
-复用时，过期时间取原有时间和本次请求的到期时间中较晚的一个。因此，两个页面可能引用同一份文件。主动调用 `deleteTempFile(file.id)` 时，这两个引用都会受到影响。
+复用时，过期时间取原有时间和本次请求的到期时间中较晚的一个。因此，两个页面可能引用同一份文件。主动调用 `ctx.chatluna.storage.remove(file.id)` 时，这两个引用都会受到影响。
 
 ## 读取消息中的附件 {#attachments}
 
@@ -115,22 +119,26 @@ export async function readDictionary(turn: AgentRuntimeTurn) {
 
 `dispose()` 只删除这次导出创建的临时文件。这里的 `await` 很重要。如果直接返回 `readFile()` 的 Promise，`finally` 可能在文件读完之前就删除它。如果附件只有远程地址，`file.url` 会保留原地址，`file.path` 为 `undefined`。
 
-如果只需要读取一个附件的内容，可以直接调用 [`ctx.chatluna.transform.readFileBytes()`](/api/transform#file-size-of)。例如，处理语音消息时，可以将读到的字节传给 [`voiceForModel()`](/api/media#voice-for-model)，得到一段单声道 WAV 音频。
+如果只需要读取一个文件块，可以将它的 `data` 传给 [`readFileData(ctx, block.data)`](/api/files#resolve-file)。遇到只有远程地址的附件，可以用 [`ctx.chatluna.transform.media.resolve()`](/api/transform#media-resolve) 按需下载。
 
 ## 解析文件引用 {#resolving-references}
 
-插件也可以提供自己的文件引用。例如，我们希望用 `dictionary://sample.json` 表示随插件提供的示例词典。为此，只要监听 [`ai/resolve-file`](/api/runtime-events#ai-resolve-file)，在收到这个引用时返回文件内容即可。
+插件也可以提供自己的文件引用。例如，我们希望用 `dictionary://sample.json` 表示随插件提供的示例词典。在 [`file/resolve`](/api/runtime-events#file-resolve) 事件的监听器里，用 `blobFile()` 将词典内容和引用关联起来。
 
 ```ts twoslash
 import type { Context } from 'cordis'
-import type {} from '@chatluna/ai-runtime'
+import { blobFile } from '@chatluna/storage-files'
 
 export function apply(ctx: Context) {
-  ctx.on('ai/resolve-file', reference => {
-    if (reference !== 'dictionary://sample.json') return
-    return Buffer.from(JSON.stringify([{ word: '朔', meaning: '新月' }]))
+  ctx.on('file/resolve', reference => {
+    if (!reference.startsWith('dictionary://')) return
+    if (reference !== 'dictionary://sample.json') return false
+    const bytes = Buffer.from(JSON.stringify([{ word: '朔', meaning: '新月' }]))
+    return blobFile(reference, bytes, 'application/json')
   })
 }
 ```
 
-遇到其他引用时，监听器返回 `undefined`，让其他插件继续解析。如果同一个引用指向的内容发生了变化，调用 `ctx.emit('ai/invalidate-file', reference)` 通知使用方清除缓存。
+这里有两种提前返回的情况。对于其他插件的引用，返回 `undefined`，让下一个监听器继续解析。对于自己负责的 `dictionary://` 引用，如果词典不存在，就返回 `false` 结束查找。
+
+以后若替换了示例词典，调用 `ctx.emit('file/invalidate', 'dictionary://sample.json')` 通知使用方清除缓存。

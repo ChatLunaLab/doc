@@ -3,15 +3,15 @@
 :::info 参考
 ChatLuna 的模型适配器实现 `@chatluna/ai` 定义的 `Provider` 接口。关于模型工厂、请求参数和响应流，请参阅以下文档。
 
-- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/core/src/provider.ts)
-- [模型接口定义](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/core/src/model.ts)
+- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/core/src/provider.ts)
+- [模型接口定义](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/core/src/model.ts)
 - [编写模型提供商](/guide/extend/provider)
 - [模型绑定](/architecture/models)
 :::
 
 `ctx.ai` 解析模型地址，选择提供商并绑定具体模型。`ctx.ai.chat(address)` 返回可复用的模型对象。直接提交消息可使用 [ctx.chatluna.chat()](./chatluna#chat)。
 
-**服务**　`ctx.ai`　**来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/ai/runtime/src/service.ts)
+**服务**　`ctx.ai`　**来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/runtime/src/service.ts)
 
 ## ctx.ai.model() {#model}
 
@@ -137,6 +137,35 @@ const result = await work.chatluna.ask({ model: '@small', prompt: '把「会议�
 ```
 
 **参考**　[密钥选择事件](./runtime-events#keys) · [配置多个密钥](/manual/usage/models#multiple-api-keys)
+
+## ctx.ai.calls {#calls}
+
+查询当前进程中正在执行的模型调用。运行时按 `spanId` 记录每一次尝试。同一会话里同时运行的两个请求各有一条记录。
+
+```ts twoslash
+import type { ActiveCall } from '@chatluna/ai-runtime'
+interface ActiveCalls {
+// ---cut---
+get(spanId: string): ActiveCall | undefined
+list(): ActiveCall[]
+forSession(sessionId: string): ActiveCall[]
+// ---cut-after---
+}
+```
+
+**示例**
+
+```ts twoslash
+import type { Context } from 'cordis'
+import type {} from '@chatluna/ai-runtime'
+declare const ctx: Context
+declare const sessionId: string
+// ---cut---
+const calls = ctx.ai.calls.forSession(sessionId)
+const models = calls.map(call => call.providerId + ':' + call.modelId)
+```
+
+`list()` 按开始时间从近到远排列，最多保留 512 条活动记录。`forSession()` 以[会话日志 ID](./session) 筛选。调用结束后，对应记录会从列表中移除。列表变化时触发 [`ai/calls-change`](./runtime-events#ai-calls-change)。已经完成的调用可以在[用量](/manual/usage/usage)中查看。
 
 ## ctx.ai.keyStates() {#key-states}
 

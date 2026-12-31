@@ -103,6 +103,7 @@ chatluna list --plugins --instance default
 
 ## 维护命令 {#维护诊断}
 
-- [更新实例](./cli-maintenance#update)
+- [同步实例模板](./cli-maintenance#migrate)
+- [更新启动器和插件](./cli-maintenance#update)
 - [生成诊断报告](./cli-maintenance#repair)
 - [导出会话](./cli-maintenance#export)

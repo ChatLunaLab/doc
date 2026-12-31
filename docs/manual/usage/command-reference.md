@@ -63,7 +63,7 @@
 
 ### 图片和语音 {#media}
 
-`/生图` 和 `/draw` 是 `/chatluna.draw` 的别名，后面接图片描述。`/说` 和 `/tts` 是 `/chatluna.tts` 的别名，后面接要朗读的文字。用 `/chatluna.tts.voices` 可以查看可选音色。如何使用参考图和指定语气，详见[多媒体](./media)。
+`/生图` 和 `/draw` 是 `/chatluna.draw` 的别名，可以用 `-m` 或 `--model` 为这次绘图[指定模型](./media#image-generation)，选项写在图片描述前。`/说` 和 `/tts` 是 `/chatluna.tts` 的别名，后面接要朗读的文字。用 `/chatluna.tts.voices` 可以查看可选音色。如何使用参考图和指定语气，详见[多媒体](./media)。
 
 ### 定时任务 {#schedules}
 

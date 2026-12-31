@@ -43,8 +43,8 @@ sequenceDiagram
 
 `keep` 默认保留最近 200 条已结束的记录。保留的输出和结果总量超过 `maxBytes` 时，服务也会淘汰较早的记录。运行中和正在停止的任务不计入这两项限制。
 
-[后台服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/background/background/src/service.ts)还会每 5 分钟检查一次。任务结束满 30 分钟后，清理时会释放输出、日志、结果和附件引用。任务 ID 和最终状态仍可查询，直到记录本身被淘汰。
+[后台服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/background/background/src/service.ts)还会每 5 分钟检查一次。任务结束满 30 分钟后，清理时会释放输出、日志、结果和附件引用。任务 ID 和最终状态仍可查询，直到记录本身被淘汰。
 
 后台服务卸载时会取消仍在运行或停止中的任务。重启后内存记录会清空。需要跨重启保留触发计划时，见[定时调度](./tasks)。
 
-源码见[工具计时](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/tool/core/src/race.ts)、[工具移交](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/tool/core/src/background.ts)、[后台服务](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/background/background/src/service.ts)和[来源核对](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/plugins/background/background/src/provenance.ts)。
+源码见[工具计时](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/tool/core/src/race.ts)、[工具移交](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/tool/core/src/background.ts)、[后台服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/background/background/src/service.ts)和[来源核对](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/background/background/src/provenance.ts)。

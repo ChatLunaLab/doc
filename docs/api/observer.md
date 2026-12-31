@@ -10,7 +10,7 @@
 
 消息观察服务在会话存活期间维护有限的消息缓冲区。缓冲区中可以包含只供观察、没有触发 Agent 回合的发言。
 
-**服务**　`ctx.chatluna.chat_observer`　**来源**　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/chat/observer/src/service.ts)
+**服务**　`ctx.chatluna.chat_observer`　**来源**　[`@chatluna/chat-observer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/observer/src/service.ts)
 
 要监听新消息、等待判定结果或处理回填的历史记录，请参阅[消息观察事件](./chat-events#observation)。
 

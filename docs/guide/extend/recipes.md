@@ -4,9 +4,52 @@
 
 控制台通过**配方** (Provider Recipe) 了解服务的名称、配置项和支持的模型类型。保存配置时，驱动会把表单中的值转换成实际加载的插件配置。
 
+## 在包清单中声明配方 {#declaration}
+
+如果你要发布一个专门接入模型服务的插件，可以在 `package.json` 中声明 `chatluna.provider`。下面的例子复用 Chat Completions 驱动，并将服务列在「兼容接口」一类中。
+
+```json [package.json]
+{
+  "chatluna": {
+    "provider": {
+      "id": "club-ai",
+      "displayName": "Club AI",
+      "category": "compatible",
+      "modalities": ["chat"],
+      "kind": "aisdk",
+      "packageName": "@ai-sdk/openai-compatible",
+      "apiMode": "chat",
+      "baseURL": "https://api.example.com/v1",
+      "naming": true,
+      "discovery": "openai",
+      "editableModels": true,
+      "configExport": "Config"
+    }
+  }
+}
+```
+
+将 `baseURL` 换成实际的服务地址。`modalities` 至少要包含一项。一个包可以提供多个模板，这时将 `provider` 写成一个数组，为每一项指定不同的 `id`。图标可以使用 HTTPS 地址，或包内不超过 128 KiB 的 SVG、PNG 文件，例如 `"icon": "./logo.svg"`。
+
+### 导出配置构型 {#config-export}
+
+上面的 `configExport` 指向插件入口的一个具名导出。
+
+```ts twoslash [src/index.ts]
+import { Schema } from '@chatluna/schema'
+
+export const Config = Schema.object({
+  name: Schema.string().default('club-ai'),
+  baseURL: Schema.string().default('https://api.example.com/v1'),
+  apiKey: Schema.string().role('secret').required()
+})
+```
+
+打开「添加提供商」时，控制台只需要名称、图标等模板信息。选中 Club AI 后，注册表才会读取表单构型。如果加载入口还需要初始化 SDK，可以把构型移到单独的模块，通过包的 `exports` 导出 `./config`，并将 `configExport` 改为 `"./config"`。这样，打开表单时只需加载这个模块。
+
 ## 复用已有驱动 {#using-a-driver}
 
-下面用 `https://api.example.com/v1` 代表你的服务地址。试用前请换成自己的地址。插件需要 `@chatluna/schema` 和 `@chatluna/provider-registry`。
+已有的插件也可以在加载时通过 [`register()`](/api/providers#register) 注册同一份配方。下面的写法适用于配方随插件一起启停的情况。插件需要 `@chatluna/schema` 和 `@chatluna/provider-registry`。
 
 ```ts twoslash [src/index.ts]
 import type { Context } from 'cordis'
@@ -66,7 +109,7 @@ if (target) {
 }
 ```
 
-这里传入的空对象表示沿用该路由已保存的设置。要探测一份全新的配置，请传入表单值，并将第三个参数改为 `{ create: true }`。
+这里的 `target.recipe` 是该实例使用的模板。`probe()` 会自行加载所需的配置。传入的空对象表示沿用该路由已保存的设置。要探测一份全新的配置，请传入表单值，并将第三个参数改为 `{ create: true }`。
 
 ## 验证配方 {#checking-a-recipe}
 

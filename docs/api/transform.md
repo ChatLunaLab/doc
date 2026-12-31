@@ -13,7 +13,7 @@
 
 `ctx.chatluna.transform` 在 Satori 消息元素和 ChatLuna 的 `ChatBlock` 之间转换数据。平台输入可能需要异步读取附件，因此两种转换的返回类型不同。
 
-**服务**　`ctx.chatluna.transform`　**来源**　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/81d620cf49192334b2d603958dd35dc324a2e826/packages/transform/core/src/service.ts)
+**服务**　`ctx.chatluna.transform`　**来源**　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/core/src/service.ts)
 
 ## ctx.chatluna.transform.toContent() {#to-content}
 
@@ -52,7 +52,7 @@ const elements = ctx.chatluna.transform.toElements(blocks)
 
 ## ctx.chatluna.transform.element() {#element}
 
-为入站元素或出站内容块注册转换函数。`priority` 指定优先级。
+`element()` 将入站的 Satori 元素转换为内容块。`block()` 在发送消息时执行反向转换。两者都按 `priority` 从高到低尝试，默认为 `0`。
 
 **类型**
 
@@ -76,15 +76,27 @@ block(
 }
 ```
 
+**详细信息**
+
+对于入站元素，转换器先尝试当前平台的处理函数，再尝试同名的通用处理函数。处理函数可以异步返回以下结果。
+
+- `undefined`　交给下一个处理函数。
+- `true`　已处理该元素，跳过输出。
+- `ChatBlock` 或 `ChatBlock[]`　将处理结果写入消息。
+- Satori 元素　用新元素替换当前元素。标签相同时从下一个处理函数继续，标签改变时按新标签重新查找。
+
+如果没有处理函数消费这个元素，转换器会继续处理它的子元素。详见[转换消息元素](/guide/extend/messages#transform)。
+
+出站时，可以为同一个块类型注册多个 `block()` 处理函数。返回 `undefined` 会继续尝试下一个，返回空数组则表示该块已经处理完毕，跳过输出。
+
 ## ctx.chatluna.transform.replaceElement() {#replace-element}
 
-替换指定类型的转换逻辑。返回的函数用于撤销本次注册。
+暂时替换此前为这些入站元素注册的处理函数。撤销注册或插件卸载后，之前的处理函数会重新生效。
 
 **类型**
 
 ```ts twoslash
-import type { ChatBlockType } from '@chatluna/message'
-import type { BlockTransformFunction, ElementTransformFunction } from '@chatluna/transform'
+import type { ElementTransformFunction } from '@chatluna/transform'
 import type { Disposable } from 'cordis'
 interface TransformService {
 // ---cut---
@@ -92,7 +104,6 @@ replaceElement(
   types: string | string[],
   fn: ElementTransformFunction
 ): Disposable
-replaceBlock(type: ChatBlockType, fn: BlockTransformFunction): Disposable
 // ---cut-after---
 }
 ```
@@ -146,69 +157,63 @@ quoteOf(
 }
 ```
 
-## ctx.chatluna.transform.storeStream() {#store-stream}
+## ctx.chatluna.transform.media.ingest() {#media-ingest}
 
-按入站附件的处理方式保存字节或字节流。`source` 可以是异步字节流，也可以是 [`stageStream()`](./files#stage-stream) 返回的暂存文件。
+接收媒体并生成消息中的 `file` 块。`source` 可以是 URL、Data URI、文件引用、字节数组、异步字节流或[暂存文件](./files#stage-stream)。
 
 **类型**
 
 ```ts twoslash
-import type { StorageStreamSource } from '@chatluna/storage-files'
-import type { DownloadOptions, StoredFile } from '@chatluna/transform'
-interface TransformService {
+import type { MediaInput, MediaOptions, MediaResult } from '@chatluna/transform'
+interface MediaTransform {
 // ---cut---
-storeStream(
-  source: StorageStreamSource,
-  kind: MediaKind,
-  mediaType: string,
-  filename?: string,
-  cap?: number,
-  options?: DownloadOptions
-): Promise<StoredFile | { fileSize: number } | undefined>
-
-// ---cut-start---
-}
-// ---cut-end---
-type MediaKind = 'image' | 'audio' | 'video' | 'file'
-```
-
-`storeBytes()` 的首个参数为 `Buffer`，其余参数和返回值相同。`cap` 默认为 `fileSize`，单位为字节。成功时返回包含 `data` 和 `mediaType` 的文件信息。超出限制且大小已知时只返回 `fileSize`。存储服务不可用或请求取消时返回 `undefined`。
-
-## ctx.chatluna.transform.download() {#download}
-
-`download()` 下载并保存媒体，默认采用入站附件上限。`downloadToFile()` 将内容直接写入目标路径，默认采用 `maxDownloadSize`。默认值见[附件大小](./defaults#attachments)。
-
-```ts twoslash
-import type { MediaKind } from '@chatluna/chat'
-import type { StreamUrlOutcome } from '@chatluna/storage-files'
-import type { DownloadOptions, StoredFile } from '@chatluna/transform'
-interface TransformService {
-// ---cut---
-download(
-  src: string, kind: MediaKind, mediaType: string,
-  cap?: number, filename?: string, options?: DownloadOptions
-): Promise<StoredFile>
-downloadToFile(
-  src: string, destPath: string, kind: MediaKind, mediaType: string,
-  cap?: number, options?: DownloadOptions
-): Promise<StreamUrlOutcome>
+ingest(input: MediaInput, options?: MediaOptions): Promise<MediaResult>
 // ---cut-after---
 }
 ```
 
-## ctx.chatluna.transform.fileSizeOf() {#file-size-of}
-
-`fileSizeOf()` 依次检查已记录的大小、内联数据和存储记录。`readFileBytes()` 读取内联数据或 `storage://` 引用。对于远程 URL 或已丢失的文件，返回 `undefined`。
-
-**类型**
+**示例**
 
 ```ts twoslash
-import type { FileData } from '@chatluna/ai'
+import type { Context } from 'cordis'
+import type {} from '@chatluna/transform'
+declare const ctx: Context
+declare const bytes: Uint8Array
+// ---cut---
+const result = await ctx.chatluna.transform.media.ingest({
+  source: bytes,
+  kind: 'image',
+  mediaType: 'image/png',
+  filename: 'poster.png'
+})
+
+if (result.status === 'stored') {
+  console.log(result.file.reference, result.file.size)
+}
+```
+
+**详细信息**
+
+`kind` 可以是 `'image'`、`'audio'`、`'video'` 或 `'file'`。`mediaType` 指定 MIME 类型。处理语音时，可以通过 `maxDurationSeconds` 限制解码时长。`maxBytes` 默认使用 [`fileSize`](./defaults#attachments)。
+
+返回值的 `block` 可以写入消息。`status` 表示这次处理的结果。
+
+- `'stored'`　`file` 是已经解析的[文件资源](./files#resolve-file)，可以直接读取。
+- `'deferred'`　保留原有信息。例如，当前无法解析某个引用时，消息中仍会保留这个引用。
+- `'failed'`　`failure` 说明失败原因。如果已知文件大小，`fileSize` 给出字节数。
+
+## ctx.chatluna.transform.media.resolve() {#media-resolve}
+
+按需读取已有文件块。远程附件的下载上限默认使用 [`maxDownloadSize`](./defaults#attachments)。
+
+```ts twoslash
 import type { ChatFileBlock } from '@chatluna/message'
-interface TransformService {
+import type { MediaOptions, MediaResult } from '@chatluna/transform'
+interface MediaTransform {
 // ---cut---
-fileSizeOf(block: ChatFileBlock): Promise<number | undefined>
-readFileBytes(data: FileData): Promise<Buffer | undefined>
+resolve(block: ChatFileBlock, options?: MediaOptions): Promise<MediaResult>
 // ---cut-after---
 }
 ```
+
+已有的文件引用仍然有效时，直接返回对应资源。有平台来源信息的附件在地址失效后，可以通过 [`transform/resolve-media`](./chat-events#transform-resolve-media) 更新一次地址。对于内联数据，此方法返回 `'deferred'`。只需要读取内联数据或文件引用时，可以直接使用 [`readFileData()`](./files#resolve-file)。

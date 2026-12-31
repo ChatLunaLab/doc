@@ -68,10 +68,10 @@ export function apply(ctx: Context) {
 ```json{3,11,15} [external/hello/package.json]
 {
   "dependencies": {
-    "@chatluna/schema": "2.0.0-alpha.3"
+    "@chatluna/schema": "2.0.0-alpha.4"
   },
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.3",
+    "chatluna": "^2.0.0-alpha.4",
     "cordis": "^4.0.0-rc.16"
   },
   "devDependencies": {
@@ -87,7 +87,7 @@ export function apply(ctx: Context) {
 
 `@chatluna/schema` 会在运行时被导入，因此放在 `dependencies` 中。`koishi` 只用于类型检查，放在 `devDependencies` 中即可。它的包别名可以在项目根目录的 `package.json` 中找到。
 
-这里使用的是 `2.0.0-alpha.3` 的[项目模板](./setup#project-structure)。如果你使用的是其他版本，请在项目根目录运行 `yarn why @chatluna/schema` 查看已经安装的版本。
+这里使用的是 `2.0.0-alpha.4` 的[项目模板](./setup#project-structure)。如果你使用的是其他版本，请在项目根目录运行 `yarn why @chatluna/schema` 查看已经安装的版本。
 
 ### 验证指令 {#try-it}
 

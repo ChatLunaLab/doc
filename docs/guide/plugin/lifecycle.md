@@ -72,7 +72,7 @@ export function apply(ctx: Context) {
 
 这里监听的是入口模块所在的目录。`ctx.effect()` 会立即调用传入的函数。稍后停用或重新加载插件时，Cordis 会调用它返回的函数，关闭这个监听器。
 
-如果实例加载了 `@chatluna/runtime-watcher`，也可以直接使用 [`ctx.chatluna.watcher.watch()`](/api/watcher#watch)。这个方法已经将监听器注册到当前插件的生命周期中。
+如果实例加载了 `@chatluna/runtime-watcher`，也可以直接使用 [`ctx.chatluna.watcher.watch()`](/api/watcher#watch)。插件卸载时，Cordis 会自动取消订阅。需要等初始扫描结束时，保存 `watch()` 返回的订阅对象，再执行 `await subscription.ready`。
 
 ### 异步清理 {#async-cleanup}
 
