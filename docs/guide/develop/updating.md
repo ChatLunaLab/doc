@@ -1,6 +1,6 @@
 # 更新已有插件 {#updating-plugins}
 
-[v2.0.0-alpha.3](/releases/v2.0.0-alpha.3.md) 升级到了 Cordis 4.0.0-rc.16。如果你只是在实例里使用插件，启动器会在首次启动时迁移清单中的 `inject`、`isolate` 和 `intercept`。如果你编写了插件，还需要更新插件声明和访问服务的代码。
+如果你在维护自己编写的插件，可以先在[更新日志](/releases/)中查看目标版本的接口变更，再对照下文调整代码。在控制台中更新已安装的插件，请参阅[插件市场](/manual/usage/plugins#updating-plugins)。
 
 ## 查看依赖版本 {#versions}
 
@@ -17,6 +17,8 @@ ChatLuna 的各个包独立发布。举例来说，`chatluna@2.0.0-alpha.2` 的�
 如果旧项目还在引用 `vendor/` 下的压缩包，可以把自己编写的插件复制到[新项目](./setup)的 `external/` 目录中。将插件 `package.json` 中指向这些压缩包的依赖改成对应的 npm 版本，再运行 `yarn install`。
 
 ## 升级到 alpha.3 {#development}
+
+[v2.0.0-alpha.3](/releases/v2.0.0-alpha.3.md) 将 Cordis 升级到了 4.0.0-rc.16。首次启动时，启动器会自动迁移实例清单中的 `inject`、`isolate` 和 `intercept`。插件作者还需要更新依赖声明和访问服务的代码。
 
 ### 更新依赖 {#dependencies}
 

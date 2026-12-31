@@ -960,7 +960,7 @@ function nav(): DefaultTheme.NavItem[] {
       text: "更多",
       activeMatch: "^/(about|releases)/",
       items: [
-        { text: "各版本介绍", link: "/releases/" },
+        { text: "更新日志", link: "/releases/" },
         { text: "常见问题", link: "/about/faq" },
         { text: "参与讨论", link: "/about/contact" },
         { text: "赞助者", link: "/about/sponsor" },
@@ -1282,19 +1282,23 @@ function sidebarApi(): DefaultTheme.SidebarItem[] {
 
 function sidebarReleases(): DefaultTheme.SidebarItem[] {
   return [
-    { text: "各版本介绍", link: "/releases/" },
-    { text: "已发布", items: [
+    { text: "更新日志", link: "/releases/" },
+    { text: "已发布版本", items: [
       { text: "v2.0.0-alpha.3", link: "/releases/v2.0.0-alpha.3.md" },
       { text: "v2.0.0-alpha.2", link: "/releases/v2.0.0-alpha.2.md" },
       { text: "v2.0.0-alpha.1", link: "/releases/v2.0.0-alpha.1.md" },
       { text: "v2.0.0-alpha.0", link: "/releases/v2.0.0-alpha.0.md" },
+    ] },
+    { text: "升级指南", items: [
+      { text: "更新实例", link: "/manual/ops/updates" },
+      { text: "更新已有插件", link: "/guide/develop/updating" },
     ] },
   ];
 }
 
 function sidebarV2About(): DefaultTheme.SidebarItem[] {
   return [
-    { text: "各版本介绍", link: "/releases/" },
+    { text: "更新日志", link: "/releases/" },
     { text: "常见问题", link: "/about/faq" },
     { text: "参与讨论", link: "/about/contact" },
     { text: "赞助者", link: "/about/sponsor" },
