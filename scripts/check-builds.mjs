@@ -49,10 +49,25 @@ if (version === undefined) {
   }))
   for (const route of searchRoutes) assert.ok(routes.includes(route), `Foreign search route: ${route}`)
   assert.ok(searchRoutes.has(version === 'v1' ? 'guide/introduction.html' : 'manual/introduction.html'))
+  const indexText = readFileSync(join(dir, 'llms.txt'), 'utf8')
+  const fullText = readFileSync(join(dir, 'llms-full.txt'), 'utf8')
+  const markdownLinks = [...indexText.matchAll(/\]\((https?:\/\/[^)]+\.md)\)/g)].map(match => match[1])
+  assert.deepEqual(markdownLinks.sort(), routes.map(route => `https://${hostname}/${route.replace(/\.html$/, '.md')}`).sort())
+  assert.ok(indexText.includes(`https://${hostname}/llms-full.txt`))
+  assert.doesNotMatch(fullText, /^(?:<<< |\/\/ (?:---cut|@filename:)|<script setup|<style scoped|:::)/m)
   let references = 0
   const errors = []
   for (const [index, route] of routes.entries()) {
     const html = readFileSync(join(dir, route), 'utf8')
+    const markdownPath = route.replace(/\.html$/, '.md')
+    const markdown = readFileSync(join(dir, markdownPath), 'utf8')
+    assert.ok(markdown.startsWith('# ') && fullText.includes(markdown), `Incomplete Markdown for ${route}`)
+    const alternates = [...html.matchAll(/<link rel="alternate" type="text\/markdown" href="([^"]+)"/g)]
+    assert.deepEqual(alternates.map(match => match[1]), ['/' + markdownPath], 'Wrong Markdown link for ' + route)
+    assert.equal(html.match(/<link rel="describedby" href="\/llms\.txt"/g)?.length, 1, 'Wrong llms.txt link for ' + route)
+    if (markdownPath.endsWith('/index.md')) {
+      assert.equal(readFileSync(join(dir, markdownPath.replace(/\/index\.md$/, '.md')), 'utf8'), markdown)
+    }
     if (version === 'v2') {
       const examples = html.matchAll(/<div class="language-(?:[jt]sx?|javascript|typescript)\b[^>]*>[\s\S]*?<\/pre>/g)
       for (const [block] of examples) {
@@ -62,6 +77,7 @@ if (version === undefined) {
       }
     }
     if (route !== 'index.html') {
+      assert.ok(html.includes('class="copy-markdown '), 'Missing Markdown button for ' + route)
       assert.ok(html.includes(`https://github.com/ChatLunaLab/doc/edit/main/docs/${site.pages[index]}`), `Wrong edit URL in ${route}`)
     }
     for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {

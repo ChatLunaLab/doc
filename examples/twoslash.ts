@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { applyPatch, parsePatch } from 'diff'
 import ts from 'typescript'
 
+export { removeTwoslashNotations } from 'twoslash/fallback'
+
 const vfsRoot = dirname(fileURLToPath(import.meta.url))
 
 // The launcher adapts Koishi and Satori to Cordis 4. Apply just their type

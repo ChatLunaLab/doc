@@ -3883,6 +3883,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@mixmark-io/domino@npm:^2.2.0":
+  version: 2.3.0
+  resolution: "@mixmark-io/domino@npm:2.3.0"
+  checksum: 10c0/e9632b88474cc431455a8b52007a06319fb2691b57e759b73f2116dbec08148c75612636706c80cd6b64e807b1df5b6bee20916c3be09bbfce701f3c226c109b
+  languageName: node
+  linkType: hard
+
 "@modelcontextprotocol/core@npm:2.6.0":
   version: 2.6.0
   resolution: "@modelcontextprotocol/core@npm:2.6.0"
@@ -5965,6 +5972,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/turndown@npm:^5.0.6":
+  version: 5.0.6
+  resolution: "@types/turndown@npm:5.0.6"
+  checksum: 10c0/cc5648c115b67ba413782fd0a8ae273ad6b87940df770ab9a5fefe0303c368704013fca2a55dd08f46a2132a747912fd47f96a83162c47fd189babf1352ac4be
+  languageName: node
+  linkType: hard
+
 "@types/unist@npm:*, @types/unist@npm:^3.0.0":
   version: 3.0.3
   resolution: "@types/unist@npm:3.0.3"
@@ -7351,6 +7365,7 @@ __metadata:
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     schemastery: "npm:3.18.1"
+    twoslash: "npm:^0.3.9"
     typescript: "npm:6.0.3"
   languageName: unknown
   linkType: soft
@@ -7371,6 +7386,8 @@ __metadata:
     "@nolebase/vitepress-plugin-page-properties": "npm:^2.21.1"
     "@nolebase/vitepress-plugin-thumbnail-hash": "npm:^2.21.1"
     "@shikijs/vitepress-twoslash": "npm:^4.6.1"
+    "@types/turndown": "npm:^5.0.6"
+    gray-matter: "npm:^4.0.3"
     koishi: "npm:^4.18.11"
     koishi-plugin-chatluna: "npm:1.4.0-alpha.36"
     markdown-it: "npm:^14.3.4"
@@ -7378,6 +7395,7 @@ __metadata:
     markdown-it-task-lists: "npm:^2.1.1"
     mermaid: "npm:^13.0.0"
     sass: "npm:^2.1.0"
+    turndown: "npm:^7.2.5"
     typescript: "npm:^7.1.2"
     unocss: "npm:^66.14.0"
     vitepress: "npm:2.0.0-alpha.21"
@@ -13705,6 +13723,15 @@ __metadata:
   version: 1.0.6
   resolution: "tsscmp@npm:1.0.6"
   checksum: 10c0/2f79a9455e7e3e8071995f98cdf3487ccfc91b760bec21a9abb4d90519557eafaa37246e87c92fa8bf3fef8fd30cfd0cc3c4212bb929baa9fb62494bfa4d24b2
+  languageName: node
+  linkType: hard
+
+"turndown@npm:^7.2.5":
+  version: 7.2.5
+  resolution: "turndown@npm:7.2.5"
+  dependencies:
+    "@mixmark-io/domino": "npm:^2.2.0"
+  checksum: 10c0/4daceb07c10f9695eb1625b466a82395318e27f99ef4aa9424c9cbf0b7ade4102d00702dacf7a0eb6579a44bb745b063a89f3106b0954ad849bfb27a6e6ddfcb
   languageName: node
   linkType: hard
 

@@ -5,7 +5,8 @@ import "./styles/custom.css";
 import ChatPanel from "./components/ChatPanel.vue";
 import ChatMessage from "./components/ChatMessage.vue";
 
-import { Theme } from "vitepress";
+import { type Theme, useData } from "vitepress";
+import CopyMarkdown from "./components/CopyMarkdown.vue";
 
 import {
     InjectionKey as NolebaseEnhancedReadabilitiesInjectionKey,
@@ -51,9 +52,11 @@ import Sponsors from "./components/Sponsors.vue";
 export default {
     extends: DefaultTheme,
     Layout: () => {
+        const { page } = useData();
         return h(DefaultTheme.Layout, null, {
             // https://vitepress.dev/guide/extending-default-theme#layout-slots
             "doc-top": () => [h(NolebaseHighlightTargetedHeading)],
+            "doc-before": () => h(CopyMarkdown, { key: page.value.relativePath }),
             "nav-bar-content-after": () => [
                 h(NolebaseEnhancedReadabilitiesMenu),
             ],

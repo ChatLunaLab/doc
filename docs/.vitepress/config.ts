@@ -24,6 +24,7 @@ import {
 import { transformHeadMeta } from "@nolebase/vitepress-plugin-meta/vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { exampleOptions } from "../../examples/twoslash";
+import { serveMarkdown, writeMarkdown } from "./markdown";
 import unoConfig from "./uno.config";
 
 const legacy = process.env.CHATLUNA_DOCS_VERSION === "v1";
@@ -77,6 +78,12 @@ export default withMermaid(defineConfig({
   head: legacy
     ? [["link", { rel: "icon", href: "/logo.png" }], ["script", {}, "document.documentElement.classList.add('v1')"]]
     : [["link", { rel: "icon", href: "/logo.png" }]],
+  transformPageData(page) {
+    page.frontmatter.head ??= [];
+    const head = page.frontmatter.head;
+    head.push(["link", { rel: "alternate", type: "text/markdown", href: "/" + page.relativePath }]);
+    head.push(["link", { rel: "describedby", href: "/llms.txt" }]);
+  },
 
   locales: legacy ? undefined : {
     root: {
@@ -224,6 +231,7 @@ export default withMermaid(defineConfig({
   },
   sitemap: { hostname },
   async buildEnd(site) {
+    await writeMarkdown(site, hostname);
     await writeFile(join(site.outDir, "CNAME"), new URL(hostname).hostname + "\n");
     // Strip cross-version static assets so v2 does not ship v1's 21 MB screenshots and vice versa.
     const unused = legacy ? ["webui", "home"] : ["images", "resources"];
@@ -261,6 +269,7 @@ export default withMermaid(defineConfig({
       include: ["elkjs/lib/elk.bundled.js"],
     },
     plugins: [
+      serveMarkdown(hostname),
       UnoCSS(unoConfig),
       ThumbnailHashImages(),
       GitChangelog({
@@ -280,13 +289,10 @@ export default withMermaid(defineConfig({
       }),
     ],
   },
-  async transformHead(context) {
-    let head = [...context.head];
-
-    const returnedHead = await transformHeadMeta()(head, context);
-    if (typeof returnedHead !== "undefined") head = returnedHead;
-
-    return head;
+  transformHead(context) {
+    // VitePress appends returned tags to the page head, including every link.
+    const meta = context.head.filter(([tag]) => tag === "meta");
+    return transformHeadMeta()(meta, context);
   },
 }));
 

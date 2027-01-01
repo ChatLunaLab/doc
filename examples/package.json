@@ -99,6 +99,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "schemastery": "3.18.1",
+    "twoslash": "^0.3.9",
     "typescript": "6.0.3"
   }
 }
