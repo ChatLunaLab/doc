@@ -65,4 +65,10 @@ const silent = sendFailed || (!actions.length && (silence || !messages))
 
 角色变量的基础声明来自预设。能力插件通过 `ctx.chatluna.character.variable()` 或 `declare()` 注册的声明跟随调用它的插件卸载。一个 Agent 的写入策略只作用于它自己的会话。后台抽取由 `CharacterService` 协调，同一时间只运行一个抽取任务。
 
-相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/mount.ts)。
+## 人物状态 {#people}
+
+[`StatusHydration`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/hydration.ts) 分别缓存会话状态和人物状态。读取多人的印象时，服务按存储作用域 `storeKey` 分组，批量读取尚未加载的成员。两个请求同时读取同一个人时，会等待同一次查询。
+
+在共享记忆库中，一个作用域内可能有多位成员。执行[批量遗忘](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/backups.ts)时，服务还会按选中的人物标识筛选记录。恢复操作使用当次清理的备份 ID，按原来的成员范围写回状态。
+
+相关实现见[伪装引擎](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/engine.ts)、[回合输入](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/turn-input.ts)和[角色提示词](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/mount.ts)。

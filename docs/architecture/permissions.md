@@ -62,10 +62,10 @@ const parts: PermissionPart[] = [
 
 ### 自动唤醒 {#autonomous-wake}
 
-[`ToolAuthorizer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/tool-auth.ts) 会区分多人共同触发和自动唤醒。当前没有已绑定的执行者、`mixed` 为 `false` 且没有来自 `chat` 或 `webui` 的唤醒者时，自动唤醒可以按当前会话的位置和 3 级权限重新判定普通工具。
+[`ToolAuthorizer`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/permission/core/src/tool-auth.ts) 会区分多人共同触发和自动唤醒。当前没有已绑定的执行者、`mixed` 为 `false` 且没有来自 `chat` 或 `webui` 的唤醒者时，自动唤醒可以按当前会话的位置和 3 级权限重新判定普通工具。
 
 这个判定受显式规则和等级上限约束。要求个人身份的 `authority: 'user'` 和高风险的 `risk: 'critical'` 调用仍按原有条件检查。自动唤醒发生在群里且仍需要当场向群成员询问时，默认按策略拒绝。如果配置了转交所有者，审批请求可以发到私聊。
 
 审批人的资格、授权期限和超时处理见[审批流程](./approvals)。
 
-源码见[回合主体](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/runtime/principal.ts)、[等级与规则存储](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/store.ts)、[判定逻辑](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/decisions.ts)及[工具授权](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/tool-auth.ts)。
+源码见[回合主体](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/runtime/principal.ts)、[等级与规则存储](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/permission/core/src/store.ts)、[判定逻辑](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/permission/core/src/decisions.ts)及[工具授权](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/permission/core/src/tool-auth.ts)。

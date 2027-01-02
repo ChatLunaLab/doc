@@ -11,7 +11,7 @@ ChatLuna 使用 Cordis 子插件为每个代理挂载执行引擎。关于插件
 
 一个引擎定义一类会话使用的配置、预设和执行钩子。引擎注册在实例上，挂载时为具体的 Agent 创建运行作用域。
 
-**服务**　`ctx.engines`　**来源**　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/service.ts)
+**服务**　`ctx.engines`　**来源**　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/service.ts)
 
 ## ctx.engines.register() {#register}
 

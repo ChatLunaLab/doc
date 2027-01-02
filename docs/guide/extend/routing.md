@@ -100,6 +100,8 @@ async function resetGreeting(ruleId: string, revision: number) {
 
 如果这期间有人保存过同一条规则，旧版本的提交就会得到 `CONFLICT`。这时可以重新读取规则，让用户确认要保留哪些改动。要创建一条新规则，请使用 [`ctx.chatluna.routing.save()`](./predicates#creating-a-rule)。
 
+在设置页中，可以先用 [`preview()`](/api/routing#preview) 计算草稿的生效值。如果要根据最新的规则内容决定写入哪些字段，可以用 [`edit()`](/api/routing#edit) 将读取和保存放在同一个写入队列中。
+
 ## 配置视图 {#placement}
 
 默认情况下，控制台依据 `schema` 生成表单。通过[路由配置视图](./routing-views)可以注册标签页、拆分字段或生成独立页面。需要自定义交互时，可以在客户端[嵌入会话表单](./routing-webui#plugin-tab)。

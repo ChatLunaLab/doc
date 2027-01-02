@@ -9,7 +9,7 @@
 
 配置服务读写当前实例的插件树。`id` 指向树上的具体条目，`name` 指向条目使用的模块。
 
-**服务**　`ctx.chatluna.config`　**来源**　[`@chatluna/runtime-config`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/config/src/service.ts)
+**服务**　`ctx.chatluna.config`　**来源**　[`@chatluna/runtime-config`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/runtime/config/src/service.ts)
 
 ## ctx.chatluna.config.entries() {#entries}
 

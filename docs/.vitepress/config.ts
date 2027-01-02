@@ -1006,6 +1006,7 @@ function sidebarManual(): DefaultTheme.SidebarItem[] {
     { text: "对话控制", collapsed: false, items: [
       { text: "群聊", link: "/manual/usage/groupchat" },
       { text: "场景规则", link: "/manual/usage/rules" },
+      { text: "在对话中修改配置", link: "/manual/usage/customize" },
     ] },
     { text: "能力扩展", collapsed: false, items: [
       { text: "长期记忆", link: "/manual/usage/memory" },
@@ -1290,6 +1291,7 @@ function sidebarReleases(): DefaultTheme.SidebarItem[] {
   return [
     { text: "更新日志", link: "/releases/" },
     { text: "已发布版本", items: [
+      { text: "v2.0.0-alpha.5", link: "/releases/v2.0.0-alpha.5.md" },
       { text: "v2.0.0-alpha.4", link: "/releases/v2.0.0-alpha.4.md" },
       { text: "v2.0.0-alpha.3", link: "/releases/v2.0.0-alpha.3.md" },
       { text: "v2.0.0-alpha.2", link: "/releases/v2.0.0-alpha.2.md" },

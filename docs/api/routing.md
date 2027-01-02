@@ -11,7 +11,7 @@
 
 路由服务根据消息的来源和内容匹配规则，再按命名空间合并配置。插件通常在 `apply` 中声明命名空间，在处理消息时读取生效值。
 
-**服务**　`ctx.chatluna.routing`　**来源**　[`@chatluna/routing`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/routing/core/src/service.ts)
+**服务**　`ctx.chatluna.routing`　**来源**　[`@chatluna/routing`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/routing/core/src/service.ts)
 
 ## ctx.chatluna.routing.define() {#define}
 
@@ -189,6 +189,22 @@ const input = ctx.chatluna.routing.matchInput(session)
 const { matched, sources, suppressed } = ctx.chatluna.routing.explain(input)
 ```
 
+## ctx.chatluna.routing.preview() {#preview}
+
+预览一条规则的生效值。可以将同一份 `input` 分别传给 `resolve(input)` 和 `preview(rule, input)`，比较保存前后的配置。预览时，草稿在本次计算中替换同 ID 的规则。如果省略 `input`，则按草稿自身的继承关系计算。
+
+```ts twoslash
+import type { Resolution, RuleInput } from '@chatluna/routing'
+import type { RoutingMatchInput } from '@chatluna/routing-schema'
+interface RoutingService {
+// ---cut---
+preview(rule: RuleInput, input?: RoutingMatchInput): Resolution
+// ---cut-after---
+}
+```
+
+预览结果只用于本次调用。要让规则对后续消息生效，请调用 [`save()`](#save)。
+
 ## ctx.chatluna.routing.inherited() {#inherited}
 
 计算指定规则从较低优先级规则继承的值。编辑表单时，单独保留继承值和当前规则填写的字段。
@@ -246,6 +262,28 @@ save(
 // ---cut-after---
 }
 ```
+
+## ctx.chatluna.routing.edit() {#edit}
+
+将读取规则、构造新值和保存放在同一个写入队列中。`build` 在轮到这次写入时执行。例如，先后为同一群聊指定模型和预设时，第二次编辑可以在 `build` 中读到第一次保存的规则。
+
+```ts twoslash
+import type { MutationOptions, RuleInput } from '@chatluna/routing'
+import type { RoutingRule } from '@chatluna/routing-schema'
+interface RoutingService {
+// ---cut---
+edit(
+  build: () => Promise<RuleInput>,
+  options?: MutationOptions
+): Promise<{
+  before: RoutingRule | undefined
+  saved: RoutingRule & { migrated?: string[] }
+}>
+// ---cut-after---
+}
+```
+
+新建规则时 `before` 为 `undefined`。如果在等待 `build` 期间，外部配置重载替换了规则，写入会以 `CONFLICT` 失败。此时应从最新规则重新构造这次修改。
 
 ## ctx.chatluna.routing.patch() {#patch}
 

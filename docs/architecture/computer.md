@@ -30,7 +30,7 @@ flowchart TD
   A --> B[返回 Agent 绑定接口]
 ```
 
-`ComputerService` 维护两个映射。`opened` 保存已经打开的机器，`pending` 保存还在进行中的打开操作。缓存键取决于后端声明的作用域。
+`ComputerService` 将机器的打开和关闭交给 [`Machines`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer/src/machines.ts)。它维护两个映射。`opened` 保存已经打开的机器，`pending` 保存还在进行中的打开操作。缓存键取决于后端声明的作用域。
 
 ```ts twoslash
 import type { Agent } from '@chatluna/agent'
@@ -51,7 +51,7 @@ const key = session === undefined ? name : `${name}:${session}`
 ## 后端 {#backends}
 
 - `computer-local` 在实例所在机器上工作，默认工作目录由数据目录下的 `agents-work` 解析得到。
-- `computer-ssh` 通过 SSH 在远端文件系统和进程环境中执行操作。传给命令的工作目录按远端路径解释。
+- `computer-ssh` 通过 SSH 在远端文件系统和进程环境中执行操作。传给命令的工作目录按远端路径解释。ChatLuna 运行在 Windows 上时，每次操作都单独建立 SSH 连接。
 - `computer-e2b` 管理远端沙箱。对按会话打开的环境，运行时可以读取已保存的沙箱标识，交给后端尝试恢复。
 
 不同后端由插件注册。机器名称存在、相应的后端已经加载、调用者有权使用该机器，是打开环境时分别检查的条件。
@@ -66,8 +66,10 @@ const key = session === undefined ? name : `${name}:${session}`
 
 启用 `computer-history` 后，受跟踪的文件操作会记录路径和修改前后的内容信息。执行撤销时，服务需要区分原始内容、工具写入后的内容和当前磁盘上的内容。
 
-网页聊天的「改动」面板订阅 `fsHistory.changes`。一条记录发生变化时，服务只刷新对应会话的订阅。展开某一项后，客户端才会请求带有上下文的差异。历史服务[从最新记录开始读取](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/fs-webui/src/history.ts)，默认最多返回最近 500 项改动。按工具调用 ID 或回合筛选时，返回该次调用或该回合中匹配的改动。
+网页聊天的[「改动」面板](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/fs-webui/src/plugins/history.ts)通过 `fsHistory.changes` 订阅最近的改动。`chatluna/fs-file-change` 只刷新对应会话的订阅。向前翻页时，`fsHistory.page` 使用上一页的 `nextBefore` 读取更早的改动。每页先取最多 500 条标记，再按工具调用 ID 或回合筛选。展开一行时，`fsHistory.diff` 按[日志序号](/api/computer#diff)读取这次修改的差异。
 
-[`/chatluna.undo`](/manual/usage/machines#undo) 默认撤销最近一次仍有改动的工具调用。历史服务通过 `fs/file-change` 和 `fs/undo` 标记筛选待还原的操作。同一路径被修改多次时，服务用最后一次写入后的摘要检查冲突，用最早一次修改前的内容还原文件。
+[文件快照](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer-history/src/capture.ts)通过临时文件服务保存，过期时间为 30 天。单个版本超过 1 MiB 时只记录大小和摘要。每个工作区最多保留 10,000 份引用，合计最多 200 MiB。超过任一上限时先释放最早的引用。
 
-源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/index.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer-history/src/service.ts)。
+[`/chatluna.undo`](/manual/usage/machines#undo) 默认撤销最近一次仍有改动的工具调用。历史服务通过 `fs/file-change` 和 `fs/undo` 标记筛选待还原的操作。同一路径被修改多次时，服务用最后一次写入后的摘要检查冲突，用最早一次修改前的内容还原文件。撤销记录列出已经还原的路径。部分恢复后重试时，历史服务只处理剩下的路径。
+
+源码见[机器服务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer/src/service.ts)、[路由配置](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer/src/plugins/routing.ts)和[文件历史](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer-history/src/service.ts)。

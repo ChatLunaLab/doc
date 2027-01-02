@@ -1,7 +1,7 @@
 # 会话服务 {#conversations}
 
 :::info 参考
-`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/conversations/core/src/service.ts) 提供。
+`ctx.conversations` 由 [`@chatluna/conversations`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/conversations/core/src/service.ts) 提供。
 
 - [会话管理](/architecture/conversations)
 :::

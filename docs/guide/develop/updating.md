@@ -16,6 +16,43 @@ ChatLuna 的各个包独立发布。举例来说，`chatluna@2.0.0-alpha.2` 的�
 
 如果旧项目还在引用 `vendor/` 下的压缩包，可以把自己编写的插件复制到[新项目](./setup)的 `external/` 目录中。将插件 `package.json` 中指向这些压缩包的依赖改成对应的 npm 版本，再运行 `yarn install`。
 
+## 升级到 alpha.5 {#alpha-5}
+
+从 [v2.0.0-alpha.5](/releases/v2.0.0-alpha.5.md) 起，网页聊天会在 [`useConversation()`](/api/chat-ui#conversation) 中合并历史消息、待处理的输入和正在生成的回复。`ConversationState` 移除了 `messages`、`pending` 和 `draft` 三个字段。
+
+### 显示对话 {#conversation-state}
+
+如果你的组件原先将这三个字段传给 `projectTurns()`，现在可以直接读取 `turns`。要为每次提问生成导航项，读取 `anchors` 即可。
+
+```tsx twoslash
+import { useConversation } from '@chatluna/chat-ui/client'
+
+export function ConversationProgress({ sessionId }: { sessionId: string }) {
+  const { anchors, running } = useConversation(sessionId)
+  return <span>已提问 {anchors.length} 次{running && '，正在回复'}</span>
+}
+```
+
+独立的后台回复也会占用一个回合，因此 `turns.length` 可能大于 `anchors.length`。判断回合是否正在执行时，使用 `running`。只有需要显示开始时间时才读取 `runningSince`。
+
+### 读取历史消息 {#message-query}
+
+如果插件需要逐条处理已提交的消息，可以订阅聊天窗口正在使用的查询。
+
+```tsx twoslash
+import { messagesQuery } from '@chatluna/chat-ui/client'
+import { useQuery } from '@tanstack/react-query'
+
+export function useSavedMessages(sessionId: string) {
+  const { data } = useQuery(messagesQuery(sessionId))
+  return data?.messages
+}
+```
+
+这里读取的是[已加载的消息](/api/chat-ui#cache)。导出完整历史时还需要用 `nextCursor` [向前翻页](/api/http-messages#list)。
+
+服务端的 `web-chat/live` 事件已移除。要接收代理的实时输出，改为监听 [`chatluna/agent-output`](/api/agent-events#chatluna-agent-output)。外部客户端可以继续订阅 [`/live` 事件流](/api/http-streams#live)。
+
 ## 升级到 alpha.4 {#alpha-4}
 
 [v2.0.0-alpha.4](/releases/v2.0.0-alpha.4.md) 的启动器可以[迁移已有实例](/manual/ops/updates#migrate)。如果你的插件直接调用了下列接口，还需要修改插件源码。

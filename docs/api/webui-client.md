@@ -1,7 +1,7 @@
 # 控制台客户端 {#webui-client}
 
 :::info 参考
-除另有说明外，本页的函数由 [`@chatluna/ui-client/client`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/client/client/index.ts) 导出。以 `use` 开头的函数是 React Hook，需要在组件或自定义 Hook 的顶层调用。
+除另有说明外，本页的函数由 [`@chatluna/ui-client/client`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ui/client/client/index.ts) 导出。以 `use` 开头的函数是 React Hook，需要在组件或自定义 Hook 的顶层调用。
 
 - [指南 · 共享状态](/guide/extend/webui-data)
 - [控制台服务](./webui)
@@ -193,13 +193,13 @@ function registerIcon(name: string, component: IconComponent): () => void
 
 `IconSpec` 可以是图标名或 React 组件。按名称查找时，优先使用通过 `registerIcon()` 注册的组件，然后查找内置图标。传入内置列表以外的图标名时，客户端会按需加载完整的 Tabler 图标库。注册函数返回的清理函数可以交给 `ctx.effect()`。
 
-**参考** [文件操作菜单](/guide/extend/slots#file-actions) · [图标注册表](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/client/client/components/icon.tsx)
+**参考** [文件操作菜单](/guide/extend/slots#file-actions) · [图标注册表](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ui/client/client/components/icon.tsx)
 
 ## CodeBlock {#code-block}
 
 从 `@chatluna/ui-code` 导入 `CodeBlock` 可以在页面中显示代码。例如，`<CodeBlock code={source} lang="ts" />` 会把 `source` 作为 TypeScript 代码高亮。省略 `lang` 时，组件会尝试识别 XML 和 JSON，其他内容按纯文本显示。
 
-代码超过 50,000 个字符或 1,000 行时，组件会直接显示原文。插件可以用 [`exceedsHighlightLimit(code)`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/code/src/code-block.tsx) 判断是否超过限制。两个上限分别由 `MAX_HIGHLIGHT_CHARS` 和 `MAX_HIGHLIGHT_LINES` 导出。
+代码超过 50,000 个字符或 1,000 行时，组件会直接显示原文。插件可以用 [`exceedsHighlightLimit(code)`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ui/code/src/code-block.tsx) 判断是否超过限制。两个上限分别由 `MAX_HIGHLIGHT_CHARS` 和 `MAX_HIGHLIGHT_LINES` 导出。
 
 ## 格式化 {#formatting}
 

@@ -52,13 +52,15 @@ curl -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 
 ## GET /api/sessions/:id/messages {#list}
 
-读取消息历史。省略查询参数时返回最近一页。
+读取消息历史。默认从最近的消息开始，按用户提问划分回合，每页最多 50 轮。一个回合可以包含多条消息。
 
 - `before`　非负整数，取上一页响应中的 `nextCursor`，用于读取更早的消息。
-- `around`　以指定的消息 ID 定位页面。非空时优先于 `before`。
+- `around`　从最新消息向前查找指定的消息 ID，最多查找 200 轮。命中时返回从目标附近一直到最新消息的连续记录。找不到时返回普通的最近一页。非空时优先于 `before`。
 - `includeInternal=1`　包含内部消息。
 
-响应中的 `messages` 按时间线排列，`length` 是日志条目总数。`discardedInputs` 记录丢弃的输入，`cacheBreaks` 记录提示词缓存中断信息。
+响应中的 `messages` 按时间线排列，`length` 是日志条目总数，包含隐藏条目。返回 `nextCursor` 时，可以将它作为下一次请求的 `before`。读取到日志末尾的页面还包含会话用量摘要 `usageSummary`。
+
+`discardedInputs` 记录丢弃的输入，`cacheBreaks` 记录提示词缓存中断信息。
 
 ## GET /api/sessions/:id/request/:seq {#request}
 

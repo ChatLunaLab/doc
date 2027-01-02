@@ -57,7 +57,7 @@ Assistant: 今晚的观星活动照常举行。
 
 ## 让 AI 帮你写预设 {#writing-with-ai}
 
-借助内置的 `chatluna` [技能](./skills)，你可以用[所有者账号](./adapters#binding-an-owner)直接在对话中请 AI 创建或修改预设。
+借助内置的 [`chatluna` 技能](./skills#built-in)，你可以用[所有者账号](./adapters#binding-an-owner)直接在对话中请 AI 创建或修改预设。
 
 - 「帮我写一份叫『中文校对』的预设，只改错别字和语病。」
 - 「修改『中文校对』，让它保留原文的口语表达。」

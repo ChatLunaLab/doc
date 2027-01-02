@@ -4,8 +4,8 @@
 [`@chatluna/transform`](./transform) 为每个转换器创建一个语音编解码器。图片预览、描述和压缩由 `@chatluna/image` 提供。
 
 - [读取附件](/guide/extend/files#attachments)
-- [语音转码实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/voice/src/codec.ts)
-- [图片处理插件](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/transform/image/src/index.ts)
+- [语音转码实现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/transform/voice/src/codec.ts)
+- [图片处理插件](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/transform/image/src/index.ts)
 :::
 
 ## VoiceCodec.toModel() {#voice-for-model}
@@ -54,7 +54,7 @@ toPlatform(
 
 ## ImageEncoder {#image-encoder}
 
-从 `@chatluna/image` 导入。`encode()` 接收原始字节和编码选项，返回 [`ImageResult`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/transform/image/src/encoder.ts)。
+从 `@chatluna/image` 导入。`encode()` 接收原始字节和编码选项，返回 [`ImageResult`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/transform/image/src/encoder.ts)。
 
 ```ts twoslash
 import type { ImageOptions, ImageResult } from '@chatluna/image'
@@ -82,7 +82,7 @@ declare class ImageEncoder {
 
 以下函数只检查传入的字节，适合在解码前判断是否需要继续处理。
 
-从 [`@chatluna/utils/media-sniff`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/core/utils/src/media-sniff.ts) 导入 `sniffMediaType()` 和 `probeImageDimensions()`。
+从 [`@chatluna/utils/media-sniff`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/core/utils/src/media-sniff.ts) 导入 `sniffMediaType()` 和 `probeImageDimensions()`。
 
 ```ts twoslash
 declare namespace Media {
@@ -101,7 +101,7 @@ interface PortableImageHeader {
 
 `sniffMediaType()` 返回 MIME 类型，例如 `'image/jpeg'`。`probeImageDimensions()` 可以读取 JPEG、PNG 和 WebP 的尺寸。文件头无法识别或数据不足时，函数会返回 `undefined`。
 
-从 [`@chatluna/transform-voice`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/voice/src/codec.ts#L8) 导入 `isSilk()` 和 `silkDurationMs()`。
+从 [`@chatluna/transform-voice`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/transform/voice/src/codec.ts#L8) 导入 `isSilk()` 和 `silkDurationMs()`。
 
 ```ts twoslash
 declare namespace Media {

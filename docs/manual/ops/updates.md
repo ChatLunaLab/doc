@@ -7,7 +7,9 @@
 如果要更新桌面客户端、Docker 镜像或一次更新多个依赖，建议先[备份实例](./backup)。这样，即使新版本改变了数据的存储方式，你也可以用更新前的版本和备份恢复运行。
 
 :::tip 从旧版升级
-[alpha.4](/releases/v2.0.0-alpha.4.md) 合并了图片处理插件，移除了旧版 HTML 组件。升级时，启动器会迁移这些插件的配置。如果你维护自己的插件，请参阅[更新已有插件](/guide/develop/updating#alpha-4)。
+从 alpha.4 升级到 [alpha.5](/releases/v2.0.0-alpha.5.md) 时，已有对话可以直接打开。如果你维护的前端插件使用了 `useConversation()`，请按[升级指南](/guide/develop/updating#alpha-5)调整读取消息的方式。
+
+从更早的版本升级时，启动器还会迁移[图片处理插件和旧版 HTML 组件](/releases/v2.0.0-alpha.4.md#interactive-replies)的配置。
 :::
 
 ## 桌面客户端 {#desktop}

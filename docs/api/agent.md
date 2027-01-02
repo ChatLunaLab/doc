@@ -9,7 +9,7 @@
 
 代理负责一个会话的输入队列和回合执行。`agent.ctx` 是该实例的上下文，`agent.session` 指向可写的[会话日志](./session)。
 
-**来源**　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/agent.ts)
+**来源**　[`@chatluna/agent`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/agent.ts)
 
 ## agent.status {#status}
 

@@ -52,7 +52,7 @@ export default defineEngine({
 
 `mountEngineSlot()` 在选用 `proofread` 的 Agent 上下文中调用 `apply`。多个 Agent 使用同一引擎时，各自独立注册 `proofread:instructions`。
 
-这个区别也适用于工具。内置的[编码引擎](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/coding/src/index.ts)在自己的上下文上挂载编码工具和命令工具。这样就算两个引擎都使用相同的模型，它们提供给模型的工具也可以不同。
+这个区别也适用于工具。内置的[编码引擎](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/coding/src/index.ts)在自己的上下文上挂载编码工具和命令工具。这样就算两个引擎都使用相同的模型，它们提供给模型的工具也可以不同。
 
 ## 引擎作用域 {#scope}
 
@@ -70,7 +70,7 @@ flowchart TD
 
 ## 每轮对话使用的预设 {#turn-preset}
 
-引擎用 [`PresetSlot`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/preset.ts) 分别保存请求的预设 ID 和当前生效的记录。调用 `switchPreset()` 只会更新请求值。挂载引擎和每次分发 `agent/prepare-turn` 时，才会按当前机器人组查找预设。
+引擎用 [`PresetSlot`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/preset.ts) 分别保存请求的预设 ID 和当前生效的记录。调用 `switchPreset()` 只会更新请求值。挂载引擎和每次分发 `agent/prepare-turn` 时，才会按当前机器人组查找预设。
 
 ```mermaid
 flowchart TD
@@ -95,4 +95,4 @@ flowchart TD
 
 模板里的 `agent` 是通用对话引擎。启用相应扩展后，`coding` 和 [`character`](./character) 分别提供编码与伪装行为。还有一个隐藏的 `setup` 引擎，初始引导和 `/setup` 可以临时选用它。插件也可以继续注册新的引擎。
 
-阅读源码时可以先看[引擎的定义](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)，再看[挂载与预设切换](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/mount.ts)和[预设匹配](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/alignment.ts)。
+阅读源码时可以先看[引擎的定义](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)，再看[挂载与预设切换](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/mount.ts)和[预设匹配](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/alignment.ts)。

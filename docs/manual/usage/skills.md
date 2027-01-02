@@ -32,6 +32,19 @@ description: 在用户要求整理会议记录时使用。
 
 如果几乎每次对话都会用到某个技能，打开它的「配置」，将「正文加载方式」改为「默认加载全文」即可。技能附带的参考文件仍然按需读取。
 
+### 内置技能 {#built-in}
+
+[在对话中修改配置](./customize)时，模型可以先加载 `chatluna`，再按任务读取相应的技能。例如，查询一个群的默认模型时，它可以先用 `chatluna-settings` 找到生效的设置，再用 `chatluna-models` 检查这个模型的能力。
+
+其他内置技能也各有用途。
+
+- `chatluna-character` 用于查找和编辑[伪装预设](./characters)、称呼和角色状态。
+- `chatluna-capabilities` 介绍如何接入聊天平台、安装插件和管理工具权限。
+- `chatluna-diagnostics` 用于检查回复失败的原因、查看用量和撤销配置修改。
+- `chatluna-developer` 介绍如何在[创作模式](./creator)中编写插件。
+
+这些技能及其参考文件随插件安装。即使实例无法访问文档网站，模型也能在本地读取它们。你可以直接说明想做的事，省去技能名。
+
 ### 附带参考文件 {#supporting-files}
 
 假设会议纪要还有一份很长的格式样例。我们可以把它放到技能目录里，再在正文中写上「需要完整样例时，阅读 `references/example.md`」。
@@ -44,6 +57,8 @@ meeting-notes/
 ```
 
 在「技能」页点击「导入技能」，就可以导入整个文件夹。这里也可以上传单个 `SKILL.md`、ZIP 压缩包，或从 GitHub 导入。在「市场」中还可以搜索和安装 [skills.sh](https://skills.sh/) 收录的技能。
+
+从 GitHub 导入时，如果仓库中有多个技能，可以在扫描结果中选择要安装的几项。导入使用预览时的那次提交。要取得扫描后提交的改动，请重新扫描仓库。
 
 ### 更新从市场安装的技能 {#updates}
 
@@ -75,6 +90,10 @@ preload: true
 在「对话设置 → 能力 → 技能」中，可以为某个群或私聊禁用指定技能。技能里提到的[工具](./tools)仍然遵守这个会话的权限设置。
 
 手动管理文件时，放在 `data/chatluna/skills/` 下的技能可供多个工作区使用。只在某个项目中使用的技能，可以放到该工作区的 `.chatluna/skills/own/` 下。两处有同名技能时，优先使用工作区里的版本。
+
+### 在远程机器上运行脚本 {#remote-scripts}
+
+[工作区](./machines#remote-machines)在远程机器上时，`skill_run` 会把宿主机上的技能脚本和所需文件上传到远端。默认上传目录为 `/tmp/chatluna-skills`。如果运行账号不能写入这个目录，可以打开 `@chatluna/skill` 的[插件设置](./plugin-settings)，修改「远程脚本上传目录」。
 
 ### 环境变量 {#environment-variables}
 

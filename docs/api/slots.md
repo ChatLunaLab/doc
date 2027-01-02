@@ -5,8 +5,8 @@
 
 - [扩展插槽](/guide/extend/slots)
 - [网页聊天插槽](./chat-ui#slots)
-- [插槽类型](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/client/client/plugins/slots.ts)
-- [文件管理插槽](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/computer/ui/client/exports.ts)
+- [插槽类型](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ui/client/client/plugins/slots.ts)
+- [文件管理插槽](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/computer/ui/client/exports.ts)
 - [自定义会话表单](/guide/extend/routing-webui)
 :::
 

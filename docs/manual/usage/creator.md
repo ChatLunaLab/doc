@@ -8,7 +8,7 @@
 
 ![动态插件管理器的校验超时时间和内存告警阈值](/webui/creator.png)
 
-借助内置的 `chatluna` [技能](./skills)和[同名工具](./tools#self-configuration)，你可以用[所有者账号](./adapters#binding-an-owner)直接告诉机器人：
+[所有者](./adapters#binding-an-owner)可以直接在对话中描述想要的功能。机器人会参考 [`chatluna-developer` 技能](./skills#built-in)，通过 [`chatluna` 工具](./tools#self-configuration)创建插件。以开头的 `/倒数日` 指令为例。
 
 > 进入创作模式，写一个 /倒数日 指令，接受 YYYY-MM-DD 格式的日期。先测试，等我确认后再启用。
 
@@ -16,7 +16,7 @@
 
 ## 测试插件 {#testing-a-plugin}
 
-模型通过 `plugin.define` 提交代码，得到一个插件 ID。接下来，`plugin.test` 会在独立的测试环境中加载这个版本，检查它能否正常启动。校验失败时，模型可以通过 `plugin.logs` 查看报错和缺少的服务，再修改代码。
+模型通过 `plugin.define` 提交代码，得到一个插件 ID。接下来，`plugin.test` 会在独立的测试环境中按指定的配置加载这个版本，检查它能否正常启动。校验失败时，模型可以通过 `plugin.logs` 查看报错和缺少的服务，再修改代码。
 
 通过加载测试后，还需要检查指令的行为。比如，给它一个已经过去的日期时，你希望它显示「已过去 3 天」，还是提示你换一个日期？把你的要求告诉模型，它可以继续修改并测试。
 

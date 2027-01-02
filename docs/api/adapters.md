@@ -12,7 +12,7 @@ ChatLuna 的聊天平台适配器基于 Satori。关于建立连接、管理机�
 
 ChatLuna 的 `ctx.chatluna.adapters` 管理控制台中的适配器描述符和账号配置。描述符声明平台标识、配置构型和插件包名。一个插件包可以对应多个账号条目。
 
-**服务**　`ctx.chatluna.adapters`　**来源**　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/platform/core/src/service.ts)
+**服务**　`ctx.chatluna.adapters`　**来源**　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/platform/core/src/service.ts)
 
 ## ctx.chatluna.adapters.register() {#register}
 
@@ -133,7 +133,7 @@ cancel(attemptId: string): void
 `options.grantOwner` 默认为 `false`。如果用户选择授予扫码人所有者权限，且适配器能识别扫码人，账号连接后才会进入[授权流程](./plugin-events#adapters-before-grant-owner)。
 
 :::tip 类型声明
-`@chatluna/platform@2.0.0-alpha.4` 同时包含两份登录声明。编辑器若显示 `start(id: string, …)`，读取的是旧的 `lib/login.d.ts`。本节对应包内的 [`lib/login/index.d.ts` 的源码](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/platform/core/src/login/index.ts)。
+`@chatluna/platform@2.0.0-alpha.5` 同时包含两份登录声明。编辑器若显示 `start(id: string, …)`，读取的是旧的 `lib/login.d.ts`。本节对应包内的 [`lib/login/index.d.ts` 的源码](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/platform/core/src/login/index.ts)。
 :::
 
 ## ctx.chatluna.adapters.setEnabled() {#enable}

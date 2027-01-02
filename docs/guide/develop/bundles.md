@@ -7,7 +7,7 @@
 ```json{3,8-9} [package.json]
 {
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.4",
+    "chatluna": "^2.0.0-alpha.5",
     "cordis": "^4.0.0-rc.16"
   },
   "chatluna": {

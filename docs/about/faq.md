@@ -24,7 +24,7 @@ ChatLuna v2 目前处于内测阶段。你可以通过[内测申请](https://wj.
 
 ## 一定要购买模型的 API 服务吗？ {#local-models}
 
-你可以在自己的电脑上运行模型。例如，如果你已经用 Ollama 下载了一个模型，就可以在 ChatLuna 中添加一个[自定义提供商](/manual/usage/models#local-models)，通过 Ollama 的 OpenAI 兼容接口使用它。
+你可以在自己的电脑上运行模型。例如，如果你已经用 Ollama 下载了一个模型，就可以在提供商列表中选择 [Ollama](/manual/usage/models#local-models)，使用本机已下载的模型。
 
 如果你使用的是在线服务，模型调用的费用和额度由相应的提供商决定。你可以在[用量统计](/manual/usage/usage)中查看各个模型的调用情况。
 

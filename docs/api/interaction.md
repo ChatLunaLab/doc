@@ -1,7 +1,7 @@
 # 交互服务 {#interaction}
 
 :::info 参考
-`ctx.chatluna.interaction` 由 [`@chatluna/interaction`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/interaction/core/src/index.ts) 提供。
+`ctx.chatluna.interaction` 由 [`@chatluna/interaction`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/interaction/core/src/index.ts) 提供。
 
 - [插件接口](./http-plugins)
 - [控制台交互事件](./runtime-events#interaction)

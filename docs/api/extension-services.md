@@ -75,4 +75,4 @@
 - 在组件内订阅状态　[`useLive()`](./webui-client#use-live)
 - 从浏览器发起操作　[`callAction()`](./webui-client#call-action)
 - 注册页面和插槽组件　[`ctx.slots`](./slots)
-- 扩展网页聊天　[聊天插槽](./chat-ui#slots) · [详情面板](./chat-ui#panel)
+- 扩展网页聊天　[聊天插槽](./chat-ui#slots) · [详情面板](./chat-ui#panel) · [代码块渲染器](/guide/extend/slots#markdown-code)

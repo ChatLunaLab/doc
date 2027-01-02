@@ -3,8 +3,8 @@
 :::info 参考
 提供商配方基于 ChatLuna 的模型接口，为控制台提供配置项。关于模型适配器的实现和配置方式，请参阅以下文档。
 
-- [组合提供商的模型发现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/provider/registry/src/composite-discovery.ts)
-- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/core/src/provider.ts)
+- [组合提供商的模型发现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/provider/registry/src/composite-discovery.ts)
+- [提供商接口定义](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/core/src/provider.ts)
 - [编写模型提供商](/guide/extend/provider)
 - [提供商配方](/guide/extend/recipes)
 - [模型运行时](./ai)
@@ -12,7 +12,7 @@
 
 `@chatluna/provider-registry` 管理模型提供商的配置配方。驱动负责将一份用户配置转换成插件条目。一个配方可以创建多个实例。
 
-**服务**　`ctx.chatluna.providers`　**来源**　[`@chatluna/provider-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/provider/registry/src/service.ts)
+**服务**　`ctx.chatluna.providers`　**来源**　[`@chatluna/provider-registry`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/provider/registry/src/service.ts)
 
 ## ctx.chatluna.providers.register() {#register}
 

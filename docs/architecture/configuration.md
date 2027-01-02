@@ -40,6 +40,16 @@ sequenceDiagram
 
 `Include.flush(true)` 会把写入错误报告给事务。发生错误时，写入器按文件被修改的相反顺序尝试恢复原文，并重新加载声明。恢复过程中出现的错误会和最初的失败原因一起报告。审计记录和变更通知在提交结果确定后单独处理。
 
+## 对话中的配置调用 {#conversation-settings}
+
+在对话中[修改模型](/manual/usage/customize#session-model)时，`chatluna` 工具可以通过 `call` 和 `input` 调用单个函数，也可以用 `code` 依次调用多个函数。每个函数都有自己的参数构型和权限要求。
+
+- `settings.inspect` 查询当前生效值和来源。`settings.preview` 可以预览修改后的值。
+- `session.setModel` 为当前会话指定临时模型，`session.clearModel` 清除这项选择。`models.use` 修改场景规则，后续新开的会话也能使用它。针对同一个群的修改通过 [`routing.edit()`](/api/routing#edit) 依次读取并更新规则。
+- `config.history` 列出最近的修改。`config.diff` 读取指定记录中的差异，`config.verify` 则重新读取当前状态。
+
+脚本中途停止时，[执行结果](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/tool/config/src/runner.ts)的 `calls` 会列出已经发生的调用。要撤销其中的修改，可以将记录的 `changeId` 作为 `id` 传给 [`config.undo`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/tool/config/src/history.ts)。撤销目标在请求审批前确定。如果同一项配置后来又发生了变化，恢复时会报告冲突。
+
 ## 直接编辑文件 {#hot-reload}
 
 `hotReload` 默认开启。配置服务通过 `ctx.std.fs.watch()` 监听主清单。收到文件变更通知后，写入器会比较磁盘内容和已经生效的文本，跳过由自身写入引起的重复通知。
@@ -52,6 +62,8 @@ sequenceDiagram
 
 [预加载模块](./boot#manifests)中的 `@chatluna/runtime-credentials` 提供 `spec:transform` 服务。读取声明时，`read` 将 `$credential` 引用解析为插件使用的值。写回时，`write` 根据原声明保留相应的引用。
 
+一次保存可能同时新增多个密钥并移除旧引用。`CredentialStore.mutate()` 将这些操作合并到一份副本中，串行执行写入。新文件原子写入成功后才替换内存记录。写入失败时，原文件和内存记录仍然一致。
+
 对于受管的密钥字段，控制台可以从序列化构型的 `meta.extra.secretSaved` 判断是否已有值。迁移实例时，清单中的引用需要和数据目录里的凭据存储一起恢复。
 
 ## 配置快照 {#snapshots}
@@ -60,4 +72,4 @@ sequenceDiagram
 
 加载器完成启动后，配置服务会记录一份可用快照。`std:timer` 可用时，成功修改主清单会安排在 5 秒后更新恢复点。连续保存会重新计时，内容和上一次可用快照相同时跳过写入。
 
-相关实现见[配置服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/config/src/service.ts)、[写入器](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/config/src/writer.ts)、[配置事务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/config/src/transaction.ts)和[凭据服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/credentials/src/index.ts)。
+相关实现见[配置服务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/runtime/config/src/service.ts)、[写入器](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/runtime/config/src/writer.ts)、[配置事务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/runtime/config/src/transaction.ts)和[凭据服务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/runtime/credentials/src/index.ts)。

@@ -64,7 +64,7 @@
 
 `@chatluna/tool-search` 默认使用 `search: 'auto'` 和 `policy: 'crowded'`。当候选工具声明的 token 总量超过 `threshold` 时，低频工具和匹配 `autoDefer` 的工具会[按需加载](./tool-search#explain-loading)。
 
-`threshold` 的[默认值](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/tool/tool-search/src/settings.ts)为 `12000`，最小值为 `1`。
+`threshold` 的[默认值](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/tool/tool-search/src/settings.ts)为 `12000`，最小值为 `1`。
 
 `autoDefer` 默认为 `['mcp__*']`。单次检索的 `limit` 默认为 `5`，范围为 1 到 20。
 

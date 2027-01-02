@@ -1,11 +1,11 @@
 # 包管理服务 {#installer}
 
 :::info 参考
-[`@chatluna/runtime-packages`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/packages/src/service.ts) 通过 `ctx.chatluna.installer` 管理当前实例的依赖。一个 npm 包可以包含多个插件入口，每个入口又可以在[插件树](/guide/develop/config#plugin-tree)中有多个实例。
+[`@chatluna/runtime-packages`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/runtime/packages/src/service.ts) 通过 `ctx.chatluna.installer` 管理当前实例的依赖。一个 npm 包可以包含多个插件入口，每个入口又可以在[插件树](/guide/develop/config#plugin-tree)中有多个实例。
 
 - [插件市场服务](./market)
 - [插件配置](./config)
-- [插件包实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/runtime/packages/src/bundles.ts)
+- [插件包实现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/runtime/packages/src/bundles.ts)
 :::
 
 ## ctx.chatluna.installer.snapshot() {#snapshot}

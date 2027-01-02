@@ -40,7 +40,7 @@ flowchart TD
 
 ### Markdown 后端 {#markdown}
 
-Markdown 后端按作用域和主题组织文件，并在内存中维护条目 ID 到主题文件的索引。第一次按 ID 查找时，需要读入相关主题。索引建立后，归档或删除已知条目就可以直接定位文件。多个作用域一起扫描时，共用[并发数为 16 的文件读取队列](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/markdown/files.ts)。
+Markdown 后端按作用域和主题组织文件，并在内存中维护条目 ID 到主题文件的索引。第一次按 ID 查找时，需要读入相关主题。索引建立后，归档或删除已知条目就可以直接定位文件。多个作用域一起扫描时，共用[并发数为 16 的文件读取队列](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/markdown/files.ts)。
 
 批量导入先按主题合并修改，再把更新后的文档和索引写回缓存。某个主题的内容变化时，其他主题的缓存仍然可以使用。文件暂时无法读取时，后端会保留错误，待下次读取时重试。
 
@@ -58,4 +58,4 @@ Markdown 后端按作用域和主题组织文件，并在内存中维护条目 I
 
 自动提取、主动回忆和整理各有独立的触发条件。基础路由配置默认关闭自动提取和主动回忆。启用后，提取根据新增消息间隔检查是否需要写入，回忆按配置搜索相关条目。整理可以在空闲、达到条目阈值或指定时间运行。主后端声明自行调度某类任务时，内置调度会跳过相应的自动工作。
 
-源码见[作用域](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/scope.ts)、[记忆服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts)、[索引注入](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/plugins/inject.ts)与[路由配置](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/routing.ts)。
+源码见[作用域](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/scope.ts)、[记忆服务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/service.ts)、[索引注入](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/plugins/inject.ts)与[路由配置](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/routing.ts)。

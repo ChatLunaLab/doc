@@ -25,6 +25,20 @@ declare module '@chatluna/ui-client/client' {
 
 这样，给 `observatory.setOpen` 传入 `{ open: 'yes' }` 时，编辑器就能指出这里需要一个布尔值。浏览器发来的请求仍然需要在服务器上校验。
 
+### 复用内置接口的类型 {#wire-types}
+
+调用已有的 HTTP 接口时，可以从相应包的 `./wire` 子路径导入前后端共用的类型。例如，搜索结果可能匹配会话标题，也可能匹配其中一条消息。我们可以在匹配消息时显示这一段文字。
+
+```ts twoslash
+import type { WebSessionSearchHit } from '@chatluna/chat-web/wire'
+
+function describeHit(hit: WebSessionSearchHit) {
+  return hit.matchKind === 'message' ? hit.snippet ?? hit.title : hit.title
+}
+```
+
+同一个入口还导出了发送消息的回执类型 `SubmitWebMessageReceipt`。显示工具执行进度时，可以从 `@chatluna/agent/wire` 导入 `ToolUpdatePayload`。这些类型可以直接在客户端引用。
+
 ## 服务端注册 {#server}
 
 和[问候插件](../develop/first-plugin#dependencies)一样，我们用 `@chatluna/schema` 校验输入。页面上还会用到 `@chatluna/ui-kit` 提供的按钮。在项目根目录中安装这两个包。

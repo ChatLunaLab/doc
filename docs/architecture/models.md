@@ -70,7 +70,7 @@ console.log(local.resolved.id) // qwen3:8b
 
 [提供商注册表](/api/providers#catalog)通过自己的 `CompositeDiscovery` 保存模型发现记录。测试草稿时，如果地址和密钥都相同，则可以复用已有的发现记录。测试结束后会清理临时记录。
 
-每个组合提供商按模型 ID [缓存最近的 512 个解析结果](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/provider/composite/src/provider.ts)。收到 [`model-catalog/updated`](/api/runtime-events#model-catalog-updated) 或卸载插件时会清空缓存。如果端点的发现记录有更新，提供商会在下次解析时检查[版本号](/api/providers#composite-discovery-version)，丢弃旧结果。
+每个组合提供商按模型 ID [缓存最近的 512 个解析结果](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/provider/composite/src/provider.ts)。收到 [`model-catalog/updated`](/api/runtime-events#model-catalog-updated) 或卸载插件时会清空缓存。如果端点的发现记录有更新，提供商会在下次解析时检查[版本号](/api/providers#composite-discovery-version)，丢弃旧结果。
 
 ## 拦截器 {#interceptors}
 
@@ -86,8 +86,8 @@ console.log(local.resolved.id) // qwen3:8b
 
 `cache` 控制本地的完整响应缓存。`promptCache` 则允许提供商复用已经处理过的提示词前缀。举例来说，Agent 在第二步请求中加入了工具的结果，模型需要重新生成回答，但支持提示词缓存的提供商仍可以复用两次请求中相同的前缀。
 
-内置的 `loop` 运行时[默认使用](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/loop/utils.ts) `cache: false` 和 `promptCache: true`。显式传入 `cache: false` 时，如果希望继续使用提供商的提示词缓存，需要同时指定 `promptCache: true`。
+内置的 `loop` 运行时[默认使用](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/loop/utils.ts) `cache: false` 和 `promptCache: true`。显式传入 `cache: false` 时，如果希望继续使用提供商的提示词缓存，需要同时指定 `promptCache: true`。
 
 提供商负责一次具体请求的协议转换。多个提供商之间如何切换、哪些错误允许再次请求，见[故障处理](./reliability)。
 
-相关源码见[AIService](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/runtime/src/service.ts)、[拦截器链](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/runtime/src/interceptor.ts)、[密钥选择](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/runtime/src/key-scope.ts)和[模型接口](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/core/src/model.ts)。
+相关源码见[AIService](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/runtime/src/service.ts)、[拦截器链](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/runtime/src/interceptor.ts)、[密钥选择](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/runtime/src/key-scope.ts)和[模型接口](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/core/src/model.ts)。

@@ -68,7 +68,7 @@ function exponentialBackoffMs(attempt: number, baseMs: number) {
 
 监管器强制终止工作进程前，会在 Linux 和 macOS 上先记录由它启动的后代进程，再一并终止这些进程。Windows 上由 `taskkill /T` 处理进程树。
 
-Linux 上，每次启动的工作进程还会获得独立的 `CHATLUNA_WORKER_TOKEN`。工作进程退出后，监管器可根据这个标记找到仍在运行的后代进程。正常退出时，监管器先请求它们结束，1.5 秒后再次检查。若监管器已强制终止工作进程，则直接清理残留进程。实现见[工作进程](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/cli/launcher/src/supervisor/worker.ts)和[进程树清理](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/cli/launcher/src/process-tree.ts)。
+Linux 上，每次启动的工作进程还会获得独立的 `CHATLUNA_WORKER_TOKEN`。工作进程退出后，监管器可根据这个标记找到仍在运行的后代进程。正常退出时，监管器先请求它们结束，1.5 秒后再次检查。若监管器已强制终止工作进程，则直接清理残留进程。实现见[工作进程](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/cli/launcher/src/supervisor/worker.ts)和[进程树清理](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/cli/launcher/src/process-tree.ts)。
 
 ## 安全模式 {#safe-mode}
 
@@ -76,4 +76,4 @@ Linux 上，每次启动的工作进程还会获得独立的 `CHATLUNA_WORKER_TO
 
 安全模式下可以通过仍能上线的机器人私聊诊断问题。可用的功能取决于这份精简清单。安全模式进程也无法就绪或意外退出时，监管器会将实例标记为 `failed`。
 
-具体分支见[Supervisor](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/cli/launcher/src/supervisor/supervisor.ts)中的 `launchAndWait()`、`monitorRunning()` 和 `handleStartupFailure()`。快照的选择和安全模式清单的生成见[recovery.ts](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/cli/launcher/src/supervisor/recovery.ts)。
+具体分支见[Supervisor](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/cli/launcher/src/supervisor/supervisor.ts)中的 `launchAndWait()`、`monitorRunning()` 和 `handleStartupFailure()`。快照的选择和安全模式清单的生成见[recovery.ts](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/cli/launcher/src/supervisor/recovery.ts)。

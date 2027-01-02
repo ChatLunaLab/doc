@@ -1,7 +1,7 @@
 # 执行环境 {#computer}
 
 :::info 参考
-`ctx.chatluna.computer` 由 [`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/index.ts) 提供。
+`ctx.chatluna.computer` 由 [`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer/src/service.ts) 提供。
 
 - [执行环境](/architecture/computer)
 :::
@@ -44,7 +44,7 @@ usable(agent?: object, actor?: PermissionSubject): Promise<MachineInfo[]>
 
 ## ctx.chatluna.computer.of() {#of}
 
-`of()` 解析当前 Agent 使用的机器。`bind()` 修改该 Agent 的机器选择。
+`of()` 默认使用 Agent 绑定的机器，其次是场景规则指定的机器，最后是 `local`。传入 `name` 可以为这次调用指定机器。传入 `agent` 时仍会检查场景允许的机器列表，并按 `actor` 检查相应的访问权限。要更改后续调用的默认选择，使用 `bind()`。
 
 **类型**
 
@@ -53,7 +53,7 @@ import type { Machine } from '@chatluna/computer'
 import type { PermissionSubject } from '@chatluna/permission'
 interface ComputerService {
 // ---cut---
-of(agent?: object | undefined, actor?: PermissionSubject): Promise<Machine>
+of(agent?: object | undefined, actor?: PermissionSubject, name?: string): Promise<Machine>
 bind(agent: object, name: string): void
 // ---cut-after---
 }
@@ -251,9 +251,41 @@ close(name: string, session?: string): Promise<void>
 }
 ```
 
+## ctx.chatluna.fs_history.changes() {#changes}
+
+按页读取会话中的文件改动。`params` 传入 `{}` 时从最近的改动开始读取。
+
+```ts twoslash
+import type { ReadonlySession } from '@chatluna/session'
+import type { FsChangesSnapshot, HistoryParams } from '@chatluna/computer-history'
+interface FsHistoryService {
+// ---cut---
+changes(session: ReadonlySession, params: HistoryParams): Promise<FsChangesSnapshot>
+// ---cut-after---
+}
+```
+
+每页先取最多 500 条 `fs/file-change` 记录，再按 `callId` 和 `turn` 过滤。只要返回了 `nextBefore`，就可以把它作为下一次的 `before` 继续向前读取。`before` 指向的条目不包含在下一页中。即使这一页的 `changes` 为空，也可能还有更早的匹配项。
+
+只列出路径和操作时，传入 `stats: false` 可跳过增删行数的计算。传入 `diff: true` 时，服务还会尝试附上差异。对于没有指定工具调用或回合的查询，如果改动前后的文件大小之和超过 256 KiB，可以在展开这一行时单独调用 `diff()`。
+
+## ctx.chatluna.fs_history.diff() {#diff}
+
+按 `changes` 中的 `entry` 读取一次改动的差异。找不到对应的文件改动记录时返回 `undefined`。有记录但缺少文件内容时，结果可能不含 `diff` 字段。
+
+```ts twoslash
+import type { ReadonlySession } from '@chatluna/session'
+import type { FsDiffResult } from '@chatluna/computer-history'
+interface FsHistoryService {
+// ---cut---
+diff(session: ReadonlySession, entry: number): Promise<FsDiffResult | undefined>
+// ---cut-after---
+}
+```
+
 ## ctx.chatluna.fs_history.undo() {#undo}
 
-由 [`@chatluna/computer-history`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer-history/src/service.ts) 提供。使用 `callId` 限定一次工具调用，或用 `turn` 指定回合。`lastUndoableCallId()` 返回最近仍有可撤销改动的调用 ID。
+由 [`@chatluna/computer-history`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer-history/src/service.ts) 提供。使用 `callId` 限定一次工具调用，或用 `turn` 指定回合。`lastUndoableCallId()` 返回最近仍有可撤销改动的调用 ID。
 
 ```ts twoslash
 import type { Agent } from '@chatluna/agent'
@@ -270,4 +302,4 @@ undo(
 }
 ```
 
-返回值的 `restored` 和 `conflicts` 分别列出已还原的路径和存在冲突的路径。出现冲突时默认取消整批还原。`force: true` 允许覆盖后续修改。缺少原文件内容的路径仍会列在 `conflicts` 中。详见[文件版本回退](/architecture/computer#history)。
+返回值的 `restored` 和 `conflicts` 分别列出已还原的路径和存在冲突的路径。出现冲突时默认取消整批还原。`force: true` 允许覆盖后续修改。工作区不匹配或缺少原文件内容时，相应路径仍会列在 `conflicts` 中。部分还原后，再次调用会跳过已经还原的路径。详见[文件版本回退](/architecture/computer#history)。

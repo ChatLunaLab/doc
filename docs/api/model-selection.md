@@ -1,7 +1,7 @@
 # 模型选择 {#model-selection}
 
 :::info 参考
-`ctx.chatluna.model_selection` 由 [`@chatluna/agent-model-selection`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/model-selection/src/index.ts) 提供。
+`ctx.chatluna.model_selection` 由 [`@chatluna/agent-model-selection`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/model-selection/src/index.ts) 提供。
 
 - [模型绑定](/architecture/models)
 :::

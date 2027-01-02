@@ -11,7 +11,7 @@
 
 `Session` 继承 `ReadonlySession` 的读取接口。`ctx.sessions.view()` 返回只读视图，`ctx.sessions.open()` 返回可写对象。
 
-**来源**　[`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/session/core/src/session.ts)
+**来源**　[`@chatluna/session`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/session/core/src/session.ts)
 
 ## session.length {#length}
 

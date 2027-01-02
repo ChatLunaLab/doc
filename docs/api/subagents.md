@@ -1,7 +1,7 @@
 # 子代理 {#subagents}
 
 :::info 参考
-`ctx.chatluna.subagents` 由 [`@chatluna/subagent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/subagent/subagent/src/service.ts) 提供。
+`ctx.chatluna.subagents` 由 [`@chatluna/subagent`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/subagent/subagent/src/service.ts) 提供。
 
 - [子代理](/architecture/subagents)
 :::

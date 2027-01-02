@@ -3,7 +3,7 @@
 :::info 参考
 `@chatluna/runtime-watcher` 为插件提供本地文件监听。监听器的生命周期由 Cordis 管理。
 
-- [文件监听服务实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/runtime/runtime-watcher/src/service.ts)
+- [文件监听服务实现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/runtime/runtime-watcher/src/service.ts)
 - [插件的生命周期](/guide/plugin/lifecycle#cleanup)
 - [开发时的自动重载](/guide/develop/debugging#reloading)
 :::
@@ -106,12 +106,13 @@ ignore(path: string, content?: Uint8Array | string): void
 
 ## fileRevisionOf() {#file-revision-of}
 
-可以从 [`@chatluna/runtime-watcher`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/runtime/runtime-watcher/src/revision.ts#L16) 导入这个函数。它按流读取文件，返回内容的 SHA-256 十六进制摘要。读取失败时返回 `undefined`。通过 `signal` 取消读取时，Promise 会被拒绝。
+可以从 [`@chatluna/runtime-watcher`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/runtime/runtime-watcher/src/revision.ts#L17) 导入这个函数。它按流读取文件，返回内容的 SHA-256 十六进制摘要。默认使用 Node.js 文件系统。传入 `ctx.std.fs` 时，改用该服务打开文件流。读取失败时返回 `undefined`。通过 `signal` 取消读取时，Promise 会被拒绝。
 
 ```ts twoslash
+import type { Fs } from '@cordisjs/fs'
 declare namespace Watcher {
 // ---cut---
-function fileRevisionOf(file: string, signal?: AbortSignal): Promise<string | undefined>
+function fileRevisionOf(file: string, signal?: AbortSignal, fs?: Fs): Promise<string | undefined>
 // ---cut-after---
 }
 ```

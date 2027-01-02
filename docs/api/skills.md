@@ -1,7 +1,7 @@
 # 技能服务 {#skills}
 
 :::info 参考
-`ctx.skills` 由 [`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/skill/skill/src/service.ts) 提供。
+`ctx.skills` 由 [`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/skill/skill/src/service.ts) 提供。
 
 - [技能](/manual/usage/skills)
 :::
@@ -52,9 +52,28 @@ catalog(
 }
 ```
 
+## ctx.skills.inspect() {#inspect}
+
+读取技能详情，适合在设置页预览技能。`inspect(name, agent?, sourceId?)` 会按当前代理的可见范围查找技能。存在同名技能时，可以用第三个参数指定来源。找不到时返回 `undefined`。
+
+```ts twoslash
+import type { Agent } from '@chatluna/agent'
+import type {} from '@chatluna/skill'
+import type { Context } from 'cordis'
+declare const agent: Agent
+declare const ctx: Context
+// ---cut---
+const detail = await ctx.skills.inspect('chatluna', agent)
+if (detail) {
+  console.log(detail.body, detail.files)
+}
+```
+
+`raw` 保留主文件原文，`body` 是去掉文件头的正文，`files` 是附带的文件列表。预览时不会激活技能的环境变量。
+
 ## ctx.skills.read() {#read}
 
-`read()` 读取解析后的技能定义。读取主文件时，第二个参数传 `undefined`。`readFile()` 按文件名读取原始字节。
+`read()` 读取解析后的技能定义。读取主文件时，第二个参数传 `undefined`。如果存在当前代理，服务还会激活技能所需的环境变量，并在 `missingEnv` 中列出缺少的变量。`readFile()` 按文件名读取原始字节。
 
 **类型**
 
@@ -91,7 +110,7 @@ if (skill) console.log(skill)
 
 ## ctx.skills.runScript() {#run-script}
 
-按技能名运行脚本。传入 `agent` 和 `actor` 以确定执行环境和操作主体，返回执行结果。
+按技能名运行脚本。传入 `agent` 和 `actor` 以确定执行环境和操作主体，返回执行结果。远程执行时，脚本会上传到[当前环境配置的目录](/manual/usage/skills#remote-scripts)，默认为 `/tmp/chatluna-skills`。
 
 **类型**
 

@@ -19,7 +19,7 @@ import type {} from '@chatluna/ai-runtime'
 export const inject = ['chatluna:core', 'ai']
 ```
 
-**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/runtime/src/ops/index.ts)
+**方法来源**　[`@chatluna/ai-runtime`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/runtime/src/ops/index.ts)
 
 ## ctx.chatluna.core {#core}
 

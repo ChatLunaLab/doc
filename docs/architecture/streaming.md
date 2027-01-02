@@ -54,4 +54,4 @@ sequenceDiagram
 
 Agent 的 `readStream()` 同时处理增量、完整步骤和结束原因。增量用于更新草稿和[流式投递](./delivery#updates)，完整步骤用于提取工具调用。即使文本块已经结束，最终原因仍可能是 `max-tokens`。依赖完整文本的插件还应检查结束原因，详见[流式读取文字](/guide/extend/models#streaming)。
 
-源码见[分片类型](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/core/src/part.ts)、[响应校验](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/runtime/src/guards.ts)和[Agent 请求处理](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/loop/request.ts)。
+源码见[分片类型](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/core/src/part.ts)、[响应校验](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/runtime/src/guards.ts)和[Agent 请求处理](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/loop/request.ts)。

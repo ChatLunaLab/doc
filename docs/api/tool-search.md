@@ -3,7 +3,7 @@
 :::info 参考
 `@chatluna/tool-search` 根据模型能力和当前会话的设置，决定哪些工具常驻，哪些工具在检索时加载。
 
-- [工具检索服务实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/tool/tool-search/src/index.ts)
+- [工具检索服务实现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/tool/tool-search/src/index.ts)
 - [工具服务](./tools)
 - [延迟加载](/architecture/tools#discovery)
 :::

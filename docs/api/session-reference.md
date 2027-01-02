@@ -3,8 +3,8 @@
 :::info 参考
 `@chatluna/session-reference` 提供跨会话查询和消息投递服务。插件可以用它访问调用者有权读取的会话。
 
-- [会话引用服务实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/session/session-reference/src/service.ts)
-- [同群历史访问规则](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/session/session-reference/src/service.ts#L394)
+- [会话引用服务实现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/session/session-reference/src/service.ts)
+- [同群历史访问规则](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/session/session-reference/src/service.ts#L414)
 - [会话日志](./session)
 - [会话引用工具](/manual/usage/sessions)
 :::
@@ -97,6 +97,22 @@ const text = await ctx.chatluna.session_reference.read(caller, sessionId, {
   length: 800
 })
 ```
+
+## ctx.chatluna.session_reference.readFor() {#read-for}
+
+注册[配置函数](/architecture/configuration#conversation-settings)时，可以通过 `readFor()` 读取指定会话的只读日志。传入当前的函数调用上下文 `call`、会话引用 `ref` 和发起访问的工具名 `tool`。
+
+```ts twoslash
+import type { ReadonlySession } from '@chatluna/session'
+import type { FunctionCall } from '@chatluna/tool'
+interface SessionReferenceService {
+// ---cut---
+readFor(call: FunctionCall, ref: string, tool: string): Promise<ReadonlySession>
+// ---cut-after---
+}
+```
+
+服务先对 `session:read` 执行授权，再按获准的身份检查[可读范围](#access)。会话不存在或者无权访问时，Promise 会被拒绝。
 
 ## ctx.chatluna.session_reference.grep() {#grep}
 

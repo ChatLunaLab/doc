@@ -60,4 +60,4 @@ flowchart TD
 
 流式对话只在成员尚未交出实际内容、失败码又允许切换时尝试其他成员。开始交出内容后，这次响应就固定在当前成员上。查看[用量与轨迹](./traces)时，可以通过 `group` 和 `group.member` 区分请求的组与实际执行的模型。
 
-参见[重试拦截器](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/ai/ai-retry/src/interceptor.ts)、[地址回退](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/ai/ai-fallback/src/index.ts)、[路由组实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/group/src/provider.ts)和[健康状态](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ai/group/src/health.ts)。
+参见[重试拦截器](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/ai/ai-retry/src/interceptor.ts)、[地址回退](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/ai/ai-fallback/src/index.ts)、[路由组实现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/group/src/provider.ts)和[健康状态](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ai/group/src/health.ts)。

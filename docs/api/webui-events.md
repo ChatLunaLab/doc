@@ -25,7 +25,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/ui-schema-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/ui/schema-registry/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/ui-schema-registry`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/ui/schema-registry/src/index.ts)
 
 ### chatluna/after-panel-tabs-changed {#chatluna-after-panel-tabs-changed}
 
@@ -39,7 +39,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/ui-panel-registry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/ui/ui-panel-registry/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/ui-panel-registry`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/ui/ui-panel-registry/src/index.ts)
 
 ### chatluna/setup-change {#chatluna-setup-change}
 
@@ -54,7 +54,7 @@ declare const ctx: Context
 ctx.on('chatluna/setup-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/setup.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/setup.ts)
 
 ## 通知 {#notices}
 
@@ -71,7 +71,7 @@ declare const ctx: Context
 ctx.on('notice/changed', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/notify/core/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/notify`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/notify/core/src/service.ts)
 
 ## 网页聊天 {#chat}
 
@@ -87,7 +87,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/runtime-dynamic`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/runtime/runtime-dynamic/src/creator.ts)
+**分发方式**　`emit`　[`@chatluna/runtime-dynamic`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/runtime/runtime-dynamic/src/creator.ts)
 
 ## 匿名统计 {#usage}
 
@@ -104,4 +104,4 @@ declare const ctx: Context
 ctx.on('chatluna/telemetry-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/telemetry`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/telemetry/telemetry/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/telemetry`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/telemetry/telemetry/src/service.ts)

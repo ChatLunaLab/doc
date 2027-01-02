@@ -78,6 +78,7 @@ if (version === undefined) {
     }
     if (route !== 'index.html') {
       assert.ok(html.includes('class="copy-markdown '), 'Missing Markdown button for ' + route)
+      assert.ok(html.includes('class="copy-link '), 'Missing copy link button for ' + route)
       assert.ok(html.includes(`https://github.com/ChatLunaLab/doc/edit/main/docs/${site.pages[index]}`), `Wrong edit URL in ${route}`)
     }
     for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {

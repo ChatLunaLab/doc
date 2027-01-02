@@ -60,7 +60,7 @@ const crowded = policy === 'crowded' && totalTokens > threshold
 
 ### 按需加载的工具列表 {#deferred-catalog}
 
-生成工具声明时，运行时会把按需加载的工具[按名称排序](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/loop/tools.ts#L393)，写入系统提示词末尾的 `<deferred-tools>`。如果提供商使用分段的系统提示词，这份列表会单独占用最后一段。
+生成工具声明时，运行时会把按需加载的工具[按名称排序](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/loop/tools.ts#L393)，写入系统提示词末尾的 `<deferred-tools>`。如果提供商使用分段的系统提示词，这份列表会单独占用最后一段。
 
 列表中的每一项包含工具名和描述的首行，描述最多保留 80 个字符。列表超过 8,000 个字符时只列出名称。如果名称列表仍超过 24,000 个字符，剩余工具可以通过 `tool_search` 或代码模式下的 `tools.list()` 查找。
 
@@ -88,4 +88,4 @@ const crowded = policy === 'crowded' && totalTokens > threshold
 
 `Promise.all()` 按原始调用顺序返回一批结果，但每个调用完成时，`onSettled` 就能把它的工具消息和附带通知写进[会话日志](./session)。因此历史里的写入顺序可以与请求顺序不同。配对时使用 `toolCallId`。
 
-相关源码见[步骤的工具列表](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/loop/tools.ts)、[延迟加载](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/tool/tool-search/src/index.ts)、[工具运行时](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/tool/core/src/run.ts)和[调度器](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/tool/core/src/schedule.ts)。
+相关源码见[步骤的工具列表](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/loop/tools.ts)、[延迟加载](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/tool/tool-search/src/index.ts)、[工具运行时](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/tool/core/src/run.ts)和[调度器](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/tool/core/src/schedule.ts)。

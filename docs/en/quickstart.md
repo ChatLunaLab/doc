@@ -9,7 +9,7 @@ Complete the 4-step onboarding wizard (`/setup`) after launching your instance t
 
 ## The 4-Step `/setup` Wizard
 
-1. **Model**: Select a provider from the list (or choose Custom Provider for a compatible gateway or local Ollama), enter your API key, click **Test** until it reports connected, and pick a **Default Model**. You can optionally set a custom WebUI access token (at least 12 chars, 3 character classes, no spaces) at the bottom of this step.
+1. **Model**: Select a provider and enter your API key if the service requires one. For a local server, select **Ollama**, **LM Studio**, or **vLLM** and check the address. For your own gateway, select **Custom Provider**. Click **Test** and choose a **Default Model**. You can optionally set a custom WebUI access token (at least 12 chars, 3 character classes, no spaces) at the bottom of this step.
 
 ![Setup Step 1: Model](/webui/setup-model.png)
 

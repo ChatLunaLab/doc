@@ -1,7 +1,7 @@
 # 长期记忆 {#memory}
 
 :::info 参考
-`ctx.chatluna.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts) 提供。
+`ctx.chatluna.memory` 由 [`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/service.ts) 提供。
 
 - [长期记忆](/architecture/memory)
 :::
@@ -10,15 +10,17 @@
 
 ## ctx.chatluna.memory.resolveScope() {#resolve-scope}
 
-通过 [`memory/resolve-scope`](./plugin-events#memory-resolve-scope) 解析并返回实际使用的范围。
+通过 [`memory/resolve-scope`](./plugin-events#memory-resolve-scope) 解析并返回实际使用的范围。`resolve()` 还会选择存储后端，并返回作用域键 `key`。传入 `raw: true` 时，两个方法都会跳过作用域转换。`scopeKeyOf()` 则直接根据传入的作用域计算键。
 
 **类型**
 
 ```ts twoslash
-import type { MemoryScope } from '@chatluna/memory'
+import type { MemoryScope, ResolvedScope } from '@chatluna/memory'
 interface MemoryService {
 // ---cut---
-resolveScope(scope: MemoryScope): MemoryScope
+resolveScope(scope: MemoryScope, options?: { raw?: boolean }): MemoryScope
+resolve(scope: MemoryScope, options?: { raw?: boolean }): ResolvedScope
+scopeKeyOf(scope: MemoryScope): string
 // ---cut-after---
 }
 ```
@@ -30,11 +32,14 @@ resolveScope(scope: MemoryScope): MemoryScope
 **类型**
 
 ```ts twoslash
-import type { MemoryEntry, MemoryListQuery, MemoryPage } from '@chatluna/memory'
+import type { MemoryEntry, MemoryListQuery, MemoryPage, MemoryScope, ResolvedScope } from '@chatluna/memory'
 interface MemoryService {
 // ---cut---
 list(query: MemoryListQuery): Promise<MemoryPage>
-get(id: string, presetId?: string): Promise<MemoryEntry | undefined>
+get(
+  id: string,
+  target?: string | MemoryScope | ResolvedScope
+): Promise<MemoryEntry | undefined>
 // ---cut-after---
 }
 ```
@@ -74,14 +79,30 @@ const hits = await ctx.chatluna.memory.search(
 
 ## ctx.chatluna.memory.searchAll() {#search-all}
 
-`searchAll()` 对多个作用域去重后分别检索，按相关性合并结果。`topic()` 读取指定主题下活跃的记忆，按更新时间从新到旧排列，最多返回 1,000 条。
+`searchAll()` 对多个作用域去重后分别检索，按相关性合并结果。可以传入单个作用域，或由多个作用域组成的数组。
 
 ```ts twoslash
-import type { MemoryEntry, MemoryHit, MemoryScope, MemorySearchInput } from '@chatluna/memory'
+import type { MemoryHit, MemoryScope, MemorySearchInput, ResolvedScope } from '@chatluna/memory'
 interface MemoryService {
 // ---cut---
-searchAll(scopes: readonly MemoryScope[], input: MemorySearchInput): Promise<readonly MemoryHit[]>
+searchAll(
+  scopes: MemoryScope | ResolvedScope | readonly (MemoryScope | ResolvedScope)[],
+  input: MemorySearchInput
+): Promise<readonly MemoryHit[]>
+// ---cut-after---
+}
+```
+
+## ctx.chatluna.memory.topicAll() {#topic-all}
+
+`topic()` 预览一个主题中活跃的记忆，最多返回 1,000 条。要读取更早的条目，可以先调用 [`resolve()`](#resolve-scope) 确定作用域和后端，再将结果传给 `topicAll()`。服务会按需翻页，直至读完该主题中的活跃记忆。
+
+```ts twoslash
+import type { MemoryEntry, MemoryScope, ResolvedScope } from '@chatluna/memory'
+interface MemoryService {
+// ---cut---
 topic(scope: MemoryScope, topic: string): Promise<readonly MemoryEntry[]>
+topicAll(resolved: ResolvedScope, topic: string): Promise<readonly MemoryEntry[]>
 // ---cut-after---
 }
 ```
@@ -104,7 +125,7 @@ create(
 update(
   id: string,
   patch: MemoryPatch,
-  options?: { presetId?: string; by?: string }
+  options?: { presetId?: string; scope?: MemoryScope; by?: string; expectedRevision?: string }
 ): Promise<MemoryEntry>
 // ---cut-after---
 }
@@ -117,15 +138,18 @@ update(
 **类型**
 
 ```ts twoslash
-import type { MemorySourceOrigin, MemoryVersion } from '@chatluna/memory'
+import type { MemoryScope, MemorySourceOrigin, MemoryVersion, ResolvedScope } from '@chatluna/memory'
 interface MemoryService {
 // ---cut---
 sources(
   id: string,
-  presetId?: string
+  target?: string | MemoryScope | ResolvedScope
 ): Promise<readonly MemorySourceOrigin[]>
-history(id: string, presetId?: string): Promise<readonly MemoryVersion[]>
-revert(id: string, name: string, presetId?: string): Promise<boolean>
+history(
+  id: string,
+  target?: string | MemoryScope | ResolvedScope
+): Promise<readonly MemoryVersion[]>
+revert(id: string, name: string, target?: string | MemoryScope): Promise<boolean>
 // ---cut-after---
 }
 ```
@@ -137,15 +161,16 @@ revert(id: string, name: string, presetId?: string): Promise<boolean>
 **类型**
 
 ```ts twoslash
-import type { MemoryOriginBy } from '@chatluna/memory'
+import type { MemoryOriginBy, MemoryScope } from '@chatluna/memory'
 interface MemoryService {
 // ---cut---
 archive(
   presetId: string,
   ids: readonly string[],
-  by: MemoryOriginBy
+  by: MemoryOriginBy,
+  scope?: MemoryScope
 ): Promise<void>
-remove(presetId: string, ids: readonly string[]): Promise<void>
+remove(presetId: string, ids: readonly string[], scope?: MemoryScope): Promise<void>
 // ---cut-after---
 }
 ```

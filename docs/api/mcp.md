@@ -1,7 +1,7 @@
 # MCP 客户端 {#mcp}
 
 :::info 参考
-`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/mcp/mcp/src/index.ts) 提供。
+`ctx.mcp` 由 [`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/mcp/mcp/src/index.ts) 提供。
 
 - [MCP](/manual/usage/mcp)
 :::
@@ -68,9 +68,22 @@ probe(
 }
 ```
 
+## ctx.mcp.toolsOf() {#tools-of}
+
+同步读取服务器最近一次公布的工具列表。服务器尚未连接、已断开或未注册时返回空数组。
+
+```ts twoslash
+import type { McpToolInfo } from '@chatluna/mcp'
+interface McpService {
+// ---cut---
+toolsOf(id: string): readonly McpToolInfo[]
+// ---cut-after---
+}
+```
+
 ## ctx.mcp.listTools() {#list-tools}
 
-按服务器查询工具，或汇总全部服务器的工具。指定 `signal` 可取消单个服务器的查询。
+`listTools(id)` 以 Promise 返回和 `toolsOf(id)` 相同的快照。传入已取消的 `signal` 时，Promise 会以 `signal.reason` 拒绝。`listAllTools()` 合并所有服务器的快照。这两个方法都直接读取内存中的工具列表。
 
 **类型**
 

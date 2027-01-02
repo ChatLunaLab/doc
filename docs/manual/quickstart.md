@@ -44,7 +44,7 @@ footer: false
 
 如果你的 API Key 来自硅基流动，第一步就应该选择「硅基流动」，然后再从它提供的模型中选择 DeepSeek。
 
-使用本地的 Ollama 或自建的 API 服务时，可以点击右上角的「自定义提供商」，填写对应的接口地址。
+如果你已经在电脑上运行了 [Ollama、LM Studio 或 vLLM](./usage/models#local-models)，可以直接搜索对应的名称。使用自建网关时，点击右上角的「自定义提供商」。
 
 如果测试失败，请先检查提供商和 API Key 是否对应，再确认运行 ChatLuna 的机器能访问该接口。详见[模型配置](./usage/models)。
 

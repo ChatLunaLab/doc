@@ -23,7 +23,7 @@ personal    R:user:bob
 
 `ctx.conversations` 维护着会话键和当前日志之间的对应关系。在启用了数据库的实例里，`chatluna_conversations.headSessionId` 记录了这个键目前指向的日志，`chatluna_sessions` 则索引了可以查阅的各段历史。
 
-[`ConversationHeads`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/conversations/core/src/heads.ts) 按会话键串行处理写入。数据库提交成功后，服务才会更新缓存并分发变更事件。恢复旧会话的路由身份时，服务会先在队列外读取日志，回到队列后再次检查当前日志 ID 和原有身份。这样，较早开始的恢复操作就不会覆盖新写入的身份。
+[`ConversationHeads`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/conversations/core/src/heads.ts) 按会话键串行处理写入。数据库提交成功后，服务才会更新缓存并分发变更事件。恢复旧会话的路由身份时，服务会先在队列外读取日志，回到队列后再次检查当前日志 ID 和原有身份。这样，较早开始的恢复操作就不会覆盖新写入的身份。
 
 执行普通的 `/new` 时，指令会调用 `ctx.chat.reset()`。在同一个会话的串行任务中，`ChatDispatch.reset()` 先分配新的 ID，移动当前指针，接着释放原来的活跃实例，并发出 `chat/reset`。
 
@@ -39,7 +39,7 @@ flowchart LR
 
 ### 空闲后新开会话 {#idle-reset}
 
-`chat.session.idleReset` 可以为聊天平台上的会话指定空闲时长。分发消息或主动唤醒时，[`maybeIdleReset()`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/runtime/lifecycle.ts#L40) 会先检查会话已空闲多久。达到设定的时长后，它会在同一个会话的串行任务中切换日志，再打开 Agent 处理这次输入。
+`chat.session.idleReset` 可以为聊天平台上的会话指定空闲时长。分发消息或主动唤醒时，[`maybeIdleReset()`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/plugins/runtime/lifecycle.ts#L40) 会先检查会话已空闲多久。达到设定的时长后，它会在同一个会话的串行任务中切换日志，再打开 Agent 处理这次输入。
 
 空闲时间从最近一条用户消息、助手消息或群聊观察记录算起，包括尚在队列中的消息。写入工具结果和日志标记不会重置空闲时间。当前日志还没有聊天记录、Agent 正在执行任务或消息来自网页聊天时，都会跳过切换。
 
@@ -73,4 +73,4 @@ flowchart LR
 定期扫描发起会话回收后，`LiveSessionManager` 可以请求一次垃圾回收，两次请求至少间隔 60 秒。其他会话中正在执行的 Agent 可以继续运行。
 :::
 
-参见[会话键的计算](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/binding.ts)、[切换会话](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/dispatch.ts)和[ConversationsService](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/conversations/core/src/service.ts)。
+参见[会话键的计算](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/binding.ts)、[切换会话](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/dispatch.ts)和[ConversationsService](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/conversations/core/src/service.ts)。

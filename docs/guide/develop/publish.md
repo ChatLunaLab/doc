@@ -17,7 +17,7 @@
   "description": "Adds a greeting command to ChatLuna",
   "keywords": ["chatluna-plugin"],
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.4",
+    "chatluna": "^2.0.0-alpha.5",
     "cordis": "^4.0.0-rc.16"
   },
   "cordis": {
@@ -31,7 +31,7 @@
 
 ### 声明兼容的版本 {#peer-dependencies}
 
-`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.4` 版启动器时，生成的版本范围是 `^2.0.0-alpha.4`。
+`chatluna new plugin` 和 `chatluna new bundle` 都会根据启动器的版本生成 `peerDependencies.chatluna`。例如，使用 `2.0.0-alpha.5` 版启动器时，生成的版本范围是 `^2.0.0-alpha.5`。
 
 ChatLuna 会结合这项声明和包名或 `cordis` 元数据识别插件。如果你声明了 `peerDependencies.cordis`，插件市场还会检查当前实例的 Cordis 版本是否在这个范围内。
 
@@ -158,7 +158,7 @@ yarn npm whoami
 yarn npm publish --access public
 ```
 
-发布成功后，其他人就能用完整的包名安装这个版本了。如果插件用到了预发布版的 `@chatluna/*` 包，请在依赖中写明兼容的预发布版本。比如，[问候插件](./first-plugin#dependencies)使用的 `@chatluna/schema` 版本是 `2.0.0-alpha.4`。
+发布成功后，其他人就能用完整的包名安装这个版本了。如果插件用到了预发布版的 `@chatluna/*` 包，请在依赖中写明兼容的预发布版本。比如，[问候插件](./first-plugin#dependencies)使用的 `@chatluna/schema` 版本是 `2.0.0-alpha.5`。
 
 ## 发布插件包 {#publishing-a-bundle}
 

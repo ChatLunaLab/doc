@@ -14,6 +14,12 @@ const content = [h.at('alice'), h.text(' 会议改到九点。')]
 
 `h.at('alice')` 保留了被提及用户的标识。投递前，插件可以展开自定义元素，恢复平台使用的引用 ID，或根据[平台能力](/guide/extend/platform-features)处理媒体。
 
+### 代码示例中的标签 {#code-fences}
+
+假设模型在解释如何引用图片，示例代码里写了 `<img>`。解析器会先识别 Markdown 代码块的边界，保留代码中的标签。网页聊天的流式预览、历史回放、搜索和平台投递都遵循这个规则。
+
+当回复正文已经在相应位置引用了图片，网页聊天会在该位置显示图片，并从末尾的附件中去掉重复项。
+
 ## 交互式回复 {#interactive-replies}
 
 模型输出的 [`ui` 代码块](/api/chat-ui#markup)保存在助手消息的文本中。网页聊天将其中的标记解析为组件，其他聊天平台收到的是根据初始值生成的文字。
@@ -29,9 +35,9 @@ flowchart TD
   G --> H[发送或结束流式编辑]
 ```
 
-在网页聊天中，`UiFenceReader` 增量识别代码块，`UiDocumentReader` 解析其中的组件。每个代码块按它在回复里的位置保存用户修改过的值。草稿替换为已提交的消息时，[`UiEdits`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/webui/client/intelligent-ui/runtime.ts) 会沿用这些值。重试生成或重新加载页面时，组件从初始值开始渲染。
+在网页聊天中，`UiFenceReader` 增量识别代码块，`UiDocumentReader` 解析其中的组件。每个代码块按它在回复里的位置保存用户修改过的值。草稿替换为已提交的消息时，[`UiEdits`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/webui/client/intelligent-ui/runtime.ts) 会沿用这些值。重试生成或重新加载页面时，组件从初始值开始渲染。
 
-投递到其他平台时，[`projectUiContent()`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/render/ui-fallback.ts) 先合并相邻的文本节点，再解析可能跨越多个节点的代码块。图片、提及等元素仍保留在原来的位置。[复制和搜索回复](/api/chat-ui#degrade-ui-blocks-for-text)时也使用初始值。
+投递到其他平台时，[`projectUiContent()`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/render/ui-fallback.ts) 先合并相邻的文本节点，再解析可能跨越多个节点的代码块。图片、提及等元素仍保留在原来的位置。[复制和搜索回复](/api/chat-ui#degrade-ui-blocks-for-text)时也使用初始值。
 
 ## 投递钩子 {#hooks}
 
@@ -71,10 +77,12 @@ edit  m1 会议改到九点。 → 更新 m1
 
 [`deliveryOf(sessionId, turn)`](/api/chat#delivery-of) 等待回复队列清空，再返回本轮确认发送的消息数、动作、隐藏元素和失败标记。[伪装引擎](./character#settlement)根据这份结果决定是否更新状态。这里按回合读取结果，和用于累计发送条数的 `drain()` 各自计数。
 
+一轮对话可能包含多次模型调用。渲染输出时，`SentReply` 会记录当时的 `attemptId`。即使平台确认发送时下一次模型调用已经开始，也可以把投递结果关联到原来的请求。
+
 ## 投递失败 {#failure}
 
 语音元素带有备用文字时，投递逻辑可以在语音发送失败后改发文字。备用文字也会经过 `chat/before-send`，重新执行内容检查。
 
 [轨迹](./traces)中的模型请求记录反映的是生成结果。判断回复是否已投递，还需检查渲染端输出的片段及适配器返回的消息 ID。
 
-对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/reply/deliver.ts)。
+对应的源码是[回复处理](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/render/attach.ts)、[渲染输出](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/render/sink.ts)和[平台投递](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/plugins/reply/deliver.ts)。

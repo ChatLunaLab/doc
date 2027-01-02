@@ -1,13 +1,13 @@
 # 网页聊天客户端 {#chat-ui}
 
 :::info 参考
-网页聊天的 React Hook、插槽类型和消息处理函数从 [`@chatluna/chat-ui/client`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/ui/client/exports.ts) 导出。会话列表和消息记录使用 TanStack Query 管理。
+网页聊天的 React Hook、插槽类型和消息处理函数从 [`@chatluna/chat-ui/client`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/ui/client/exports.ts) 导出。会话列表和消息记录使用 TanStack Query 管理。
 
 - [指南 · 聊天详情面板](/guide/extend/slots#chat-panel)
 - [会话接口](./http-sessions)
-- [交互式回复的组件和属性](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/platform/web/skills/intelligent-ui/references/components.md)
-- [聊天插槽声明](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/ui/client/slots.ts)
-- [会话组件的实现](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/ui/client/conversation.ts)
+- [交互式回复的组件和属性](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/platform/web/skills/intelligent-ui/references/components.md)
+- [聊天插槽声明](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/ui/client/slots.ts)
+- [会话组件的实现](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/ui/client/conversation.ts)
 :::
 
 ## useSessions() {#sessions}
@@ -59,26 +59,35 @@ function useConversation(
 
 **返回值**
 
-- `messages` 是已加载的历史消息。指定 `aroundMessageId` 时，如果本地列表中没有这条消息，客户端会[按消息 ID 查询](./http-messages#list)。
-- `loadOlder` 用于加载更早的一页。没有上一页时为 `undefined`。`loadingOlder` 表示是否正在加载上一页。
-- `pending` 包含已提交、仍在等待写入历史的输入。`draft` 包含正在生成的回复和工具进度。
-- `loading` 和 `error` 描述历史查询的状态。`turnError` 表示最近一轮在生成回复前出错。
-- `runningSince` 是当前回合开始的时间，空闲时为 `undefined`。
+- `turns` 是按回合整理的只读数组，包括等待写入历史的输入、已提交的消息和正在生成的回复。`empty` 在加载结束且没有回合时为 `true`。`pendingId` 是最后一条待处理输入的 ID。
+- `anchors` 为有用户输入的回合提供导航信息。每一项包含回合 `id`、从 1 开始的序号 `index`、提问摘要 `prompt`、回答摘要 `reply` 和运行状态 `running`。独立的后台回复可以出现在 `turns` 中，导航列表会跳过这些回复。
+- `running` 表示当前回合是否仍在执行。`runningSince` 是可选的开始时间。判断是否显示「停止」按钮时使用 `running`。
+- `loadOlder` 用于加载更早的一页，没有上一页时为 `undefined`。`loadingOlder` 表示是否正在加载上一页。
+- `loading` 和 `error` 描述历史查询的状态。查询失败后可以调用 `retryLoad?.()`。`turnError` 表示最近一轮的执行错误。
+
+指定 `aroundMessageId` 时，如果本地列表中没有这条消息，客户端会[按消息 ID 查询](./http-messages#list)。要直接读取已提交的消息，请使用 [`messagesQuery()`](#cache)。
 
 ### projectTurns() {#project-turns}
 
-按回合整理消息。一次回复中可能包含多次模型请求和工具调用，因此消息数通常多于回合数。
+将一组消息整理成回合。例如，一个只显示已保存内容的导出面板可以这样读取历史记录。
 
 ```tsx twoslash
-import { projectTurns, useConversation } from '@chatluna/chat-ui/client'
+import { messagesQuery, projectTurns } from '@chatluna/chat-ui/client'
+import { useQuery } from '@tanstack/react-query'
 
-export function useTurns(sessionId: string) {
-  const { messages, pending, draft, runningSince } = useConversation(sessionId)
-  return projectTurns(messages, { pending, draft, running: runningSince !== undefined })
+export function useSavedTurns(sessionId: string) {
+  return useQuery({
+    ...messagesQuery(sessionId),
+    select: page => projectTurns(page.messages)
+  })
 }
 ```
 
-长对话中，历史消息的变化频率通常低于流式输出。可以先用 `projectHistoryTurns(messages, pending)` 整理历史，缓存结果，再用 `overlayLiveDraft(history, { draft, running })` 合并实时内容。这样每次收到新的文字时，就可以复用已整理的历史。
+显示实时回复时，直接使用 `useConversation(sessionId).turns`。每次收到新的文字时，客户端只需要更新正在生成的那一轮。
+
+### turnSummary() {#turn-summary}
+
+`turnSummary(turn)` 返回回合摘要。回合结束后，`copy` 包含可复制的回答正文，`preview` 提供第一段有效文字的简短预览。两者都会跳过推理和工具调用。交互式组件使用初始状态对应的文字。回合仍在生成时，这两个字段都是空字符串。
 
 ## useStartConversation() {#start}
 
@@ -144,7 +153,7 @@ type SendOutcome = 'sent' | 'discarded' | 'failed'
 
 ### splitMarkdownAndUi() {#split-markdown-and-ui}
 
-从 [`@chatluna/chat/markup`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/markup/index.ts) 导入。这个函数按出现顺序将回答拆分成 Markdown 和 `ui` 片段。`chatluna-ui` 也是有效的代码块标记。
+从 [`@chatluna/chat/markup`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/markup/index.ts) 导入。这个函数按出现顺序将回答拆分成 Markdown 和 `ui` 片段。`chatluna-ui` 也是有效的代码块标记。
 
 ```ts twoslash
 declare const answer: string
@@ -203,7 +212,7 @@ function useEngineCapabilities(engineId: string | undefined): RuntimeCapabilitie
 
 ## useChatPanel() {#panel}
 
-在网页聊天内部取得[详情面板](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/ui/client/panel.ts)的控制对象。在聊天页面之外调用时返回 `undefined`。
+在网页聊天内部取得[详情面板](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/ui/client/panel.ts)的控制对象。在聊天页面之外调用时返回 `undefined`。
 
 ```ts twoslash
 import type { ChatPanelTabRequest } from '@chatluna/chat-ui/client'
@@ -236,16 +245,19 @@ interface ChatPanelHandle {
 - `chat.right.tab` 向详情面板添加标签页。`label` 提供标题，`icon` 指定图标。设置 `keepMounted: true` 后，切到其他标签页时会保留已挂载的组件。
 - `chat.input.left`、`chat.input.right` 和 `chat.input.dock` 分别位于输入框工具栏的两侧和输入区域上方。组件接收 `ComposerOwner`。在新对话中，第一条消息发送前 `sessionId` 可以为 `undefined`。
 - `chat.tool` 按工具名称注册渲染组件，接收 `sessionId` 和 `call`。`chat.node` 按插件名注册，接收 `sessionId` 和 `message`。
+- [`chat.markdown.code`](/guide/extend/slots#markdown-code) 按代码块的语言注册渲染组件。组件接收 `CodeRendererProps`，其中 `code` 是源码，`lang` 是代码块标注的语言。
 - `chat.assistant.actions` 和 `chat.turn.tail` 分别在回复操作栏和回合末尾插入组件，都可以读取 `sessionId` 和 `turn`。
 
 ## 会话缓存 {#cache}
 
-`messagesQuery(sessionId)` 返回当前会话的消息查询选项。聊天记录和输入框的用量指示器通过这个查询共享已加载的消息。
+`messagesQuery(sessionId)` 返回当前会话的消息查询选项。聊天记录和输入框的用量指示器通过这个查询共享已加载的消息。最后一个订阅者离开后，查询缓存默认保留 60 秒。
+
+查询结果的 `data.messages` 是当前已经加载的消息。`data.length` 是包含隐藏条目在内的日志长度。例如，长度为 43 时，最后一个条目的序号是 42，可以从 [`events?since=42`](./http-streams#events) 继续订阅。`data.nextCursor` 用于读取更早的一页。`data.usageSummary` 提供会话用量摘要。
 
 :::info 消息缓存
-以下函数用于更新[网页聊天的本地缓存](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/ui/client/message-cache.ts)。
+以下函数用于更新[网页聊天的本地缓存](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/ui/client/message-cache.ts)。
 :::
 
 - `trimSessionMessagesCache(client, sessionId, maxTurns?, maxMessages?)` 裁剪浏览器中的历史消息，默认最多保留最近 50 轮、150 条消息。离开会话时，`useConversation()` 会自动执行这一步。较早的内容仍可通过 `loadOlder()` 读取。
 - `evictSessionCache(client, id)` 清除该会话的消息、待处理输入和旁路提问缓存，并通知已注册的监听器。`client` 是当前的 `QueryClient`。
-- `onSessionEvict(listener)` 注册清理回调，参数为会话 ID，返回注销函数。适合回收与会话关联的临时资源。
+- `onSessionEvict(listener)` 注册清理回调，监听器接收 `(sessionId, client)`，注册函数返回注销函数。适合回收与会话关联的临时资源。

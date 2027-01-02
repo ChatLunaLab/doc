@@ -1,7 +1,7 @@
 # 调用追踪 {#trace}
 
 :::info 参考
-`ctx.trace` 由 [`@chatluna/trace`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/trace/core/src/index.ts) 提供。
+`ctx.trace` 由 [`@chatluna/trace`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/trace/core/src/index.ts) 提供。
 
 - [调用追踪](/architecture/traces)
 - [追踪事件](./runtime-events#trace)
@@ -99,4 +99,4 @@ function spansOfTrace(
 }
 ```
 
-[查询上限](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/trace/core/src/database.ts#L236)由第三个参数 `limit` 指定，默认值为 `2000`。多个 ID 共用这一次查询的条数上限。
+[查询上限](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/trace/core/src/database.ts#L236)由第三个参数 `limit` 指定，默认值为 `2000`。多个 ID 共用这一次查询的条数上限。

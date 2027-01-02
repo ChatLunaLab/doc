@@ -46,7 +46,7 @@ CHATLUNA_NO_OPEN=1 chatluna start --dir .
 
 ## CHATLUNA_TELEMETRY_DISABLED {#telemetry}
 
-设置为 `1` 时，[匿名统计插件](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/telemetry/telemetry/src/service.ts)会停用统计上报。`CI=true` 时也会停用。这两个环境变量只影响当前进程，插件仍然保留控制台中保存的开关值。
+设置为 `1` 时，[匿名统计插件](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/telemetry/telemetry/src/service.ts)会停用统计上报。`CI=true` 时也会停用。这两个环境变量只影响当前进程，插件仍然保留控制台中保存的开关值。
 
 ## CHATLUNA_AUTO_MIGRATE {#auto-migrate}
 

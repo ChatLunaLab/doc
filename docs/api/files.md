@@ -1,7 +1,7 @@
 # 临时文件 {#files}
 
 :::info 参考
-[`@chatluna/storage-files`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/storage/files/src/service.ts) 提供 `ctx.chatluna.storage` 服务。插件通过 `chatluna:storage` 声明依赖。
+[`@chatluna/storage-files`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/storage/files/src/service.ts) 提供 `ctx.chatluna.storage` 服务。插件通过 `chatluna:storage` 声明依赖。
 
 - [开发指南 · 临时文件](/guide/extend/files)
 - [文件引用事件](./runtime-events#files)

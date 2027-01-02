@@ -1,7 +1,7 @@
 # 引擎事件 {#engine-events}
 
 :::info 参考
-[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts) 在引擎注册、挂载以及处理回合时派发以下事件。监听器通过 Cordis 上下文注册。
+[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts) 在引擎注册、挂载以及处理回合时派发以下事件。监听器通过 Cordis 上下文注册。
 
 - [Cordis 事件分发](https://cordis.dev/reference/cordis/cordis/events)
 - [指南 · 执行引擎](/guide/extend/engines)
@@ -26,7 +26,7 @@ declare const ctx: Context
 ctx.on('chatluna/engines-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)
 
 ## 挂载到代理 {#mount}
 
@@ -43,7 +43,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-unmount {#chatluna-engine-unmount}
 
@@ -58,7 +58,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-preset {#chatluna-engine-preset}
 
@@ -73,7 +73,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)
 
 ## 处理回合 {#turn}
 
@@ -91,7 +91,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
+**分发方式**　`parallel`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-action {#chatluna-engine-action}
 
@@ -106,7 +106,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)
 
 ### chatluna/engine-state {#chatluna-engine-state}
 
@@ -121,4 +121,4 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/engine/core/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/engine`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/engine/core/src/types.ts)

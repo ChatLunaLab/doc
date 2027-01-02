@@ -86,7 +86,7 @@ ChatLuna 插件通过上下文访问服务，使用事件参与消息处理。[�
 - [控制台服务](./webui)　`ctx.chatluna.webui`、`ctx.chatluna.notify`
 - [动态构型](./ui-schema)　`ctx.chatluna.schemas`、`ctx.chatluna.panel`
 - [控制台客户端](./webui-client)　`useLive()`、`useAction()`、`usePreference()`
-- [网页聊天客户端](./chat-ui)　`useConversation()`、`useChatActions()`、`useChatPanel()`
+- [网页聊天客户端](./chat-ui)　`useConversation()`、`messagesQuery()`、`useChatActions()`、`useChatPanel()`
 - [客户端插槽](./slots)　`ctx.slots`
 - [交互服务](./interaction)　`ctx.chatluna.interaction`
 - [调用追踪](./trace)　`ctx.trace`

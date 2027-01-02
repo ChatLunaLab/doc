@@ -11,7 +11,7 @@
 
 `ctx.chat` 按会话调度输入，并将回复投递到指定路由。本页的 `Session` 指[平台事件对象](./platform-session)。
 
-**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/service.ts)
+**服务**　`ctx.chat`　**来源**　[`@chatluna/chat`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/service.ts)
 
 ## ctx.chat.receive() {#receive}
 
@@ -147,6 +147,8 @@ wake(target: WakeTarget, options: WakeOptions): Promise<void>
 
 `canAskAside()` 检查是否有插件能处理当前会话的[旁路提问](./chat-events#aside)。`askAside()` 通过发言检查后提交问题，返回包含 `question` 和 `text` 的回答。发言检查未通过或没有处理结果时返回 `undefined`。
 
+可选的 `validate` 在发言检查通过后、分发 `chat/aside-ask` 前同步执行。例如，网页聊天会在这里确认用户仍然绑定到原来的会话。若回调抛出错误，调用会被拒绝。
+
 **类型**
 
 ```ts twoslash
@@ -157,7 +159,8 @@ interface ChatService {
 canAskAside(session: Session): Promise<boolean>
 askAside(
   session: Session,
-  question: string
+  question: string,
+  validate?: () => void
 ): Promise<ChatAsideReply | undefined>
 // ---cut-after---
 }
@@ -206,7 +209,7 @@ fork(
 
 `reset()` 在同一个会话中串行执行。传入 `{ clean: true }` 时，新日志会记录切换时间，之后补齐平台历史时会跳过这个时间点以前的消息。切换完成后会触发 [`chat/reset`](./chat-events#chat-reset)。
 
-[`options.reason`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/types.ts#L492) 可以是 `'manual'` 或 `'idle'`，默认为 `'manual'`。要配置自动切换，请设置 [`chat.session.idleReset`](./defaults#chat-session)。
+[`options.reason`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/types.ts#L492) 可以是 `'manual'` 或 `'idle'`，默认为 `'manual'`。要配置自动切换，请设置 [`chat.session.idleReset`](./defaults#chat-session)。
 
 **示例**
 

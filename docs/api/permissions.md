@@ -11,7 +11,7 @@ ChatLuna 可以读取 Koishi 会话中的用户信息和平台身份。会话字
 
 一次检查包含权限名、执行主体 (`subject`) 和可选的目标 (`target`)。判定结果 `allow`、`ask`、`deny` 分别表示允许、需要确认和拒绝。
 
-**服务**　`ctx.permissions`　**来源**　[`@chatluna/permission`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/permission/core/src/service.ts)
+**服务**　`ctx.permissions`　**来源**　[`@chatluna/permission`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/permission/core/src/service.ts)
 
 ## ctx.permissions.define() {#define}
 

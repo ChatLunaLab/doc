@@ -19,7 +19,7 @@ const weekly: JobTrigger = { kind: 'cron', cron: '0 9 * * 1-5', tz: 'Asia/Shangh
 
 `watch` 表达式中的 `judge()` 可以根据最近的发言判断一个条件。比如，`judge('大家已经确定开会时间了吗？')` 会将问题和最近最多 12 条消息交给[判定模型](/api/defaults#schedule)。模型给出的肯定概率达到 `0.5` 时，结果为 `true`。
 
-[`WatchJudge`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/judge.ts) 按路由 ID 和问题缓存结果。在默认的 30 秒间隔内，再次求值时会比较发给模型的消息内容。
+[`WatchJudge`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/judge.ts) 按路由 ID 和问题缓存结果。在默认的 30 秒间隔内，再次求值时会比较发给模型的消息内容。
 
 - 内容相同，复用已有的判定。如果这次判定已经触发过当前任务，返回 `false`，避免重复触发。
 - 内容发生变化，返回 `false`。下一次求值时，如果间隔已过，就可以重新请求模型。
@@ -67,4 +67,4 @@ flowchart TD
 
 启用数据库时，`chatluna_schedule` 保存任务定义，`chatluna_schedule_run` 保存每次运行的时间、耗时和结果。数据库插件就绪时，调度服务会注册数据表、恢复任务并重新设置计时器。数据库不可用时，调度服务可以在内存中运行。插件通过 `register()` 临时注册的任务由插件生命周期管理，运行记录保存在内存中。
 
-源码见[任务类型](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/types.ts)、[调度服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/service.ts)、[触发过程](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/executor.ts)和[运行器](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/actions/run.ts)。
+源码见[任务类型](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/types.ts)、[调度服务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/service.ts)、[触发过程](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/executor.ts)和[运行器](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/actions/run.ts)。

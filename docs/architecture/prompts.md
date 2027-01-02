@@ -104,4 +104,4 @@ Agent 还会保存上一次渲染所使用的变量值。`assemblePrompt()` 在�
 `immutableWindow` 默认是 30 分钟。声明为稳定的变量在该窗口内发生变化时，提示词服务会记录警告。提供商究竟能保留多久的前缀缓存，取决于上游实现，可以通过[实际用量](./compaction#cache-ttl)估算。
 :::
 
-源码见[提示词服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/prompt/core/src/index.ts)、[预设目录](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/preset/core/src/catalog.ts)和[步骤规划](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/loop/planner.ts)。
+源码见[提示词服务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/prompt/core/src/index.ts)、[预设目录](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/preset/core/src/catalog.ts)和[步骤规划](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/loop/planner.ts)。

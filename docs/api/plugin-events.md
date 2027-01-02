@@ -29,7 +29,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/types.ts)
+**分发方式**　`serial`　[`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/types.ts)
 
 ### chatluna/schedule-change {#chatluna-schedule-change}
 
@@ -44,7 +44,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/types.ts)
 
 ### chatluna/schedule-categories {#chatluna-schedule-categories}
 
@@ -59,7 +59,7 @@ declare const ctx: Context
 ctx.on('chatluna/schedule-categories', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/schedule/schedule/src/types.ts)
+**分发方式**　`emit`　[`@chatluna/schedule`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/schedule/schedule/src/types.ts)
 
 ## 后台任务 {#background}
 
@@ -75,7 +75,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/background/background/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/background/background/src/service.ts)
 
 ### chatluna/background-settle {#chatluna-background-settle}
 
@@ -93,7 +93,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/background/background/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/background/background/src/service.ts)
 
 ## 长期记忆 {#memory}
 
@@ -110,7 +110,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`waterfall`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts)
+**分发方式**　`waterfall`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/service.ts)
 
 ### chatluna/before-memory-write {#chatluna-before-memory-write}
 
@@ -128,7 +128,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`waterfall`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts)
+**分发方式**　`waterfall`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/service.ts)
 
 ### chatluna/memory-change {#chatluna-memory-change}
 
@@ -143,7 +143,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/service.ts)
 
 ### chatluna/memory-job {#chatluna-memory-job}
 
@@ -158,7 +158,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/service.ts)
 
 ### chatluna/memory-backend {#chatluna-memory-backend}
 
@@ -172,7 +172,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/service.ts)
 
 ### chatluna/memory-feedback {#chatluna-memory-feedback}
 
@@ -187,7 +187,7 @@ declare const ctx: Context
 ctx.on('chatluna/memory-feedback', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/feedback/service.ts)
+**分发方式**　`emit`　[`@chatluna/memory`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/feedback/service.ts)
 
 ## 技能和工具 {#skills}
 
@@ -204,7 +204,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/skill/skill/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/skill/skill/src/service.ts)
 
 ### chatluna/skill-check {#chatluna-skill-check}
 
@@ -221,7 +221,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`bail`　[`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/skill/skill/src/service.ts)
+**分发方式**　`bail`　[`@chatluna/skill`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/skill/skill/src/service.ts)
 
 ### chatluna/skill-proposal {#chatluna-skill-proposal}
 
@@ -236,7 +236,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/skill-forge-auto`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/skill/skill-forge-auto/src/index.ts)
+**分发方式**　`parallel`　[`@chatluna/skill-forge-auto`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/skill/skill-forge-auto/src/index.ts)
 
 ### search/change {#search-change}
 
@@ -251,22 +251,21 @@ declare const ctx: Context
 ctx.on('search/change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/search`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/search/search/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/search`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/search/search/src/service.ts)
 
 ### mcp/servers-change {#mcp-servers-change}
 
-MCP 服务器的注册、连接状态或工具列表发生变化时触发。可调用 [`ctx.mcp.listServers()`](./mcp#list-servers) 读取连接状态，或用 [`ctx.mcp.listTools()`](./mcp#list-tools) 更新工具目录。
+MCP 服务器的注册、连接状态或工具列表发生变化时触发。收到 `change.id` 时，可直接用 [`ctx.mcp.toolsOf(change.id)`](./mcp#tools-of) 读取该服务器的最新工具列表。没有传入 `change` 时，重新读取[所有服务器](./mcp#list-servers)。
 
 ```ts twoslash
-import type { Context } from 'cordis'
-import type {} from '@chatluna/mcp'
-declare function listener(): void
-declare const ctx: Context
+interface Events {
 // ---cut---
-ctx.on('mcp/servers-change', listener)
+'mcp/servers-change'(change?: { id: string }): void
+// ---cut-after---
+}
 ```
 
-**分发方式**　`emit`　[`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/mcp/mcp/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/mcp`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/mcp/mcp/src/service.ts)
 
 ### chatluna/subagent-start {#chatluna-subagent-start}
 
@@ -281,7 +280,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/subagent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/subagent/subagent/src/index.ts)
+**分发方式**　`serial`　[`@chatluna/subagent`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/subagent/subagent/src/index.ts)
 
 ### chatluna/subagent-stop {#chatluna-subagent-stop}
 
@@ -296,7 +295,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/subagent`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/subagent/subagent/src/index.ts)
+**分发方式**　`serial`　[`@chatluna/subagent`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/subagent/subagent/src/index.ts)
 
 ## 平台消息 {#platform}
 
@@ -313,7 +312,7 @@ declare function listener(): void
 ctx.on('adapters/change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/platform/core/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/platform/core/src/service.ts)
 
 ### adapters/login-change {#adapters-login-change}
 
@@ -327,7 +326,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/platform/core/src/login/attempt.ts)
+**分发方式**　`emit`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/platform/core/src/login/attempt.ts)
 
 ### adapters/before-grant-owner {#adapters-before-grant-owner}
 
@@ -347,10 +346,10 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/platform/core/src/login/attempt.ts#L223)
+**分发方式**　`serial`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/platform/core/src/login/attempt.ts#L223)
 
 :::info 类型声明
-`@chatluna/platform` 的 `alpha.3` 和 `alpha.4` 包中都保留了旧的 `lib/login.d.ts`。TypeScript 会优先读取这个文件，因此编辑器可能提示找不到 `adapters/before-grant-owner`。这两个版本的运行时都支持该事件，签名见包内的 `lib/login/attempt.d.ts`。
+`@chatluna/platform` 的 `alpha.3` 到 `alpha.5` 版本中都保留了旧的 `lib/login.d.ts`。TypeScript 会优先读取这个文件，因此编辑器可能提示找不到 `adapters/before-grant-owner`。这些版本的运行时都支持该事件，签名见包内的 `lib/login/attempt.d.ts`。
 :::
 
 ### chatluna/adapter-login {#chatluna-adapter-login}
@@ -371,7 +370,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/platform/core/src/login/attempt.ts#L225)
+**分发方式**　`parallel`　[`@chatluna/platform`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/platform/core/src/login/attempt.ts#L225)
 
 ### chatluna/identity-change {#chatluna-identity-change}
 
@@ -386,7 +385,7 @@ declare const ctx: Context
 ctx.on('chatluna/identity-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/identity`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/platform/identity/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/identity`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/platform/identity/src/service.ts)
 
 ### chat/assignee-changed {#chat-assignee-changed}
 
@@ -401,7 +400,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/assignee`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/chat/assignee/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/assignee`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/chat/assignee/src/index.ts)
 
 ## 媒体生成 {#generation}
 
@@ -420,7 +419,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/draw`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/chat/draw/src/service.ts)
+**分发方式**　`serial`　[`@chatluna/draw`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/chat/draw/src/service.ts)
 
 在 `chat/before-draw` 中可以修改 `negativePrompt`、`seed` 和 `providerOptions`。例如，为没有指定随机种子的调用设置默认值。
 
@@ -449,7 +448,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/draw`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/chat/draw/src/service.ts)
+**分发方式**　`serial`　[`@chatluna/draw`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/chat/draw/src/service.ts)
 
 ### chat/before-speak {#chat-before-speak}
 
@@ -464,7 +463,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/tts`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/chat/tts/src/service.ts)
+**分发方式**　`serial`　[`@chatluna/tts`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/chat/tts/src/service.ts)
 
 ### chat/after-speak {#chat-after-speak}
 
@@ -479,7 +478,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/tts`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/chat/tts/src/service.ts)
+**分发方式**　`serial`　[`@chatluna/tts`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/chat/tts/src/service.ts)
 
 ## 工作区 {#workspace}
 
@@ -496,19 +495,25 @@ declare const ctx: Context
 ctx.on('chatluna/computer-machines-change', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer/src/service.ts)
 
 ### chatluna/fs-change {#chatluna-fs-change}
 
-通过运行环境的文件接口写入或删除文件时触发。`machine` 和 `path` 标识目标，写入事件还包含 `data`。
+通过运行环境的文件接口写入或删除文件时触发。`machine` 和 `path` 标识目标。普通写入通过 `data` 携带文件内容。流式写入会传入 `streamed: true`，此时可以从同一台机器读取已保存的文件。`origin` 为 `user` 时表示用户操作，为 `undo` 时表示撤销操作。
 
 ```ts twoslash
 import type { Machine } from '@chatluna/computer'
 interface Events {
 // ---cut---
 'chatluna/fs-change'(
-  payload: { path: string; machine: Machine; agent?: object | undefined } & (
-    | { kind: 'write'; data: Uint8Array | string }
+  payload: {
+    path: string
+    machine: Machine
+    agent?: object | undefined
+    origin?: 'user' | 'undo' | undefined
+  } & (
+    | { kind: 'write'; data: Uint8Array | string; streamed?: false }
+    | { kind: 'write'; streamed: true; data?: undefined }
     | { kind: 'remove' }
   )
 ): void | Promise<void>
@@ -516,7 +521,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer/src/types.ts)
+**分发方式**　`parallel`　[`@chatluna/computer`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer/src/types.ts)
 
 ### chatluna/fs-file-change {#chatluna-fs-file-change}
 
@@ -535,11 +540,11 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/computer-history`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/computer/computer-history/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/computer-history`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/computer/computer-history/src/service.ts)
 
 ## 轨迹回放 {#replay}
 
-这两个事件都由 `@chatluna/trace-webui` 分发，监听器不接收参数。在 alpha.4 中，事件声明位于 `lib/replay-routes.d.ts`。如果 TypeScript 没有加载这个文件，可以在插件中[扩展 Cordis 的 `Events` 接口](/guide/plugin/events#custom-events)。
+这两个事件都由 `@chatluna/trace-webui` 分发，监听器不接收参数。在 alpha.5 中，事件声明位于 `lib/replay-routes.d.ts`。如果 TypeScript 没有加载这个文件，可以在插件中[扩展 Cordis 的 `Events` 接口](/guide/plugin/events#custom-events)。
 
 ```ts twoslash
 import 'cordis'
@@ -569,7 +574,7 @@ declare const ctx: Context
 ctx.on('traces/replay-lifecycle', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/trace-webui`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/trace/trace-webui/src/replay-routes.ts)
+**分发方式**　`emit`　[`@chatluna/trace-webui`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/trace/trace-webui/src/replay-routes.ts)
 
 ### traces/replay-progress {#traces-replay-progress}
 
@@ -588,7 +593,7 @@ declare const ctx: Context
 ctx.on('traces/replay-progress', listener)
 ```
 
-**分发方式**　`emit`　[`@chatluna/trace-webui`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/trace/trace-webui/src/replay-routes.ts)
+**分发方式**　`emit`　[`@chatluna/trace-webui`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/trace/trace-webui/src/replay-routes.ts)
 
 ### usage/recorded {#usage-recorded}
 
@@ -603,7 +608,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/trace-billing`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/trace/trace-billing/src/index.ts)
+**分发方式**　`emit`　[`@chatluna/trace-billing`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/trace/trace-billing/src/index.ts)
 
 ## 伪装引擎 {#character}
 
@@ -624,7 +629,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`serial`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/engine.ts)
+**分发方式**　`serial`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/engine.ts)
 
 伪装引擎分别在回合准备和投递结算时并行调用扩展。监听器抛出的异常会写入日志，其他监听器已经写入的结果仍然有效。详见[投递结算](/architecture/character#settlement)。
 
@@ -642,7 +647,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/engine.ts)
+**分发方式**　`parallel`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/engine.ts)
 
 ### character/settle {#character-settle}
 
@@ -658,7 +663,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`parallel`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/engine.ts)
+**分发方式**　`parallel`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/engine.ts)
 
 ### character/resolve-chat-memory {#character-resolve-chat-memory}
 
@@ -676,7 +681,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`waterfall`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/service.ts)
+**分发方式**　`waterfall`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/service.ts)
 
 ### character/resolve-person {#character-resolve-person}
 
@@ -691,7 +696,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`waterfall`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/service.ts)
+**分发方式**　`waterfall`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/service.ts)
 
 ### chatluna-character/status-change {#chatluna-character-status-change}
 
@@ -713,7 +718,7 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/service.ts)
 
 ### chatluna-character/mute {#chatluna-character-mute}
 
@@ -731,4 +736,4 @@ interface Events {
 }
 ```
 
-**分发方式**　`emit`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/engine/character/src/service.ts)
+**分发方式**　`emit`　[`@chatluna/character`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/engine/character/src/service.ts)

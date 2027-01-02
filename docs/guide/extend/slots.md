@@ -179,6 +179,30 @@ ctx.slots.register(
 
 ![点击对话标题旁的「观测室」，详情面板中会显示开放状态和操作按钮](/webui/dev-chat-panel.png)
 
+## 渲染聊天中的代码块 {#markdown-code}
+
+[网页聊天](/manual/usage/chat#diagrams)会将 `mermaid` 代码块渲染为图表。我们也可以用同一个插槽，为一种新的代码块指定显示方式。
+
+例如，让模型将观测目标写在 `targets` 代码块中，每行写一个天体。下面的组件会将这些名称显示为有序列表。
+
+```tsx twoslash
+import type {} from '@chatluna/ui-client/client'
+import type { Context } from 'cordis'
+declare const ctx: Context
+// ---cut---
+import type { CodeRendererProps } from '@chatluna/chat-ui/client'
+
+function Targets({ code }: CodeRendererProps) {
+  const names = code.trim().split(/\r?\n/).filter(Boolean)
+  return <ol>{names.map((name, i) => <li key={i}>{name}</li>)}</ol>
+}
+
+// 在客户端的 apply 中注册
+ctx.slots.register('chat.markdown.code', { key: 'targets' }, Targets)
+```
+
+`key` 对应代码块开头的语言标记，查找组件前会转成小写。组件接收代码块的正文 `code` 和语言标记 `lang`。流式回复还没有写完这个代码块时，聊天窗口会先显示源码。代码块结束后，如果有匹配的组件，就会用它替换源码预览。
+
 ## 文件操作菜单 {#file-actions}
 
 其他插件也可以扩展 `SlotMap`。例如，文件管理器通过 `@chatluna/computer-ui/client` 声明了 `fs.entry.actions` 插槽。向这个插槽注册的组件可以同时出现在文件树的右键菜单和已打开文件的操作菜单中。

@@ -72,4 +72,4 @@ function inboundKey(session: Session) {
 
 `agent.session` 负责读写[会话日志](./session)。它可以跨多次 Satori 事件复用。`agent.receiveAll()` 一次接收一批输入，实际回复由 [Agent 循环](./agent-loop)异步生成。
 
-沿着[中间件](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/runtime/wiring.ts)、[接收队列](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/queue/index.ts)和[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/dispatch.ts)可以找到这两种 `Session` 交接的位置。
+沿着[中间件](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/plugins/runtime/wiring.ts)、[接收队列](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/plugins/queue/index.ts)和[ChatDispatch](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/dispatch.ts)可以找到这两种 `Session` 交接的位置。

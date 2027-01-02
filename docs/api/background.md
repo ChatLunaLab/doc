@@ -1,7 +1,7 @@
 # 后台任务 {#background}
 
 :::info 参考
-`ctx.chatluna.background` 由 [`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/background/background/src/service.ts) 提供。
+`ctx.chatluna.background` 由 [`@chatluna/background`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/background/background/src/service.ts) 提供。
 
 - [后台任务](/architecture/background)
 :::

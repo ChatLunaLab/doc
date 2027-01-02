@@ -64,4 +64,4 @@ flowchart TD
 
 恢复历史时，[`recent()`](/api/observer#recent) 读取整个会话的近期消息。[`historySince()`](/api/observer#history-since) 先确定会话键，再按来源路由筛选。同一频道中的个人会话各自读取自己的日志。多个频道共用一段对话时，即使两个平台消息 ID 相同，也会按路由分别保留。
 
-相关实现见[规则判断器](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/activation/rule.ts)、[ChatInbound](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/core/src/plugins/runtime/inbound.ts)和[观察服务](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/chat/observer/src/service.ts)。
+相关实现见[规则判断器](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/plugins/activation/rule.ts)、[ChatInbound](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/core/src/plugins/runtime/inbound.ts)和[观察服务](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/chat/observer/src/service.ts)。

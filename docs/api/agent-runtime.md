@@ -1,7 +1,7 @@
 # 代理运行时 {#agent-runtime}
 
 :::info 参考
-`@chatluna/agent` 定义了 [AgentRuntime](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/runtime/types.ts)。插件通过代理服务注册运行时，引擎按 ID 选择实现。
+`@chatluna/agent` 定义了 [AgentRuntime](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/runtime/types.ts)。插件通过代理服务注册运行时，引擎按 ID 选择实现。
 
 - [自定义 Agent 运行时](/guide/extend/agent-runtime)
 - [代理服务](./agents#runtime)
@@ -52,7 +52,7 @@ const capabilities: RuntimeCapabilities = {
 }
 ```
 
-[`narrowRuntimeCapabilities()`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/agent/core/src/runtime/capabilities.ts) 按下列顺序校验覆盖项。每个字段只能取原值或排在它后面的值。布尔项只能从 `true` 收窄到 `false`。尝试扩大能力时会抛出错误。
+[`narrowRuntimeCapabilities()`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/agent/core/src/runtime/capabilities.ts) 按下列顺序校验覆盖项。每个字段只能取原值或排在它后面的值。布尔项只能从 `true` 收窄到 `false`。尝试扩大能力时会抛出错误。
 
 - `model`　`builtin`、`self-managed`。后者由运行时选择模型，`agent.options.config` 可以省略。
 - `tools`　`builtin`、`hybrid`、`external`、`none`。`hybrid` 允许外部循环通过 [`forAgent()`](./tools#for-agent) 使用 ChatLuna 工具。`external` 由外部服务提供工具，`none` 表示禁用工具。

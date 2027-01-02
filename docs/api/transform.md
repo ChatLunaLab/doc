@@ -13,7 +13,7 @@
 
 `ctx.chatluna.transform` 在 Satori 消息元素和 ChatLuna 的 `ChatBlock` 之间转换数据。平台输入可能需要异步读取附件，因此两种转换的返回类型不同。
 
-**服务**　`ctx.chatluna.transform`　**来源**　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/packages/transform/core/src/service.ts)
+**服务**　`ctx.chatluna.transform`　**来源**　[`@chatluna/transform`](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/packages/transform/core/src/service.ts)
 
 ## ctx.chatluna.transform.toContent() {#to-content}
 

@@ -62,11 +62,9 @@ ChatLuna 会把可用的**工具**及其参数告诉模型。在这个例子中�
 
 ## 在对话中修改配置 {#self-configuration}
 
-如果你已经[绑定了所有者账号](./adapters#binding-an-owner)，可以请机器人检查刚才的设置：
+你可以直接询问机器人「天文社使用的是哪个模型」，也可以请它[预览或修改一个群的设置](./customize)。内置的 [`chatluna` 技能](./skills#built-in)提供配置说明，`@chatluna/tool-config` 提供的 `chatluna` 工具负责查询和修改。
 
-> 看看这个群还能用哪些会话引用工具。
-
-内置的 `chatluna` [技能](./skills)告诉模型该查哪些配置，`@chatluna/tool-config` 提供的同名工具负责实际查询。你也可以请它调整场景规则或[修改预设](./presets#writing-with-ai)。写入配置前，ChatLuna 会请求所有者确认。
+查询一项设置时，模型可以直接调用对应的函数。需要连续执行几项操作时，模型还可以把这些调用写在一段脚本中。ChatLuna 会分别检查各项操作的权限。
 
 配置代码默认可以运行 30 秒。遇到需要你扫码登录、填写表单或在私聊中输入密钥的步骤时，ChatLuna 会暂停计时，收到答复后再继续。需要[审批](./approvals)的操作有单独的答复时限。
 

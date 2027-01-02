@@ -26,6 +26,7 @@ curl -N -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 - `internal`　隐藏的内部通知只发送序号、时间等元数据。客户端仍应推进游标。
 - `cut`　会话压缩边界。
 - `mark` 类型的条目使用标记名作为事件名，`data.type` 也使用该名称。
+- `truncated` 表示待补发的条目超过 `maxReplayEvents` 的限制，默认每次最多补发 2,000 条。`from` 是跳过的第一条日志的序号，`dropped` 是跳过的条数。此时应重新读取[消息快照](./http-messages#list)，再从新的日志位置订阅。
 
 ## GET /api/sessions/:id/live {#live}
 
@@ -33,7 +34,9 @@ curl -N -H "Authorization: Bearer $CHATLUNA_TOKEN" \
 
 `attempt.parts` 保存这次尝试已经生成的内容块，`attempt.toolUpdates` 保存最近 128 个工具调用各自的最新进度。每次尝试最多保留 256 个内容块，增量文本合计上限为 1,048,576 个 UTF-16 码元。超出任一上限后，`attempt.truncated` 为 `true`，快照会清空内容块和工具进度。此时请从[事件流](#events)读取最终写入的消息。
 
-`agent/assistant-stream` 携带生成中的内容。`attemptId` 标识请求尝试，`revision` 描述对应实时状态的版本。发生背压时客户端可能收到 `lagged`，此时应重新获取快照。
+`turn/start` 和 `turn/end` 标记回合的开始和结束。一次回合可以有多次模型请求，`agent/assistant-settled` 表示其中一次尝试已经结束。`session/title` 通知客户端更新会话标题。
+
+`agent/assistant-stream` 携带生成中的内容。`attemptId` 标识请求尝试，`revision` 描述对应实时状态的版本。某个客户端读取过慢时，服务端会跳过该连接后续的文本增量和工具进度。连接恢复写入后，`lagged` 事件的 `dropped` 字段给出跳过的事件数。此时应重新连接 `/live` 获取快照。
 
 `agent/tool-update` 携带工具的实时状态。客户端用 `attemptId` 找到生成中的回复，再按 `update.toolCallId` 合并同一次调用的标题、状态、输入和输出。`status` 可以是 `pending`、`running`、`done` 或 `error`。工具的最终结果从持久化事件流读取。
 

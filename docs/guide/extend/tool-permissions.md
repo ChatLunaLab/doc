@@ -23,7 +23,7 @@ traits: { effect: 'read', authority: 'public', parallel: true }
 
 这里的 `effect` 描述工具做什么，`authority` 决定是否需要确认调用者的身份。`public` 允许工具在多人共同触发的回合中运行。权限服务仍会检查当前会话和参与者适用的规则，包括封禁和明确要求审批的规则。
 
-内置的[记忆工具](https://github.com/ChatLunaLab/v2/blob/381cfde7dc042fe314b448034be1d9638758e4f1/plugins/memory/memory/src/plugins/tools.ts)也使用了 `public`。例如，`memory_create` 可以写入当前群的记忆。写入前，它会根据当前 Agent 的可见范围检查指定的记忆归属。
+内置的[记忆工具](https://github.com/ChatLunaLab/v2/blob/33992840d22e5c23242c18d53c95eb68ab60d81d/plugins/memory/memory/src/plugins/tools.ts)也使用了 `public`。例如，`memory_create` 可以写入当前群的记忆。写入前，它会根据当前 Agent 的可见范围检查指定的记忆归属。
 
 如果词典还提供了「查看我的生词本」，就需要用 `authority: 'user'` 声明它依赖个人身份。即使这也是一次只读操作，工具也要知道该读取谁的生词本。群聊中的身份认领见[权限系统](/manual/usage/permission-system#identity-claim)。
 
